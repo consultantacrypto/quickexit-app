@@ -23,8 +23,20 @@ export const LISTING_TRAFFIC_UTM_KEYS = [
 
 export type ListingTrafficUtmKey = (typeof LISTING_TRAFFIC_UTM_KEYS)[number];
 export type ListingTrafficUtm = Partial<Record<ListingTrafficUtmKey, string>>;
-export type ListingTrafficEventType = "pageview" | "lead";
+export const LISTING_TRAFFIC_CLICK_TYPES = [
+  "offer_click",
+  "whatsapp_click",
+  "phone_click",
+] as const;
+export type ListingTrafficClickType = (typeof LISTING_TRAFFIC_CLICK_TYPES)[number];
+export type ListingTrafficEventType = "pageview" | "lead" | ListingTrafficClickType;
 export type ListingTrafficConversion = "offer" | "inquiry" | "financing";
+
+export function isListingTrafficClickType(value: unknown): value is ListingTrafficClickType {
+  return (
+    value === "offer_click" || value === "whatsapp_click" || value === "phone_click"
+  );
+}
 
 export type ListingTrafficEvent = {
   eventType: ListingTrafficEventType;
@@ -134,7 +146,11 @@ export function parseListingTrafficBody(
   }
   const body = raw as Record<string, unknown>;
   const eventType = body.event_type;
-  if (eventType !== "pageview" && eventType !== "lead") {
+  if (
+    eventType !== "pageview" &&
+    eventType !== "lead" &&
+    !isListingTrafficClickType(eventType)
+  ) {
     return { ok: false, reason: "invalid_event" };
   }
   if (!isVisitSessionId(body.session_id)) {
@@ -144,11 +160,7 @@ export function parseListingTrafficBody(
   if (!listing) return { ok: false, reason: "invalid_path" };
 
   let conversion: ListingTrafficConversion | null = null;
-  if (eventType === "pageview") {
-    if (body.conversion != null && body.conversion !== "") {
-      return { ok: false, reason: "invalid_conversion" };
-    }
-  } else {
+  if (eventType === "lead") {
     if (
       body.conversion !== "offer" &&
       body.conversion !== "inquiry" &&
@@ -157,10 +169,14 @@ export function parseListingTrafficBody(
       return { ok: false, reason: "invalid_conversion" };
     }
     conversion = body.conversion;
+  } else if (body.conversion != null && body.conversion !== "") {
+    return { ok: false, reason: "invalid_conversion" };
   }
 
   const utm = readUtm(body);
-  if (!hasListingUtm(utm)) return { ok: false, reason: "missing_utm" };
+  if ((eventType === "pageview" || eventType === "lead") && !hasListingUtm(utm)) {
+    return { ok: false, reason: "missing_utm" };
+  }
 
   return {
     ok: true,
