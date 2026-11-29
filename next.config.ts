@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { apexAssetRedirects } from "./lib/seoRedirects";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // Apex page paths are 308'd in middleware (locale included, one hop).
+    // These cover only paths the middleware matcher does not see.
+    return apexAssetRedirects();
+  },
   async rewrites() {
     return {
       // afterFiles: public/bmk/*.png is served first; only the page path is rewritten.

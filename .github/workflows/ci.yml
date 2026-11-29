@@ -69,6 +69,9 @@ jobs:
       - name: Health route assert
         run: npm run assert:health-route
 
+      - name: SEO permanent redirects
+        run: npm run assert:seo-redirects
+
       - name: Publish EN i18n
         run: npx tsx scripts/assert-publish-en-i18n.ts
 

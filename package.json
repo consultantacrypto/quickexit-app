@@ -15,6 +15,7 @@
     "assert:redaction": "tsx scripts/observability-redaction-smoke.ts",
     "assert:h4b3b": "tsx scripts/assert-h4b3b-demand-offer-media-matrix.ts",
     "assert:health-route": "tsx scripts/assert-health-route.ts",
+    "assert:seo-redirects": "tsx scripts/assert-seo-redirects.ts",
     "assert:auth-identity": "tsx scripts/assert-auth-identity-foundation.ts",
     "assert:wallet-identity": "tsx scripts/assert-wallet-identity.ts",
     "assert:wallets": "tsx scripts/assert-wallets-catalog.ts",
