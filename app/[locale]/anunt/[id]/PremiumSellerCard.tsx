@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
+import { reportListingTrafficClick } from "@/lib/listingTrafficClient";
 import { premiumSellerConfig } from "@/lib/premiumSeller";
 import { showVehicleReviewedBadge } from "@/lib/listingPremium";
 import type { SellerProfileRow } from "@/lib/listingSeo";
@@ -38,6 +39,7 @@ export default function PremiumSellerCard({
       listing_id: listingId,
       interaction_source: "sidebar",
     });
+    reportListingTrafficClick("phone_click");
   };
 
   const trackWhatsApp = () => {
@@ -45,6 +47,7 @@ export default function PremiumSellerCard({
       listing_id: listingId,
       interaction_source: "sidebar",
     });
+    reportListingTrafficClick("whatsapp_click");
   };
 
   const trackTikTok = () => {

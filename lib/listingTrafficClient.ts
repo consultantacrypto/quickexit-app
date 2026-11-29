@@ -1,8 +1,10 @@
 import {
   LISTING_TRAFFIC_UTM_KEYS,
   hasListingUtm,
+  isListingTrafficClickType,
   parseListingPath,
   sanitizeListingUtmValue,
+  type ListingTrafficClickType,
   type ListingTrafficConversion,
   type ListingTrafficUtm,
 } from "@/lib/listingTraffic";
@@ -122,5 +124,45 @@ export function reportListingTrafficLead(conversion: ListingTrafficConversion): 
     });
   } catch {
     // never block the form result
+  }
+}
+
+/**
+ * Fire-and-forget CTA click. Same session and 10-minute dedupe as a pageview.
+ * UTM is included when the URL or the tab already has it, and omitted otherwise.
+ * listingIdOrPath is only a listing path override; it is never copied into the body.
+ */
+export function reportListingTrafficClick(
+  type: ListingTrafficClickType,
+  listingIdOrPath?: string,
+): void {
+  try {
+    if (!isListingTrafficClickType(type)) return;
+    const store = browserStore();
+    if (!store || typeof window === "undefined") return;
+    const current = parseListingPath(window.location.pathname);
+    const explicit = listingIdOrPath ? parseListingPath(listingIdOrPath) : null;
+    const listing = explicit ?? current;
+    if (!listing) return;
+    const utm = mergedUtm(store, window.location.search || "");
+    const sessionId = readOrCreateVisitSessionId(store, createSessionId);
+    if (!sessionId) return;
+    const now = Date.now();
+    if (wasVisitSentRecently(store, type, listing.path, null, now)) return;
+    markVisitSent(store, type, listing.path, null, now);
+    sendListingTraffic({
+      event_type: type,
+      conversion: null,
+      session_id: sessionId,
+      path: listing.path,
+      utm_source: utm.utm_source ?? null,
+      utm_medium: utm.utm_medium ?? null,
+      utm_campaign: utm.utm_campaign ?? null,
+      utm_content: utm.utm_content ?? null,
+      utm_term: utm.utm_term ?? null,
+      referrer: null,
+    });
+  } catch {
+    // never block navigation or opening a modal
   }
 }

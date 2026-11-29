@@ -18,7 +18,7 @@ import { buildSocialShareKit } from "@/lib/socialShare";
 import { trackEvent } from "@/lib/analytics";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
 import { resolveOfferAttribution } from "@/lib/offerAttribution";
-import { reportListingTrafficLead } from "@/lib/listingTrafficClient";
+import { reportListingTrafficClick, reportListingTrafficLead } from "@/lib/listingTrafficClient";
 import { isListingOfferDeepLink } from "@/lib/offerDeepLink";
 import { insertListingOfferRow } from "@/lib/listingOfferInsert";
 import { categoryLabelToTrackingKey } from "@/lib/evaluationTracking";
@@ -534,6 +534,9 @@ export default function AnuntClient({
   }, []);
 
   const openOfferModal = useCallback((interactionSource?: "deep_link") => {
+    if (interactionSource !== "deep_link") {
+      reportListingTrafficClick("offer_click");
+    }
     trackFunnelEvent("offer_started", {
       ...funnelListingParams,
       ...(interactionSource ? { interaction_source: interactionSource } : {}),

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
+import { reportListingTrafficClick } from "@/lib/listingTrafficClient";
 import { useConsent } from "@/app/components/ConsentProvider";
 import { buildListingWhatsAppHref } from "@/lib/listingWhatsApp";
 import { getSiteUrl } from "@/lib/siteUrl";
@@ -58,6 +59,7 @@ export default function StickyContactBar({
       listing_id: listingId,
       interaction_source: "mobile_sticky_bar",
     });
+    reportListingTrafficClick("whatsapp_click");
   };
 
   return (

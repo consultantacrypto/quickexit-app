@@ -18,7 +18,11 @@ import {
   type ListingTrafficStore,
 } from "../lib/listingTraffic";
 import { handleListingTrafficPost } from "../lib/listingTrafficHandle";
-import { reportListingPageview, reportListingTrafficLead } from "../lib/listingTrafficClient";
+import {
+  reportListingPageview,
+  reportListingTrafficClick,
+  reportListingTrafficLead,
+} from "../lib/listingTrafficClient";
 import {
   VISIT_SESSION_STORAGE_KEY,
   VISIT_UTM_STORAGE_KEY,
@@ -149,6 +153,61 @@ const lead = parseListingTrafficBody({
 assert(lead.ok && lead.event.conversion === "offer", "lead conversion parses");
 assert(!parseListingTrafficBody({ ...SHORTS, event_type: "lead" }).ok, "lead requires a conversion");
 assert(!parseListingTrafficBody({ ...SHORTS, conversion: "offer" }).ok, "pageview cannot carry a conversion");
+
+for (const eventType of ["offer_click", "whatsapp_click", "phone_click"] as const) {
+  const click = parseListingTrafficBody({
+    event_type: eventType,
+    conversion: null,
+    session_id: SESSION,
+    path: "/ro/anunt/voyah-dreamer",
+  });
+  assert(click.ok && click.event.eventType === eventType, `${eventType} parses without utm`);
+  assert(click.ok && click.event.conversion === null, `${eventType} conversion stays null`);
+  assert(click.ok && !hasListingUtm(click.event.utm), `${eventType} allows an empty utm`);
+  assert(click.ok && click.event.referrer === null, `${eventType} drops referrer`);
+  assert(
+    !parseListingTrafficBody({
+      event_type: eventType,
+      conversion: "offer",
+      session_id: SESSION,
+      path: "/ro/anunt/voyah-dreamer",
+      utm_source: "youtube",
+    }).ok,
+    `${eventType} rejects a conversion`,
+  );
+}
+assert(
+  !parseListingTrafficBody({ ...SHORTS, event_type: "click" }).ok,
+  "unknown event type is rejected",
+);
+assert(
+  !parseListingTrafficBody({ ...SHORTS, event_type: "phone" }).ok,
+  "phone shorthand is rejected",
+);
+const clickWithUtm = parseListingTrafficBody({
+  event_type: "offer_click",
+  session_id: SESSION,
+  path: "/en/anunt/voyah-dreamer",
+  utm_source: "youtube",
+  utm_content: "voyah_dreamer_price",
+  referrer: "https://wa.me/40722111222",
+  href: "tel:+40722111222",
+});
+assert(
+  clickWithUtm.ok &&
+    clickWithUtm.event.utm.utm_source === "youtube" &&
+    clickWithUtm.event.utm.utm_content === "voyah_dreamer_price" &&
+    clickWithUtm.event.referrer === null,
+  "click keeps utm and drops referrer and href",
+);
+assert(
+  clickWithUtm.ok && !JSON.stringify(toListingTrafficInsert(clickWithUtm.event)).includes("40722111222"),
+  "click insert has no phone or wa.me number",
+);
+assert(
+  clickWithUtm.ok && !JSON.stringify(toListingTrafficInsert(clickWithUtm.event)).includes("href"),
+  "click insert has no href field",
+);
 
 const productionUrl = `https://${LISTING_TRAFFIC_PRODUCTION_SUPABASE_HOST}`;
 assert(
@@ -337,6 +396,97 @@ try {
 }
 assert(!threw, "fetch failure does not throw");
 
+const clickFetches: { url: string; init: RequestInit | undefined; body: Record<string, unknown> }[] = [];
+const clickStorage = memoryStorage();
+Object.defineProperty(globalThis, "window", {
+  configurable: true,
+  value: {
+    sessionStorage: clickStorage,
+    location: {
+      pathname: "/ro/anunt/voyah-dreamer",
+      search: "?phone=%2B40722111222&href=https%3A%2F%2Fwa.me%2F40722111222",
+    },
+  },
+});
+Object.defineProperty(globalThis, "document", {
+  configurable: true,
+  value: { referrer: "https://wa.me/40722111222" },
+});
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  clickFetches.push({
+    url: String(input),
+    init,
+    body: JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>,
+  });
+  return new Response(null, { status: 204 });
+}) as typeof fetch;
+
+reportListingTrafficClick("whatsapp_click", "https://wa.me/40722111222");
+reportListingTrafficClick("whatsapp_click", "tel:+40722111222");
+assert(clickFetches.length === 1, "click dedupes the same session, path and event type");
+assert(clickFetches[0]?.url === "/api/traffic/listing-visit", "click posts to the traffic route");
+assert(clickFetches[0]?.init?.method === "POST", "click uses POST");
+assert(clickFetches[0]?.init?.keepalive === true, "click uses keepalive");
+const clickBody = clickFetches[0]?.body ?? {};
+const clickKeys = Object.keys(clickBody).sort();
+assert(
+  clickKeys.join(",") ===
+    "conversion,event_type,path,referrer,session_id,utm_campaign,utm_content,utm_medium,utm_source,utm_term",
+  "click payload has only traffic fields",
+);
+assert(clickBody.event_type === "whatsapp_click", "click event type is whatsapp_click");
+assert(clickBody.conversion === null, "click conversion is null");
+assert(clickBody.utm_source === null, "click without utm sends null utm_source");
+assert(clickBody.referrer === null, "click does not send the document referrer");
+assert(clickBody.path === "/ro/anunt/voyah-dreamer", "wa.me argument is not used as the path");
+const clickJson = JSON.stringify(clickBody);
+assert(!clickJson.includes("wa.me"), "click payload has no wa.me href");
+assert(!clickJson.includes("tel:"), "click payload has no tel href");
+assert(!clickJson.includes("40722111222"), "click payload has no phone number");
+assert(!clickJson.includes("href"), "click payload has no href");
+const parsedClick = parseListingTrafficBody(clickBody);
+assert(
+  parsedClick.ok && parsedClick.event.eventType === "whatsapp_click" && parsedClick.event.conversion === null,
+  "server accepts the click payload without utm",
+);
+
+reportListingTrafficClick("phone_click");
+reportListingTrafficClick("offer_click");
+assert(clickFetches.length === 3, "other click types on the same path are separate events");
+assert(clickFetches[1]?.body.event_type === "phone_click", "phone click event type");
+assert(clickFetches[2]?.body.event_type === "offer_click", "offer click event type");
+assert(
+  clickFetches[1]?.body.session_id === clickBody.session_id &&
+    clickFetches[2]?.body.session_id === clickBody.session_id,
+  "clicks reuse the session id",
+);
+
+(globalThis.window as { location: { pathname: string; search: string } }).location = {
+  pathname: "/en/anunt/other-listing",
+  search: "?utm_source=youtube&utm_content=esc_details",
+};
+reportListingTrafficClick("whatsapp_click");
+assert(clickFetches.length === 4, "a different listing path is not deduped");
+assert(clickFetches[3]?.body.path === "/en/anunt/other-listing", "click path follows the listing url");
+assert(clickFetches[3]?.body.utm_source === "youtube", "click sends url utm when present");
+assert(clickFetches[3]?.body.utm_content === "esc_details", "click sends utm_content when present");
+assert(clickFetches[3]?.body.session_id === clickBody.session_id, "utm click keeps the session id");
+
+globalThis.fetch = (() => {
+  throw new Error("offline");
+}) as typeof fetch;
+(globalThis.window as { location: { pathname: string; search: string } }).location = {
+  pathname: "/ro/anunt/click-offline",
+  search: "",
+};
+let clickThrew = false;
+try {
+  reportListingTrafficClick("phone_click", "tel:+40722111222");
+} catch {
+  clickThrew = true;
+}
+assert(!clickThrew, "click fetch failure does not throw");
+
 const page = readFileSync(resolve("app/[locale]/anunt/[id]/page.tsx"), "utf8");
 const beacon = readFileSync(resolve("app/components/ListingTrafficBeacon.tsx"), "utf8");
 const route = readFileSync(resolve("app/api/traffic/listing-visit/route.ts"), "utf8");
@@ -363,6 +513,84 @@ assert(!/CREATE POLICY/i.test(migration), "no public policy");
 assert(!/GRANT [^;]* TO anon/i.test(migration), "no anon grant");
 assert(!/lead_events/i.test(migration), "migration does not alter lead_events");
 assert(migration.includes(VISIT_UTM_STORAGE_KEY) === false, "migration has no client storage key");
+
+const clickMigration = readFileSync(
+  resolve("supabase/migrations/20261129120000_listing_click_events.sql"),
+  "utf8",
+);
+const dailyReport = readFileSync(resolve("docs/qe-click-tracking-daily-report.sql"), "utf8");
+assert(/BEGIN;/.test(clickMigration) && /COMMIT;/.test(clickMigration), "click migration is transactional");
+assert(
+  clickMigration.includes("DROP CONSTRAINT IF EXISTS listing_traffic_events_event_type_check"),
+  "click migration replaces the event type check",
+);
+assert(
+  clickMigration.includes("DROP CONSTRAINT IF EXISTS listing_traffic_events_conversion_check"),
+  "click migration replaces the conversion check",
+);
+assert(
+  clickMigration.includes("'pageview', 'lead', 'offer_click', 'whatsapp_click', 'phone_click'"),
+  "click migration allows the three click types",
+);
+assert(
+  clickMigration.includes("event_type IN ('offer_click', 'whatsapp_click', 'phone_click')"),
+  "click types require a null conversion",
+);
+assert(
+  clickMigration.includes("Append-only anonymous listing visits, CTA clicks and conversions. No IP and no PII."),
+  "table comment covers clicks",
+);
+assert(/security_invoker\s*=\s*true/i.test(clickMigration), "daily view is security invoker");
+assert(clickMigration.includes("CREATE OR REPLACE VIEW public.listing_click_daily"), "daily view is replaceable");
+assert(/REVOKE ALL ON TABLE public\.listing_click_daily FROM PUBLIC/i.test(clickMigration), "view revoked from public");
+assert(/REVOKE ALL ON TABLE public\.listing_click_daily FROM anon/i.test(clickMigration), "view revoked from anon");
+assert(
+  /REVOKE ALL ON TABLE public\.listing_click_daily FROM authenticated/i.test(clickMigration),
+  "view revoked from authenticated",
+);
+assert(/GRANT SELECT ON TABLE public\.listing_click_daily TO service_role/i.test(clickMigration), "view select for service role");
+assert(!/CREATE POLICY/i.test(clickMigration), "click migration adds no policy");
+assert(!/GRANT [^;]* TO anon/i.test(clickMigration), "click migration does not grant anon");
+assert(!/\b(UPDATE|DELETE|INSERT)\b/i.test(clickMigration), "click migration does not change rows");
+assert(clickMigration.includes("Europe/Bucharest"), "daily view uses Bucharest days");
+assert(clickMigration.includes("'(none)'"), "daily view buckets missing utm as (none)");
+assert(clickMigration.includes("ctr_vs_pageview"), "daily view has ctr");
+assert(/^\s*SELECT\b/m.test(dailyReport), "daily report is a select");
+assert(!/^\s*(ALTER|INSERT|UPDATE|DELETE|DROP|CREATE|GRANT|REVOKE)\b/im.test(dailyReport), "daily report has no ddl");
+assert(dailyReport.includes("Europe/Bucharest") && dailyReport.includes("'(none)'"), "daily report matches the view grain");
+assert(dailyReport.includes("ctr_vs_pageview"), "daily report includes ctr");
+
+const listing = readFileSync(resolve("app/[locale]/anunt/[id]/AnuntClient.tsx"), "utf8");
+const sticky = readFileSync(resolve("app/[locale]/anunt/[id]/StickyContactBar.tsx"), "utf8");
+const premium = readFileSync(resolve("app/[locale]/anunt/[id]/PremiumSellerCard.tsx"), "utf8");
+const openOffer = listing.slice(listing.indexOf("const openOfferModal"), listing.indexOf("const offerDeepLinkOnceRef"));
+assert(openOffer.includes('if (interactionSource !== "deep_link")'), "deep link is not an offer click");
+assert(openOffer.includes('reportListingTrafficClick("offer_click")'), "opening the offer modal records offer_click");
+assert(
+  (listing.match(/reportListingTrafficClick\("offer_click"\)/g) ?? []).length === 1,
+  "offer_click is recorded once, at the modal open",
+);
+const deepLinkEffect = listing.slice(listing.indexOf("const offerDeepLinkOnceRef"), listing.indexOf("const insertOfferRow"));
+assert(deepLinkEffect.includes('openOfferModal("deep_link")'), "deep link still opens the modal");
+assert(!deepLinkEffect.includes("reportListingTrafficClick"), "deep link effect does not record a click");
+const stickyHandler = listing.slice(listing.indexOf("const onMobileMakeOffer"), listing.indexOf("const renderTitle"));
+assert(stickyHandler.includes("openOfferModal();"), "sticky classic offer still opens the modal");
+assert(!stickyHandler.includes("reportListingTrafficClick"), "inquiry sticky path does not record offer_click directly");
+assert(sticky.includes('reportListingTrafficClick("whatsapp_click")'), "sticky WhatsApp records whatsapp_click");
+assert(sticky.includes("href={whatsappHref}"), "sticky WhatsApp href is unchanged");
+assert(sticky.includes('target="_blank"'), "sticky WhatsApp target is unchanged");
+assert(!sticky.includes("phone_click"), "sticky bar has no phone click");
+assert(!sticky.includes("tel:"), "sticky bar has no tel link");
+assert(premium.includes('reportListingTrafficClick("whatsapp_click")'), "premium WhatsApp records whatsapp_click");
+assert(premium.includes('reportListingTrafficClick("phone_click")'), "premium phone records phone_click");
+assert(premium.includes("href={config.whatsappUrl}"), "premium WhatsApp href is unchanged");
+assert(premium.includes("href={config.phoneHref}"), "premium phone href is unchanged");
+const premiumPhone = premium.slice(premium.indexOf("const trackPhone"), premium.indexOf("const trackWhatsApp"));
+const premiumWhatsApp = premium.slice(premium.indexOf("const trackWhatsApp"), premium.indexOf("const trackTikTok"));
+assert(!premiumPhone.includes("phoneHref") && !premiumPhone.includes("href"), "phone handler does not read the href");
+assert(!premiumWhatsApp.includes("whatsappUrl") && !premiumWhatsApp.includes("href"), "whatsapp handler does not read the href");
+assert((sticky.match(/reportListingTrafficClick\("whatsapp_click"\)/g) ?? []).length === 1, "sticky has one whatsapp click");
+assert((premium.match(/reportListingTrafficClick\("whatsapp_click"\)/g) ?? []).length === 1, "premium has one whatsapp click");
 
 console.log("OK listing-traffic");
 }
