@@ -973,14 +973,7 @@ export default function AnuntClient({
     void openViewingModal();
   };
 
-  const openViewingModal = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setShowAuthModal(true);
-      return;
-    }
+  const openViewingModal = () => {
     setViewingOpen(true);
     setViewingSuccess(false);
     setViewingActionMessage(null);
@@ -997,10 +990,7 @@ export default function AnuntClient({
     if (errorCode === "own_listing") return t("errors.ownListing");
     if (errorCode === "listing_unavailable") return t("errors.inquiryListingUnavailable");
     if (errorCode === "origin_rejected") return t("errors.inquiryOriginRejected");
-    if (errorCode === "auth_required") {
-      setShowAuthModal(true);
-      return t("errors.inquirySubmitFailed");
-    }
+    if (errorCode === "auth_required") return t("errors.viewingAuthRequired");
     return t("errors.inquirySubmitFailed");
   };
 
@@ -1024,21 +1014,18 @@ export default function AnuntClient({
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    if (!session?.access_token) {
-      setShowAuthModal(true);
-      return;
-    }
     const attribution = resolveViewingAttribution();
     setIsSubmittingViewing(true);
     setViewingActionMessage(null);
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
     try {
       const response = await fetch(`/api/listings/${adData.id}/inquiry`, {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers,
         body: JSON.stringify({
           kind: "viewing",
           name: viewingName,

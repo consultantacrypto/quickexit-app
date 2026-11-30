@@ -10,11 +10,16 @@ import {
   isSafePublicInquiryError,
   isSameOriginMutationRequest,
   LISTING_INQUIRY_CONSENT_VERSION,
+  buildInquiryInsertRow,
+  checkAnonymousInquiryRateLimit,
   mapInquiryWriteError,
   publicInquiryErrorMessage,
+  resolveInquiryActor,
   validateListingInquiryBody,
+  type InquiryKind,
   type InquiryLocale,
 } from "@/lib/listingInquiry";
+import { redactPublicText } from "@/lib/publicListingPayload";
 import {
   notificationErrorCodeFromResult,
   notificationStatusFromResult,
@@ -23,16 +28,28 @@ import {
 
 export const runtime = "nodejs";
 
-function jsonError(status: number, error_code: string, locale: InquiryLocale) {
+function jsonError(
+  status: number,
+  error_code: string,
+  locale: InquiryLocale,
+  kind?: InquiryKind,
+) {
   const safeCode = isSafePublicInquiryError(error_code) ? error_code : "server_error";
   return NextResponse.json(
     {
       success: false,
-      error: publicInquiryErrorMessage(safeCode, locale),
+      error: publicInquiryErrorMessage(safeCode, locale, kind),
       error_code: safeCode,
     },
     { status, headers: NO_STORE_HEADERS },
   );
+}
+
+function publicListingTitle(title: unknown): string {
+  const redacted = redactPublicText(typeof title === "string" ? title : "");
+  if (typeof redacted !== "string") return "Anunț QuickExit";
+  const trimmed = redacted.trim();
+  return trimmed || "Anunț QuickExit";
 }
 
 function jsonOk() {
@@ -52,6 +69,12 @@ function extractBearerToken(req: Request): string | null {
 function createUserClient(bearer: string) {
   return createClient(getSupabaseProjectUrl(), getSupabaseAnonKey(), {
     global: { headers: { Authorization: `Bearer ${bearer}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+function createAnonClient() {
+  return createClient(getSupabaseProjectUrl(), getSupabaseAnonKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -113,29 +136,42 @@ export async function POST(
   locale = validated.data.locale;
 
   const bearer = extractBearerToken(req);
-  if (!bearer) {
-    return jsonError(401, "auth_required", locale);
-  }
-
+  const kind = validated.data.kind;
   let supabase;
-  try {
-    supabase = createUserClient(bearer);
-  } catch {
-    return jsonError(500, "server_error", locale);
-  }
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  let userId: string | null = null;
 
-  if (authError || !user) {
-    return jsonError(401, "auth_required", locale);
+  if (!bearer) {
+    const actor = resolveInquiryActor({ kind, bearer: null, userId: null });
+    if (!actor.ok) {
+      return jsonError(401, "auth_required", locale, kind);
+    }
+    try {
+      supabase = createAnonClient();
+    } catch {
+      return jsonError(500, "server_error", locale, kind);
+    }
+  } else {
+    try {
+      supabase = createUserClient(bearer);
+    } catch {
+      return jsonError(500, "server_error", locale, kind);
+    }
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return jsonError(401, "auth_required", locale, kind);
+    }
+    userId = user.id;
   }
 
   const ip = getClientIp(req.headers);
-  const rate = checkInquiryRateLimit({ ip, userId: user.id });
+  const rate = userId
+    ? checkInquiryRateLimit({ ip, userId })
+    : checkAnonymousInquiryRateLimit(ip);
   if (!rate.allowed) {
-    return jsonError(429, "rate_limited", locale);
+    return jsonError(429, "rate_limited", locale, kind);
   }
 
   const { data: listing, error: listingError } = await supabase
@@ -148,33 +184,22 @@ export async function POST(
     console.warn("[inquiry] listing lookup failed", {
       code: listingError.code ?? null,
     });
-    return jsonError(500, "server_error", locale);
+    return jsonError(500, "server_error", locale, kind);
   }
 
   if (!listing || !isPublicInquirableListing(listing)) {
-    return jsonError(404, "listing_unavailable", locale);
+    return jsonError(404, "listing_unavailable", locale, kind);
   }
 
   const sellerUserId = String(listing.user_id).trim();
-  if (sellerUserId === user.id) {
-    return jsonError(403, "own_listing", locale);
+  if (userId && sellerUserId === userId) {
+    return jsonError(403, "own_listing", locale, kind);
   }
 
-  const insertRow: Record<string, unknown> = {
-    listing_id: validated.data.listingId,
-    buyer_phone: validated.data.phone,
-    message: validated.data.message,
+  const insertRow = {
+    ...buildInquiryInsertRow(validated.data),
     consent_version: LISTING_INQUIRY_CONSENT_VERSION,
   };
-  if (validated.data.kind === "viewing") {
-    insertRow.inquiry_kind = "viewing";
-    insertRow.buyer_name = validated.data.buyerName;
-    insertRow.preferred_slot = validated.data.preferredSlot;
-    insertRow.utm = validated.data.utm;
-    insertRow.attribution_first = validated.data.attributionFirst;
-    insertRow.attribution_last = validated.data.attributionLast;
-    insertRow.heard_from = validated.data.heardFrom;
-  }
 
   const { data: inserted, error: insertError } = await supabase
     .from("listing_inquiries")
@@ -188,7 +213,7 @@ export async function POST(
       code: insertError?.code ?? null,
       mapped: mapped.error_code,
     });
-    return jsonError(mapped.status, mapped.error_code, locale);
+    return jsonError(mapped.status, mapped.error_code, locale, kind);
   }
 
   const admin = createServiceClient();
@@ -213,10 +238,10 @@ export async function POST(
       try {
         notifyResult = await notifySellerOfInquiry({
           sellerEmail,
-          listingTitle: typeof listing.title === "string" ? listing.title : "Anunț QuickExit",
+          listingTitle: publicListingTitle(listing.title),
           listingId: validated.data.listingId,
           locale,
-          kind: validated.data.kind,
+          kind,
         });
       } catch {
         notifyResult = { ok: false as const, reason: "send_failed" as const };

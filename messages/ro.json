@@ -1263,6 +1263,7 @@
       "inquiryInvalidPhone": "Introdu un număr de telefon valid.",
       "viewingNameRequired": "Introdu numele.",
       "viewingSlotRequired": "Alege când vrei vizionarea.",
+      "viewingAuthRequired": "Autentifică-te pentru a programa vizionarea.",
       "inquiryMessageTooLong": "Mesajul este prea lung.",
       "inquiryRateLimited": "Prea multe solicitări. Încearcă mai târziu.",
       "inquiryDuplicate": "Ai trimis deja o solicitare recentă pentru acest anunț.",

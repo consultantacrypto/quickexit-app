@@ -1263,6 +1263,7 @@
       "inquiryInvalidPhone": "Enter a valid phone number.",
       "viewingNameRequired": "Enter your name.",
       "viewingSlotRequired": "Choose when you want the viewing.",
+      "viewingAuthRequired": "Sign in to schedule a viewing.",
       "inquiryMessageTooLong": "The message is too long.",
       "inquiryRateLimited": "Too many requests. Please try again later.",
       "inquiryDuplicate": "You already sent a recent request for this listing.",

@@ -81,6 +81,7 @@ export type ValidatedListingInquiry = {
   attributionFirst: InquiryUtm | null;
   attributionLast: InquiryUtm | null;
   heardFrom: string | null;
+  heardFromDetail: string | null;
 };
 
 export type InquiryValidationResult =
@@ -176,8 +177,16 @@ export function sanitizeInquiryUtm(raw: unknown): InquiryUtm | null {
 }
 
 export function sanitizeHeardFrom(raw: unknown): string | null {
+  return sanitizeBoundedToken(raw, 80);
+}
+
+export function sanitizeInquiryDetail(raw: unknown): string | null {
+  return sanitizeBoundedToken(raw, 200);
+}
+
+function sanitizeBoundedToken(raw: unknown, max: number): string | null {
   if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().slice(0, 80);
+  const trimmed = raw.trim().slice(0, max);
   if (!trimmed || !UTM_VALUE_RE.test(trimmed)) return null;
   return trimmed;
 }
@@ -218,9 +227,14 @@ export function isSafePublicInquiryError(errorCode: string): boolean {
   ].includes(errorCode);
 }
 
-export function publicInquiryErrorMessage(errorCode: string, locale: InquiryLocale): string {
+export function publicInquiryErrorMessage(
+  errorCode: string,
+  locale: InquiryLocale,
+  kind?: InquiryKind,
+): string {
   const ro: Record<string, string> = {
     auth_required: "Autentifică-te pentru a solicita detalii.",
+    auth_required_viewing: "Autentifică-te pentru a programa vizionarea.",
     origin_rejected: "Cererea nu a putut fi validată.",
     invalid_listing: "Anunț invalid.",
     invalid_phone: "Introdu un număr de telefon valid.",
@@ -243,6 +257,7 @@ export function publicInquiryErrorMessage(errorCode: string, locale: InquiryLoca
   };
   const en: Record<string, string> = {
     auth_required: "Sign in to request details.",
+    auth_required_viewing: "Sign in to schedule a viewing.",
     origin_rejected: "The request could not be validated.",
     invalid_listing: "Invalid listing.",
     invalid_phone: "Enter a valid phone number.",
@@ -264,6 +279,9 @@ export function publicInquiryErrorMessage(errorCode: string, locale: InquiryLoca
     not_found: "Request not found.",
   };
   const table = locale === "en" ? en : ro;
+  if (errorCode === "auth_required" && kind === "viewing") {
+    return table.auth_required_viewing;
+  }
   return table[errorCode] ?? table.server_error;
 }
 
@@ -335,6 +353,7 @@ export function validateListingInquiryBody(
   let attributionFirst: InquiryUtm | null = null;
   let attributionLast: InquiryUtm | null = null;
   let heardFrom: string | null = null;
+  let heardFromDetail: string | null = null;
 
   if (kind === "viewing") {
     buyerName = sanitizeInquiryName(body.name);
@@ -359,6 +378,7 @@ export function validateListingInquiryBody(
     attributionFirst = sanitizeInquiryUtm(body.attribution_first);
     attributionLast = sanitizeInquiryUtm(body.attribution_last);
     heardFrom = sanitizeHeardFrom(body.heard_from);
+    heardFromDetail = sanitizeInquiryDetail(body.heard_from_detail);
   }
 
   return {
@@ -376,6 +396,7 @@ export function validateListingInquiryBody(
       attributionFirst,
       attributionLast,
       heardFrom,
+      heardFromDetail,
     },
   };
 }
@@ -590,9 +611,49 @@ export function checkInquiryRateLimit(input: {
   ip: string;
   userId: string;
 }): { allowed: true } | { allowed: false } {
-  const ipResult = hitRateLimit(ipRateLimitStore, `ip:${input.ip || "unknown"}`);
+  const ipResult = checkAnonymousInquiryRateLimit(input.ip);
   if (!ipResult.allowed) return ipResult;
   return hitRateLimit(userRateLimitStore, `user:${input.userId}`);
+}
+
+/** Same per-IP window as inquiry submissions. Anonymous offers have no server limiter; viewing stays on this route. */
+export function checkAnonymousInquiryRateLimit(ip: string): { allowed: true } | { allowed: false } {
+  return hitRateLimit(ipRateLimitStore, `ip:${ip || "unknown"}`);
+}
+
+export type InquiryActor =
+  | { mode: "user"; userId: string }
+  | { mode: "anon" };
+
+/** Contact stays signed-in. Viewing may use the anon client when there is no session. */
+export function resolveInquiryActor(input: {
+  kind: InquiryKind;
+  bearer: string | null;
+  userId: string | null;
+}): { ok: true; actor: InquiryActor } | { ok: false; error_code: "auth_required" } {
+  if (input.userId) return { ok: true, actor: { mode: "user", userId: input.userId } };
+  if (input.bearer) return { ok: false, error_code: "auth_required" };
+  if (input.kind === "viewing") return { ok: true, actor: { mode: "anon" } };
+  return { ok: false, error_code: "auth_required" };
+}
+
+export function buildInquiryInsertRow(data: ValidatedListingInquiry): Record<string, unknown> {
+  const row: Record<string, unknown> = {
+    listing_id: data.listingId,
+    buyer_phone: data.phone,
+    message: data.message,
+    consent_version: LISTING_INQUIRY_CONSENT_VERSION,
+  };
+  if (data.kind !== "viewing") return row;
+  row.inquiry_kind = "viewing";
+  row.buyer_name = data.buyerName;
+  row.preferred_slot = data.preferredSlot;
+  row.utm = data.utm;
+  row.attribution_first = data.attributionFirst;
+  row.attribution_last = data.attributionLast;
+  row.heard_from = data.heardFrom;
+  row.heard_from_detail = data.heardFromDetail;
+  return row;
 }
 
 export function inquiryNeedsHqFallback(

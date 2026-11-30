@@ -7,9 +7,12 @@ import { resolve } from "node:path";
 import { buildInquiryEmailPayload } from "../lib/notifySeller";
 import {
   LISTING_INQUIRY_CONSENT_VERSION,
+  buildInquiryInsertRow,
+  publicInquiryErrorMessage,
+  resolveInquiryActor,
   validateListingInquiryBody,
 } from "../lib/listingInquiry";
-import { toPublicListingPayload } from "../lib/publicListingPayload";
+import { redactPublicText, toPublicListingPayload } from "../lib/publicListingPayload";
 
 function fail(message: string): never {
   console.error(`FAIL ${message}`);
@@ -58,6 +61,41 @@ const contact = validateListingInquiryBody(listingId, {
   consent: true,
 });
 assert(contact.ok && contact.data.kind === "contact", "omitted kind stays contact");
+
+const anonViewing = resolveInquiryActor({ kind: "viewing", bearer: null, userId: null });
+assert(anonViewing.ok && anonViewing.actor.mode === "anon", "anonymous viewing is accepted");
+const anonContact = resolveInquiryActor({ kind: "contact", bearer: null, userId: null });
+assert(!anonContact.ok && anonContact.error_code === "auth_required", "anonymous contact is rejected");
+const signedInViewing = resolveInquiryActor({
+  kind: "viewing",
+  bearer: "token",
+  userId: "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+});
+assert(signedInViewing.ok && signedInViewing.actor.mode === "user", "signed-in viewing keeps the user id");
+
+if (viewing.ok) {
+  const anonRow = buildInquiryInsertRow(viewing.data);
+  assert(anonRow.inquiry_kind === "viewing", "anon insert shape is a viewing");
+  assert(anonRow.buyer_name === "Ion Popescu", "anon insert keeps the name");
+  assert(anonRow.preferred_slot === "tomorrow", "anon insert keeps the slot");
+  assert(anonRow.buyer_phone === "+40722123456", "anon insert keeps the normalized phone");
+  assert(!("buyer_id" in anonRow), "client insert does not set buyer_id");
+  assert(anonRow.consent_version === LISTING_INQUIRY_CONSENT_VERSION, "anon insert keeps the consent version");
+}
+
+assert(
+  publicInquiryErrorMessage("auth_required", "ro", "viewing") === "Autentifică-te pentru a programa vizionarea.",
+  "RO viewing auth copy is not the details request",
+);
+assert(
+  publicInquiryErrorMessage("auth_required", "en", "viewing") === "Sign in to schedule a viewing.",
+  "EN viewing auth copy is not the details request",
+);
+assert(
+  publicInquiryErrorMessage("auth_required", "ro") === "Autentifică-te pentru a solicita detalii.",
+  "contact auth copy stays the details request",
+);
+assert(!publicInquiryErrorMessage("auth_required", "ro", "viewing").toLowerCase().includes("detalii"), "viewing auth copy drops detalii");
 assert(contact.ok && contact.data.buyerName === null, "contact does not require a name");
 assert(contact.ok && contact.data.preferredSlot === null, "contact does not require a slot");
 
@@ -120,6 +158,9 @@ assert(
 );
 assert((listing.match(/openViewingModal\(\)/g) ?? []).length === 1, "viewing modal has one opener");
 assert(listing.includes("kind: \"viewing\""), "client submits kind viewing");
+assert(!listing.slice(listing.indexOf("const openViewingModal"), listing.indexOf("const viewingErrorCopy")).includes("setShowAuthModal"), "opening the viewing form does not require login");
+assert(!listing.slice(listing.indexOf("const submitViewingRequest"), listing.indexOf("const inquiryErrorCopy")).includes("setShowAuthModal"), "anonymous viewing submit does not open the auth modal");
+assert(listing.slice(listing.indexOf("const submitListingInquiry"), listing.indexOf("const renderConversionPanel")).includes("setShowAuthModal(true)"), "contact flow still requires login");
 assert(listing.includes("!viewingPhone.trim()"), "client requires a phone the same way the offer form does");
 assert(form.includes('id="viewing-phone"') && form.includes("required"), "phone field is required");
 assert(listing.includes("resolveViewingAttribution()"), "client sends offer-style attribution");
@@ -131,16 +172,24 @@ assert(form.includes('type="radio"'), "slot is a radio group");
 assert(!form.includes("activeModal === \"offer\""), "viewing form is not the offer modal");
 
 const route = readFileSync(resolve("app/api/listings/[id]/inquiry/route.ts"), "utf8");
-assert(route.includes('insertRow.inquiry_kind = "viewing"'), "server persists kind viewing");
-assert(route.includes("insertRow.buyer_name = validated.data.buyerName"), "server persists the name");
-assert(route.includes("insertRow.preferred_slot = validated.data.preferredSlot"), "server persists the slot");
-assert(route.includes("insertRow.utm = validated.data.utm"), "server persists utm");
-assert(route.includes("insertRow.attribution_first = validated.data.attributionFirst"), "server persists attribution_first");
-assert(route.includes("insertRow.attribution_last = validated.data.attributionLast"), "server persists attribution_last");
-assert(route.includes("insertRow.heard_from = validated.data.heardFrom"), "server persists heard_from");
+const inquiryLib = readFileSync(resolve("lib/listingInquiry.ts"), "utf8");
+assert(inquiryLib.includes('row.inquiry_kind = "viewing"'), "server persists kind viewing");
+assert(inquiryLib.includes("row.buyer_name = data.buyerName"), "server persists the name");
+assert(inquiryLib.includes("row.preferred_slot = data.preferredSlot"), "server persists the slot");
+assert(inquiryLib.includes("row.utm = data.utm"), "server persists utm");
+assert(inquiryLib.includes("row.attribution_first = data.attributionFirst"), "server persists attribution_first");
+assert(inquiryLib.includes("row.attribution_last = data.attributionLast"), "server persists attribution_last");
+assert(inquiryLib.includes("row.heard_from = data.heardFrom"), "server persists heard_from");
+assert(route.includes("buildInquiryInsertRow"), "route builds the insert row");
+assert(route.includes("createAnonClient()"), "anonymous viewing uses the anon client");
+assert(route.includes("await supabase\n    .from(\"listing_inquiries\")\n    .insert(insertRow)"), "insert uses the anon or user client");
+assert(!route.includes(".insert(insertRow)") || !/admin[\s\S]{0,80}\.insert\(insertRow\)/.test(route), "service role does not insert the inquiry");
+assert(route.includes("redactPublicText"), "seller email title is redacted");
 assert(route.includes("LISTING_INQUIRY_CONSENT_VERSION"), "consent version stays server-owned");
-assert(route.includes("kind: validated.data.kind"), "notification receives the inquiry kind");
+assert(route.includes("kind,"), "notification receives the inquiry kind");
 assert(route.indexOf("await notifySellerOfInquiry") > route.indexOf(".insert(insertRow)"), "notification runs after insert");
+const notifyCall = route.slice(route.indexOf("await notifySellerOfInquiry"), route.indexOf("await notifySellerOfInquiry") + 500);
+assert(notifyCall.includes("publicListingTitle(listing.title)"), "title is redacted before notify");
 assert(LISTING_INQUIRY_CONSENT_VERSION === "2026-08", "consent version is unchanged");
 
 const roEmail = buildInquiryEmailPayload({
@@ -165,6 +214,18 @@ const contactEmail = buildInquiryEmailPayload({
 assert(roEmail.subject.startsWith("Solicitare de vizionare:"), "RO subject says viewing request");
 assert(enEmail.subject.startsWith("Viewing request:"), "EN subject says viewing request");
 assert(contactEmail.subject.startsWith("Solicitare detalii:"), "contact subject is unchanged");
+const redactedTitle = redactPublicText("Apartament Ang Luxury pe angluxury.ro");
+assert(typeof redactedTitle === "string" && !/ang luxury/i.test(redactedTitle), "title redaction removes the partner name");
+assert(typeof redactedTitle === "string" && !/angluxury/i.test(redactedTitle), "title redaction removes the partner host");
+const redactedEmail = buildInquiryEmailPayload({
+  from: "QuickExit <alerts@example.test>",
+  recipient: "seller@example.test",
+  listingTitle: typeof redactedTitle === "string" ? redactedTitle : "",
+  locale: "ro",
+  kind: "viewing",
+});
+assert(!/ang luxury/i.test(redactedEmail.subject), "email subject has no partner name");
+assert(!/angluxury/i.test(redactedEmail.subject + redactedEmail.text), "email body has no partner host");
 assert(!roEmail.text.includes("+407"), "notification does not include a phone");
 assert(!enEmail.text.toLowerCase().includes("buyer"), "viewing copy does not say buyer");
 
@@ -237,6 +298,35 @@ assert(migration.includes("(inquiry_kind, created_at)"), "index column order");
 assert(!/CREATE POLICY/i.test(migration), "migration does not add an RLS policy");
 assert(!/DROP POLICY/i.test(migration), "migration does not replace RLS");
 assert(migration.includes("does not need a change") || migration.includes("No policy change"), "migration notes the existing insert policy");
+
+const anonMigration = readFileSync(
+  resolve("supabase/migrations/20261130193000_listing_inquiries_anon_viewing.sql"),
+  "utf8",
+);
+assert(anonMigration.includes("ADD COLUMN IF NOT EXISTS attribution_first jsonb"), "attribution_first column");
+assert(anonMigration.includes("ADD COLUMN IF NOT EXISTS attribution_last jsonb"), "attribution_last column");
+assert(anonMigration.includes("ADD COLUMN IF NOT EXISTS heard_from text"), "heard_from column");
+assert(anonMigration.includes("ADD COLUMN IF NOT EXISTS heard_from_detail text"), "heard_from_detail column");
+assert(anonMigration.includes("ALTER COLUMN buyer_id DROP NOT NULL"), "buyer_id may be null");
+assert(
+  anonMigration.includes("CHECK (buyer_id IS NOT NULL OR inquiry_kind = 'viewing')"),
+  "null buyer_id is rejected unless the kind is viewing",
+);
+assert(
+  anonMigration.includes("CHECK (buyer_id IS NULL OR buyer_id <> seller_id)"),
+  "not_self still blocks a buyer on their own listing and allows a null guest",
+);
+assert(
+  anonMigration.includes("WITH CHECK (buyer_id IS NULL AND inquiry_kind = 'viewing')"),
+  "anon insert policy is viewing guests only",
+);
+assert(anonMigration.includes("TO anon"), "policy is for the anon role");
+assert(anonMigration.includes("GRANT INSERT ON public.listing_inquiries TO anon"), "anon can insert");
+assert(/IF auth\.uid\(\) IS NULL THEN[\s\S]*inquiry_kind IS DISTINCT FROM 'viewing'/.test(anonMigration), "null auth only allows viewing");
+assert(anonMigration.includes("NEW.buyer_phone"), "anon dedup uses the phone");
+assert(anonMigration.includes("interval '15 minutes'"), "anon dedup window is 15 minutes");
+assert(anonMigration.includes("DROP POLICY IF EXISTS listing_inquiries_insert_anon_viewing"), "rollback drops the anon policy");
+assert(anonMigration.includes("RAISE EXCEPTION 'QEX:auth_required'"), "rollback restores the auth rejection");
 
 const scorecard = readFileSync(resolve("docs/viewing-requests-scorecard.sql"), "utf8");
 assert(/inquiry_kind = 'viewing'/.test(scorecard), "scorecard counts viewing rows");

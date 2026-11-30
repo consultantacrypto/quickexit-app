@@ -116,7 +116,7 @@ export function parsePublicListingMediaIndex(raw: string | undefined): number | 
   return index;
 }
 
-function redactPublicText(value: unknown): unknown {
+export function redactPublicText(value: unknown): unknown {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
   if (!trimmed) return value;
