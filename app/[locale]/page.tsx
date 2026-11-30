@@ -25,6 +25,7 @@ import HeroSearchBar from "@/app/components/HeroSearchBar";
 import HomeWalletShelf from "@/app/components/HomeWalletShelf";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { listingRows, queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
+import { toPublicListingPayloads } from "@/lib/publicListingPayload";
 
 /** ISR: public listings/demands refresh at most every 60 seconds. */
 export const revalidate = 60;
@@ -204,8 +205,8 @@ export default async function Home({ params }: HomePageProps) {
     maximumFractionDigits: 0,
   }).format(capitalSummary.totalBudgetEur);
 
-  const homeListings = listingRows(realListings);
-  const homeAuctions = listingRows(openAuctionListings);
+  const homeListings = toPublicListingPayloads(listingRows(realListings));
+  const homeAuctions = toPublicListingPayloads(listingRows(openAuctionListings));
   const auctionsHome = homeAuctions.filter((item) => isPublicAuctionOpen(item)).slice(0, 4);
   const standardListings = homeListings
     .filter((item) => normalizeSaleType(item.sale_strategy) !== "auction")

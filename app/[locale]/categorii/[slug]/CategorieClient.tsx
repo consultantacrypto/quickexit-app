@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/src/i18n/navigation";
-import { supabase } from "@/lib/supabase";
 import AdCard from "@/app/components/AdCard";
 import { listingAcceptsCrypto } from "@/lib/cryptoPayment";
-import { isCatalogOffer, PUBLIC_AVAILABILITY_OR, PUBLIC_INVENTORY_COLUMNS } from "@/lib/listingInventory";
-import { queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
+import { isCatalogOffer } from "@/lib/listingInventory";
+import { readVerifiedQe } from "@/lib/verifiedQe";
 import { normalizeSaleType } from "@/utils/normalizeSaleType";
 import { useLocale } from "next-intl";
 import { getNumberLocale } from "@/lib/i18n/format";
@@ -37,7 +36,15 @@ const categoryDataMap: Record<string, { name: string; subs: string[] }> = {
   foto: { name: "Foto & Audio", subs: ["Camere Foto", "Obiective", "Echipament Audio"] },
 };
 
-function CategoryContent() {
+type CategoryRecord = Record<string, any>;
+
+function CategoryContent({
+  initialListings,
+  initialDemands,
+}: {
+  initialListings: CategoryRecord[];
+  initialDemands: CategoryRecord[];
+}) {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -50,45 +57,8 @@ function CategoryContent() {
   const categoryConfig = categoryDataMap[slug] || { name: "Categorie Generală", subs: [] };
   const categoryName = categoryConfig.name;
 
-  const [listings, setListings] = useState<any[]>([]);
-  const [demands, setDemands] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    async function fetchCategoryData() {
-      setIsLoading(true);
-      try {
-        const { data: listData } = await queryToleratingMissingVerifiedQe(
-          (fields) =>
-            supabase
-              .from("listings")
-              .select(fields)
-              .eq("category", categoryName)
-              .eq("status", "active")
-              .eq("is_seed", false)
-              .or(PUBLIC_AVAILABILITY_OR)
-              .order("effective_sort_at", { ascending: false })
-              .order("id", { ascending: false }),
-          `id,title,images,market_price,exit_price,discount,deal_score,sale_strategy,offer_count,highest_offer,expires_at,status,is_seed,category,details,created_at,crypto_payment_mode,crypto_assets,${PUBLIC_INVENTORY_COLUMNS}`,
-        );
-
-        const { data: demandData } = await supabase
-          .from("demands")
-          .select("id,target_asset,description,budget_min,budget,category,status,created_at")
-          .eq("category", categoryName)
-          .eq("status", "active")
-          .order("created_at", { ascending: false });
-
-        setListings(listData || []);
-        setDemands(demandData || []);
-      } catch (err) {
-        console.error("Eroare fetch terminal:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    if (slug) fetchCategoryData();
-  }, [slug, categoryName]);
+  const listings = initialListings;
+  const demands = initialDemands;
 
   // LOGICA DE FILTRARE DINAMICĂ
   const filterBySubcategory = (items: any[]) => {
@@ -174,12 +144,7 @@ function CategoryContent() {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="py-24 text-center italic font-black text-neutral-500 animate-pulse uppercase tracking-widest text-sm">
-          Sincronizare terminal...
-        </div>
-      ) : (
-        <div className="space-y-20">
+      <div className="space-y-20">
           {/* 1. Licitație deschisă (strategie auction) */}
           {filteredListings.some((l) => normalizeSaleType(l.sale_strategy) === "auction") && (
             <section className="bg-[#FDFCF8] border-[3px] border-black rounded-[2rem] p-5 md:p-8 shadow-[6px_6px_0_0_rgba(255,209,0,0.8)]">
@@ -366,13 +331,18 @@ function CategoryContent() {
             </div>
           </section>
         </div>
-      )}
     </div>
   );
 }
 
 // Învelim componenta în Suspense pentru a fi compatibilă cu `useSearchParams` în Next.js
-export default function CategorieClient() {
+export default function CategorieClient({
+  initialListings,
+  initialDemands,
+}: {
+  initialListings: CategoryRecord[];
+  initialDemands: CategoryRecord[];
+}) {
   return (
     <div className="min-h-screen bg-[#F7F4EC] pt-20 pb-24 font-sans text-black antialiased">
       <Suspense
@@ -382,7 +352,7 @@ export default function CategorieClient() {
           </div>
         }
       >
-        <CategoryContent />
+        <CategoryContent initialListings={initialListings} initialDemands={initialDemands} />
       </Suspense>
     </div>
   );

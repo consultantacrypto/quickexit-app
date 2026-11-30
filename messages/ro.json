@@ -1225,6 +1225,7 @@
       },
       "cta": {
         "primaryMakeOffer": "Fă o ofertă",
+        "primaryScheduleViewing": "Programează o vizionare",
         "primaryRequestDetails": "Solicită detalii",
         "primaryCatalogOffer": "Solicită prețul și disponibilitatea",
         "primaryAuction": "Trimite ofertă",
@@ -1298,6 +1299,7 @@
     "mobileCta": {
       "label": "Acțiuni pentru acest anunț",
       "offerAria": "Fă o ofertă pentru acest anunț",
+      "scheduleViewingAria": "Programează o vizionare pentru acest anunț",
       "whatsappAria": "Deschide WhatsApp cu titlul și linkul anunțului"
     },
     "financing": {

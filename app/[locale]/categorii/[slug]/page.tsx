@@ -5,6 +5,11 @@ import {
 } from "@/lib/pageMetadataCopy";
 import { buildPageMetadata, resolvePageLocale } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/siteUrl";
+import { supabase } from "@/lib/supabase";
+import { PUBLIC_AVAILABILITY_OR, PUBLIC_INVENTORY_COLUMNS } from "@/lib/listingInventory";
+import { isListingCategorySlug, listingCategoryDbName } from "@/lib/listingCategories";
+import { toPublicListingPayloads } from "@/lib/publicListingPayload";
+import { listingRows, queryToleratingMissingVerifiedQe } from "@/lib/verifiedQe";
 import CategorieClient from "./CategorieClient";
 
 type CategoryMeta = { label: string };
@@ -66,6 +71,32 @@ export default async function CategoryPage({ params }: PageProps) {
   const { locale, slug } = await params;
   const category = categoryMetaMap[slug];
   const siteUrl = getSiteUrl();
+  const categoryName = isListingCategorySlug(slug) ? listingCategoryDbName(slug) : null;
+  const { data: listData } = categoryName
+    ? await queryToleratingMissingVerifiedQe(
+        (fields) =>
+          supabase
+            .from("listings")
+            .select(fields)
+            .eq("category", categoryName)
+            .eq("status", "active")
+            .eq("is_seed", false)
+            .or(PUBLIC_AVAILABILITY_OR)
+            .order("effective_sort_at", { ascending: false })
+            .order("id", { ascending: false }),
+        `id,title,images,market_price,exit_price,discount,deal_score,sale_strategy,offer_count,highest_offer,expires_at,status,is_seed,category,details,created_at,crypto_payment_mode,crypto_assets,${PUBLIC_INVENTORY_COLUMNS}`,
+      )
+    : { data: [] };
+  const { data: demandData } = categoryName
+    ? await supabase
+        .from("demands")
+        .select("id,target_asset,description,budget_min,budget,category,status,created_at")
+        .eq("category", categoryName)
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+    : { data: [] };
+  const initialListings = toPublicListingPayloads(listingRows(listData));
+  const initialDemands = (demandData ?? []) as Array<Record<string, unknown>>;
   const breadcrumbJsonLd =
     category
       ? {
@@ -103,7 +134,7 @@ export default async function CategoryPage({ params }: PageProps) {
           type="application/ld+json"
         />
       )}
-      <CategorieClient />
+      <CategorieClient initialListings={initialListings} initialDemands={initialDemands} />
     </>
   );
 }

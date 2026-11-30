@@ -187,7 +187,9 @@ assert(!isListingMobileCtaEligible({ status: "active", availability_status: "sol
 assert(!isListingMobileCtaEligible({ status: "sold", availability_status: "available" }), "inactive status hides the bar");
 assert(listing.includes("isListingMobileCtaEligible"), "detail page gates the mobile bar");
 assert(listing.includes("StickyContactBar"), "listing page renders the mobile bar");
-assert(listing.includes('t("detailV2.cta.primaryMakeOffer")'), "sticky label reuses the make-offer copy");
+assert(listing.includes("primaryOfferLabel"), "page and sticky share one primary label");
+assert(listing.includes('offerLabel={primaryOfferLabel}'), "sticky label reuses the computed primary copy");
+assert(listing.includes('t("detailV2.cta.primaryScheduleViewing")'), "schedule-viewing copy is wired");
 assert(
   listing.includes('interaction_source: "listing_detail"'),
   "page offer button keeps its listing_detail click",

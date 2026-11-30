@@ -1225,6 +1225,7 @@
       },
       "cta": {
         "primaryMakeOffer": "Make an offer",
+        "primaryScheduleViewing": "Schedule a viewing",
         "primaryRequestDetails": "Request details",
         "primaryCatalogOffer": "Request price and availability",
         "primaryAuction": "Send offer",
@@ -1298,6 +1299,7 @@
     "mobileCta": {
       "label": "Actions for this listing",
       "offerAria": "Make an offer on this listing",
+      "scheduleViewingAria": "Schedule a viewing for this listing",
       "whatsappAria": "Open WhatsApp with this listing title and link"
     },
     "financing": {

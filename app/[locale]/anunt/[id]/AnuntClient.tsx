@@ -764,6 +764,13 @@ export default function AnuntClient({
     ctaMode,
     canUseClassicOfferFlow,
   });
+  const scheduleViewingCta = adData.scheduleViewingCta === true;
+  const primaryOfferLabel = scheduleViewingCta
+    ? t("detailV2.cta.primaryScheduleViewing")
+    : t("detailV2.cta.primaryMakeOffer");
+  const offerAriaLabel = scheduleViewingCta
+    ? t("mobileCta.scheduleViewingAria")
+    : t("mobileCta.offerAria");
   const showMobileCta = isListingMobileCtaEligible(adData);
 
   const onMobileMakeOffer = () => {
@@ -1155,7 +1162,7 @@ export default function AnuntClient({
           className="w-full rounded-2xl border-[3px] border-black bg-black py-3.5 font-black uppercase tracking-wider text-[#FFD100] shadow-[5px_5px_0_0_#000] transition duration-150 hover:brightness-110 motion-reduce:transition-none md:py-4 md:text-sm"
         >
           {offerFirstCta
-            ? t("detailV2.cta.primaryMakeOffer")
+            ? primaryOfferLabel
             : ctaMode === "catalog_offer"
             ? t("detailV2.cta.primaryCatalogOffer")
             : ctaMode === "auction"
@@ -1753,8 +1760,8 @@ export default function AnuntClient({
           listingTitle={listingTitle.trim() || t("meta.listingFallback")}
           exitPrice={isValidPrice(adData.exit_price) ? Number(adData.exit_price) : null}
           locale={locale}
-          offerLabel={t("detailV2.cta.primaryMakeOffer")}
-          offerAriaLabel={t("mobileCta.offerAria")}
+          offerLabel={primaryOfferLabel}
+          offerAriaLabel={offerAriaLabel}
           whatsappLabel={t("premiumSeller.whatsapp")}
           whatsappAriaLabel={t("mobileCta.whatsappAria")}
           barLabel={t("mobileCta.label")}

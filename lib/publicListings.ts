@@ -18,6 +18,7 @@ import {
 import { CRYPTO_LISTING_COLUMNS, listingAcceptsCrypto } from "@/lib/cryptoPayment";
 import { PUBLIC_INVENTORY_COLUMNS, isPubliclyAvailableStatus, looksAvailableToOrder } from "@/lib/listingInventory";
 import { queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
+import { toPublicListingPayloads } from "@/lib/publicListingPayload";
 
 export const PUBLIC_LISTING_SEARCH_FIELDS =
   `id,title,images,market_price,exit_price,discount,deal_score,sale_strategy,offer_count,highest_offer,expires_at,status,is_seed,category,description,created_at,details,${CRYPTO_LISTING_COLUMNS},${PUBLIC_INVENTORY_COLUMNS}`;
@@ -464,7 +465,7 @@ export async function fetchPublicSearchListings(
   const filtered = filterPublicSearchListings(data, parsed);
   if (parsed.catalog) {
     return {
-      listings: filtered.slice(from, from + pageSize),
+      listings: toPublicListingPayloads(filtered.slice(from, from + pageSize)),
       total: filtered.length,
       page,
       pageSize,
@@ -473,7 +474,7 @@ export async function fetchPublicSearchListings(
   }
 
   return {
-    listings: filtered,
+    listings: toPublicListingPayloads(filtered),
     total: typeof count === "number" ? count : 0,
     page,
     pageSize,

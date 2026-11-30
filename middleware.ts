@@ -32,7 +32,8 @@ export async function middleware(request: NextRequest) {
     pathname === "/bmk" ||
     pathname === "/bmk/" ||
     pathname === "/dealeri" ||
-    pathname === "/dealeri/"
+    pathname === "/dealeri/" ||
+    pathname.startsWith("/media/listings/")
   ) {
     return NextResponse.next();
   }
