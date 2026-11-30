@@ -110,7 +110,7 @@ const categoryPage = readFileSync(resolve("app/[locale]/categorii/[slug]/page.ts
 assert(categoryPage.includes("toPublicListingPayloads"), "category page sanitizes listings on the server");
 
 const middleware = readFileSync(resolve("middleware.ts"), "utf8");
-assert(middleware.includes('pathname.startsWith("/media/listings/")'), "media proxy bypasses locale routing");
+assert(middleware.includes("isPublicListingMediaPath"), "media proxy bypasses locale routing");
 
 const mediaRoute = readFileSync(resolve("app/media/listings/[listingId]/[index]/route.ts"), "utf8");
 assert(mediaRoute.includes("redirect: \"manual\""), "media proxy does not follow redirects");
