@@ -182,7 +182,7 @@ assert(inquiryLib.includes("row.attribution_last = data.attributionLast"), "serv
 assert(inquiryLib.includes("row.heard_from = data.heardFrom"), "server persists heard_from");
 assert(route.includes("buildInquiryInsertRow"), "route builds the insert row");
 assert(route.includes("createAnonClient()"), "anonymous viewing uses the anon client");
-assert(route.includes("await supabase\n    .from(\"listing_inquiries\")\n    .insert(insertRow)"), "insert uses the anon or user client");
+assert(route.includes(".insert(insertRow)\n      .select(\"id\")"), "authenticated insert still returns the id");
 assert(!route.includes(".insert(insertRow)") || !/admin[\s\S]{0,80}\.insert\(insertRow\)/.test(route), "service role does not insert the inquiry");
 assert(route.includes("redactPublicText"), "seller email title is redacted");
 assert(route.includes("LISTING_INQUIRY_CONSENT_VERSION"), "consent version stays server-owned");
@@ -327,6 +327,35 @@ assert(anonMigration.includes("NEW.buyer_phone"), "anon dedup uses the phone");
 assert(anonMigration.includes("interval '15 minutes'"), "anon dedup window is 15 minutes");
 assert(anonMigration.includes("DROP POLICY IF EXISTS listing_inquiries_insert_anon_viewing"), "rollback drops the anon policy");
 assert(anonMigration.includes("RAISE EXCEPTION 'QEX:auth_required'"), "rollback restores the auth rejection");
+assert(anonMigration.includes("listing_availability IN ('sold', 'archived')"), "function keeps sold and archived checks");
+assert(anonMigration.includes("IS DISTINCT FROM 'catalog_offer'"), "function keeps the catalog offer exception");
+assert(anonMigration.includes("IS DISTINCT FROM 'needs_confirmation'"), "function keeps the needs_confirmation exception");
+assert(anonMigration.includes("871003"), "anon dedup lock is 871003");
+assert(anonMigration.includes("871004"), "anon hourly lock is 871004");
+assert(anonMigration.includes("hourly_count >= 3"), "anon phone cap is 3 per hour");
+assert(anonMigration.includes("hourly_count >= 20"), "anon listing cap is 20 per hour");
+const rollbackAt = anonMigration.indexOf("ROLLBACK");
+assert(rollbackAt > 0, "rollback comment exists");
+const liveFn = anonMigration.slice(0, rollbackAt);
+const rollbackFn = anonMigration.slice(rollbackAt);
+for (const needle of [
+  "listing_availability IN ('sold', 'archived')",
+  "IS DISTINCT FROM 'catalog_offer'",
+  "IS DISTINCT FROM 'needs_confirmation'",
+]) {
+  assert(liveFn.includes(needle), `live function keeps ${needle}`);
+  assert(rollbackFn.includes(needle), `rollback restores ${needle}`);
+}
+const deleteAt = rollbackFn.indexOf("DELETE FROM public.listing_inquiries WHERE buyer_id IS NULL");
+const setNotNullAt = rollbackFn.indexOf("ALTER COLUMN buyer_id SET NOT NULL");
+assert(deleteAt > 0 && setNotNullAt > deleteAt, "rollback deletes null buyers before SET NOT NULL");
+assert(rollbackFn.includes("Destructive rollback step"), "rollback marks the delete as destructive");
+assert(!/CREATE OR REPLACE FUNCTION public\.listing_inquiries_assign_ownership/.test(migration), "kind migration does not replace the ownership function");
+
+const anonRoute = route.slice(route.indexOf("if (!userId)"), route.indexOf("const authedInsert"));
+assert(anonRoute.includes("randomUUID()"), "anon insert id is generated server-side");
+assert(!anonRoute.includes(".select("), "anon insert does not select the new row");
+assert(route.includes(".insert(insertRow)\n      .select(\"id\")"), "authenticated insert still returns the id");
 
 const scorecard = readFileSync(resolve("docs/viewing-requests-scorecard.sql"), "utf8");
 assert(/inquiry_kind = 'viewing'/.test(scorecard), "scorecard counts viewing rows");

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseAnonKey, getSupabaseProjectUrl } from "@/lib/supabase/config";
@@ -201,13 +202,27 @@ export async function POST(
     consent_version: LISTING_INQUIRY_CONSENT_VERSION,
   };
 
-  const { data: inserted, error: insertError } = await supabase
-    .from("listing_inquiries")
-    .insert(insertRow)
-    .select("id")
-    .single();
+  let insertedId: string | null = null;
+  let insertError: { code?: string; message?: string } | null = null;
+  if (!userId) {
+    insertedId = randomUUID();
+    const anonInsert = await supabase.from("listing_inquiries").insert({
+      ...insertRow,
+      id: insertedId,
+    });
+    insertError = anonInsert.error;
+    if (insertError) insertedId = null;
+  } else {
+    const authedInsert = await supabase
+      .from("listing_inquiries")
+      .insert(insertRow)
+      .select("id")
+      .single();
+    insertError = authedInsert.error;
+    insertedId = authedInsert.data?.id ?? null;
+  }
 
-  if (insertError || !inserted?.id) {
+  if (insertError || !insertedId) {
     const mapped = mapInquiryWriteError(insertError);
     console.warn("[inquiry] persist failed", {
       code: insertError?.code ?? null,
@@ -221,7 +236,7 @@ export async function POST(
     const { data: claimed } = await admin
       .from("listing_inquiries")
       .update({ notification_status: "sending" })
-      .eq("id", inserted.id)
+      .eq("id", insertedId)
       .eq("notification_status", "pending")
       .select("id")
       .maybeSingle();
@@ -256,7 +271,7 @@ export async function POST(
           notification_status: notificationStatus,
           notification_error_code: notificationErrorCode,
         })
-        .eq("id", inserted.id);
+        .eq("id", insertedId);
     }
   }
 
