@@ -2,9 +2,12 @@
  * Canonical QuickExit live Stripe webhook destination:
  * https://www.quickexit.ro/api/stripe/webhook
  *
- * Apex https://quickexit.ro/api/stripe/webhook currently 307s to www. Stripe
- * deliveries must not follow that redirect; configure the existing endpoint
- * URL to the www origin without creating a new endpoint or rotating the secret.
+ * Apex https://quickexit.ro/api/stripe/webhook is not the delivery URL.
+ * While quickexit.ro is a Vercel domain redirect, that edge answers before
+ * this app (307 today). After the apex is attached to the deployment,
+ * next.config redirects it 308 to www. Stripe does not follow redirects;
+ * keep the existing endpoint on the www origin. Do not create a new
+ * endpoint or rotate the secret.
  */
 import { PRODUCTION_SITE_URL } from "@/lib/siteUrl";
 import { getPackageByPriceId } from "@/lib/stripePackages";
