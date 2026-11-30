@@ -84,18 +84,9 @@ if (viewing.ok) {
 }
 
 assert(
-  publicInquiryErrorMessage("auth_required", "ro", "viewing") === "Autentifică-te pentru a programa vizionarea.",
-  "RO viewing auth copy is not the details request",
-);
-assert(
-  publicInquiryErrorMessage("auth_required", "en", "viewing") === "Sign in to schedule a viewing.",
-  "EN viewing auth copy is not the details request",
-);
-assert(
   publicInquiryErrorMessage("auth_required", "ro") === "Autentifică-te pentru a solicita detalii.",
   "contact auth copy stays the details request",
 );
-assert(!publicInquiryErrorMessage("auth_required", "ro", "viewing").toLowerCase().includes("detalii"), "viewing auth copy drops detalii");
 assert(contact.ok && contact.data.buyerName === null, "contact does not require a name");
 assert(contact.ok && contact.data.preferredSlot === null, "contact does not require a slot");
 
@@ -159,6 +150,7 @@ assert(
 assert((listing.match(/openViewingModal\(\)/g) ?? []).length === 1, "viewing modal has one opener");
 assert(listing.includes("kind: \"viewing\""), "client submits kind viewing");
 assert(!listing.slice(listing.indexOf("const openViewingModal"), listing.indexOf("const viewingErrorCopy")).includes("setShowAuthModal"), "opening the viewing form does not require login");
+assert(!listing.slice(listing.indexOf("const viewingErrorCopy"), listing.indexOf("const submitViewingRequest")).includes("viewingAuthRequired"), "viewing form does not render the sign-in string");
 assert(!listing.slice(listing.indexOf("const submitViewingRequest"), listing.indexOf("const inquiryErrorCopy")).includes("setShowAuthModal"), "anonymous viewing submit does not open the auth modal");
 assert(listing.slice(listing.indexOf("const submitListingInquiry"), listing.indexOf("const renderConversionPanel")).includes("setShowAuthModal(true)"), "contact flow still requires login");
 assert(listing.includes("!viewingPhone.trim()"), "client requires a phone the same way the offer form does");
@@ -168,6 +160,8 @@ assert(listing.includes('t("detailV2.cta.secondaryMakeOffer")'), "secondary offe
 assert(listing.includes('t("detailV2.cta.primaryMakeOffer")'), "cars still use the offer label");
 assert(listing.includes('openOfferModal();'), "offer modal remains for other listings");
 assert(form.includes('t("modals.inquiry.consent")'), "viewing form reuses the inquiry consent checkbox");
+assert(form.includes("bg-[#FFD100]") && form.includes("text-black"), "highlight is black text on the yellow band");
+assert(!form.includes('text-[#FFD100]">{t("modals.viewing.titleHighlight")}'), "highlight is not yellow text");
 assert(form.includes('type="radio"'), "slot is a radio group");
 assert(!form.includes("activeModal === \"offer\""), "viewing form is not the offer modal");
 
@@ -198,6 +192,7 @@ const roEmail = buildInquiryEmailPayload({
   listingTitle: "Apartament de test",
   locale: "ro",
   kind: "viewing",
+  preferredSlot: "today",
 });
 const enEmail = buildInquiryEmailPayload({
   from: "QuickExit <alerts@example.test>",
@@ -205,14 +200,19 @@ const enEmail = buildInquiryEmailPayload({
   listingTitle: "Test apartment",
   locale: "en",
   kind: "viewing",
+  preferredSlot: "tomorrow",
 });
 const contactEmail = buildInquiryEmailPayload({
   from: "QuickExit <alerts@example.test>",
   recipient: "seller@example.test",
   listingTitle: "Masina de test",
 });
-assert(roEmail.subject.startsWith("Solicitare de vizionare:"), "RO subject says viewing request");
-assert(enEmail.subject.startsWith("Viewing request:"), "EN subject says viewing request");
+assert(roEmail.subject.startsWith("Solicitare de vizionare (AZI):"), "RO subject names today's slot");
+assert(enEmail.subject.startsWith("Viewing request (TOMORROW):"), "EN subject names tomorrow's slot");
+assert(roEmail.text.includes("Interval: AZI."), "RO body states the interval");
+assert(enEmail.text.includes("Preferred time: TOMORROW."), "EN body states the interval");
+assert(!roEmail.text.includes("Ion") && !roEmail.text.includes("+407"), "viewing email has no name or phone");
+assert(!("name" in roEmail) && !("phone" in roEmail), "email payload has no name or phone fields");
 assert(contactEmail.subject.startsWith("Solicitare detalii:"), "contact subject is unchanged");
 const redactedTitle = redactPublicText("Apartament Ang Luxury pe angluxury.ro");
 assert(typeof redactedTitle === "string" && !/ang luxury/i.test(redactedTitle), "title redaction removes the partner name");
@@ -232,19 +232,26 @@ assert(!enEmail.text.toLowerCase().includes("buyer"), "viewing copy does not say
 const ro = JSON.parse(readFileSync(resolve("messages/ro.json"), "utf8")) as {
   ListingDetail: {
     detailV2: { cta: Record<string, string> };
-    modals: { viewing: unknown; inquiry: { consent: string } };
+    modals: { viewing: { successTitle: string; successBody: string }; inquiry: { consent: string } };
+    errors: Record<string, string>;
   };
 };
 const en = JSON.parse(readFileSync(resolve("messages/en.json"), "utf8")) as {
   ListingDetail: {
     detailV2: { cta: Record<string, string> };
-    modals: { viewing: unknown };
+    modals: { viewing: { successBody: string } };
+    errors: Record<string, string>;
   };
 };
 assert(ro.ListingDetail.detailV2.cta.primaryScheduleViewing === "Programează o vizionare", "RO primary viewing copy");
 assert(en.ListingDetail.detailV2.cta.primaryScheduleViewing === "Schedule a viewing", "EN primary viewing copy");
-assert(ro.ListingDetail.detailV2.cta.secondaryMakeOffer === "Faceți o ofertă", "RO secondary offer link");
-assert(en.ListingDetail.detailV2.cta.secondaryMakeOffer === "Make an offer", "EN secondary offer link");
+assert(ro.ListingDetail.detailV2.cta.secondaryMakeOffer === "sau fă o ofertă", "RO secondary offer link uses tu");
+assert(en.ListingDetail.detailV2.cta.secondaryMakeOffer === "or make an offer", "EN secondary offer link");
+assert(ro.ListingDetail.modals.viewing.successTitle === "Cerere înregistrată.", "RO success title");
+assert(ro.ListingDetail.modals.viewing.successBody === "Te sunăm pentru ora exactă.", "RO success body has no minute SLA");
+assert(en.ListingDetail.modals.viewing.successBody === "We'll call you to set the exact time.", "EN success body");
+assert(!("viewingAuthRequired" in ro.ListingDetail.errors), "RO sign-in string for viewing is removed");
+assert(!("viewingAuthRequired" in en.ListingDetail.errors), "EN sign-in string for viewing is removed");
 assert(ro.ListingDetail.detailV2.cta.primaryMakeOffer === "Fă o ofertă", "RO offer primary unchanged");
 assert(ro.ListingDetail.modals.inquiry.consent.includes("QuickExit"), "consent copy still exists");
 

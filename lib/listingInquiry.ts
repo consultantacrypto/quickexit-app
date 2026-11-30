@@ -230,11 +230,11 @@ export function isSafePublicInquiryError(errorCode: string): boolean {
 export function publicInquiryErrorMessage(
   errorCode: string,
   locale: InquiryLocale,
-  kind?: InquiryKind,
+  _kind?: InquiryKind,
 ): string {
+  void _kind;
   const ro: Record<string, string> = {
     auth_required: "Autentifică-te pentru a solicita detalii.",
-    auth_required_viewing: "Autentifică-te pentru a programa vizionarea.",
     origin_rejected: "Cererea nu a putut fi validată.",
     invalid_listing: "Anunț invalid.",
     invalid_phone: "Introdu un număr de telefon valid.",
@@ -257,7 +257,6 @@ export function publicInquiryErrorMessage(
   };
   const en: Record<string, string> = {
     auth_required: "Sign in to request details.",
-    auth_required_viewing: "Sign in to schedule a viewing.",
     origin_rejected: "The request could not be validated.",
     invalid_listing: "Invalid listing.",
     invalid_phone: "Enter a valid phone number.",
@@ -279,9 +278,6 @@ export function publicInquiryErrorMessage(
     not_found: "Request not found.",
   };
   const table = locale === "en" ? en : ro;
-  if (errorCode === "auth_required" && kind === "viewing") {
-    return table.auth_required_viewing;
-  }
   return table[errorCode] ?? table.server_error;
 }
 

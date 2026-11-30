@@ -1226,7 +1226,7 @@
       "cta": {
         "primaryMakeOffer": "Make an offer",
         "primaryScheduleViewing": "Schedule a viewing",
-        "secondaryMakeOffer": "Make an offer",
+        "secondaryMakeOffer": "or make an offer",
         "primaryRequestDetails": "Request details",
         "primaryCatalogOffer": "Request price and availability",
         "primaryAuction": "Send offer",
@@ -1263,7 +1263,6 @@
       "inquiryInvalidPhone": "Enter a valid phone number.",
       "viewingNameRequired": "Enter your name.",
       "viewingSlotRequired": "Choose when you want the viewing.",
-      "viewingAuthRequired": "Sign in to schedule a viewing.",
       "inquiryMessageTooLong": "The message is too long.",
       "inquiryRateLimited": "Too many requests. Please try again later.",
       "inquiryDuplicate": "You already sent a recent request for this listing.",
@@ -1525,8 +1524,8 @@
         "messagePlaceholder": "Anything useful for the viewing",
         "submitting": "Sending...",
         "submit": "Send viewing request",
-        "successTitle": "Request recorded",
-        "successBody": "Your viewing request was recorded."
+        "successTitle": "Request recorded.",
+        "successBody": "We'll call you to set the exact time."
       },
       "offer": {
         "title": "Submit",

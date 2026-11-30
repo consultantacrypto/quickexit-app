@@ -87,7 +87,7 @@ export default function ViewingRequestModal({
         <div className="space-y-6 pt-4">
           <h3 id="viewing-modal-title" className="text-2xl font-black uppercase italic tracking-tighter md:text-3xl">
             {t("modals.viewing.title")}{" "}
-            <span className="text-[#FFD100]">{t("modals.viewing.titleHighlight")}</span>
+            <span className="rounded-md bg-[#FFD100] px-1.5 text-black">{t("modals.viewing.titleHighlight")}</span>
           </h3>
           <p className="text-sm font-medium leading-relaxed text-neutral-700">
             {t("modals.viewing.intro", { title })}

@@ -990,7 +990,6 @@ export default function AnuntClient({
     if (errorCode === "own_listing") return t("errors.ownListing");
     if (errorCode === "listing_unavailable") return t("errors.inquiryListingUnavailable");
     if (errorCode === "origin_rejected") return t("errors.inquiryOriginRejected");
-    if (errorCode === "auth_required") return t("errors.viewingAuthRequired");
     return t("errors.inquirySubmitFailed");
   };
 

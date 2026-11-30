@@ -257,6 +257,7 @@ export async function POST(
           listingId: validated.data.listingId,
           locale,
           kind,
+          preferredSlot: kind === "viewing" ? validated.data.preferredSlot : null,
         });
       } catch {
         notifyResult = { ok: false as const, reason: "send_failed" as const };

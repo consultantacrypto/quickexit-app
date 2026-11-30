@@ -1226,7 +1226,7 @@
       "cta": {
         "primaryMakeOffer": "Fă o ofertă",
         "primaryScheduleViewing": "Programează o vizionare",
-        "secondaryMakeOffer": "Faceți o ofertă",
+        "secondaryMakeOffer": "sau fă o ofertă",
         "primaryRequestDetails": "Solicită detalii",
         "primaryCatalogOffer": "Solicită prețul și disponibilitatea",
         "primaryAuction": "Trimite ofertă",
@@ -1263,7 +1263,6 @@
       "inquiryInvalidPhone": "Introdu un număr de telefon valid.",
       "viewingNameRequired": "Introdu numele.",
       "viewingSlotRequired": "Alege când vrei vizionarea.",
-      "viewingAuthRequired": "Autentifică-te pentru a programa vizionarea.",
       "inquiryMessageTooLong": "Mesajul este prea lung.",
       "inquiryRateLimited": "Prea multe solicitări. Încearcă mai târziu.",
       "inquiryDuplicate": "Ai trimis deja o solicitare recentă pentru acest anunț.",
@@ -1525,8 +1524,8 @@
         "messagePlaceholder": "Detalii utile pentru vizionare",
         "submitting": "Se trimite...",
         "submit": "Trimite cererea de vizionare",
-        "successTitle": "Cerere înregistrată",
-        "successBody": "Cererea de vizionare a fost înregistrată."
+        "successTitle": "Cerere înregistrată.",
+        "successBody": "Te sunăm pentru ora exactă."
       },
       "offer": {
         "title": "Trimite",
