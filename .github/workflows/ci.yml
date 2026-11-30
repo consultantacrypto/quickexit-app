@@ -87,6 +87,9 @@ jobs:
       - name: Public listing payload unit
         run: npx tsx scripts/assert-public-listing-payload.ts
 
+      - name: Viewing request form
+        run: npx tsx scripts/assert-viewing-request.ts
+
       - name: Listing traffic UTM visits
         run: npx tsx scripts/assert-listing-traffic.ts
 

@@ -44,6 +44,20 @@ export type InquiryStatus = (typeof HQ_INQUIRY_STATUSES)[number];
 export type SellerInquiryStatus = (typeof SELLER_INQUIRY_STATUSES)[number];
 export type HqInquiryView = (typeof HQ_INQUIRY_VIEWS)[number];
 export type InquiryLocale = "ro" | "en";
+export const INQUIRY_KINDS = ["contact", "viewing"] as const;
+export const VIEWING_SLOTS = ["today", "tomorrow", "this_week"] as const;
+export const MAX_INQUIRY_NAME_LENGTH = 80;
+export const INQUIRY_UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+] as const;
+
+export type InquiryKind = (typeof INQUIRY_KINDS)[number];
+export type ViewingSlot = (typeof VIEWING_SLOTS)[number];
+export type InquiryUtm = Partial<Record<(typeof INQUIRY_UTM_KEYS)[number], string>>;
 
 export type InquiryNotificationStatus =
   | "pending"
@@ -60,6 +74,13 @@ export type ValidatedListingInquiry = {
   message: string | null;
   consent: true;
   locale: InquiryLocale;
+  kind: InquiryKind;
+  buyerName: string | null;
+  preferredSlot: ViewingSlot | null;
+  utm: InquiryUtm | null;
+  attributionFirst: InquiryUtm | null;
+  attributionLast: InquiryUtm | null;
+  heardFrom: string | null;
 };
 
 export type InquiryValidationResult =
@@ -119,6 +140,48 @@ export function isPublicInquirableListing(
   return isInventoryInquirable(listing);
 }
 
+const UTM_VALUE_RE = /^[a-zA-Z0-9._\- ]+$/;
+
+export function isInquiryKind(value: unknown): value is InquiryKind {
+  return typeof value === "string" && (INQUIRY_KINDS as readonly string[]).includes(value);
+}
+
+export function isViewingSlot(value: unknown): value is ViewingSlot {
+  return typeof value === "string" && (VIEWING_SLOTS as readonly string[]).includes(value);
+}
+
+export function sanitizeInquiryName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return null;
+  return text.slice(0, MAX_INQUIRY_NAME_LENGTH);
+}
+
+export function sanitizeInquiryUtm(raw: unknown): InquiryUtm | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const out: InquiryUtm = {};
+  for (const key of INQUIRY_UTM_KEYS) {
+    const value = record[key];
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim().slice(0, 120);
+    if (!trimmed || !UTM_VALUE_RE.test(trimmed)) continue;
+    out[key] = trimmed;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export function sanitizeHeardFrom(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().slice(0, 80);
+  if (!trimmed || !UTM_VALUE_RE.test(trimmed)) return null;
+  return trimmed;
+}
+
 export function sanitizeInquiryMessage(raw: unknown): string | null {
   if (raw == null) return null;
   const text = String(raw)
@@ -136,6 +199,9 @@ export function isSafePublicInquiryError(errorCode: string): boolean {
     "origin_rejected",
     "invalid_listing",
     "invalid_phone",
+    "invalid_kind",
+    "invalid_slot",
+    "name_required",
     "consent_required",
     "validation_error",
     "message_too_long",
@@ -158,6 +224,9 @@ export function publicInquiryErrorMessage(errorCode: string, locale: InquiryLoca
     origin_rejected: "Cererea nu a putut fi validată.",
     invalid_listing: "Anunț invalid.",
     invalid_phone: "Introdu un număr de telefon valid.",
+    invalid_kind: "Tipul solicitării este invalid.",
+    invalid_slot: "Alege un interval pentru vizionare.",
+    name_required: "Introdu numele.",
     consent_required: "Este necesar acordul pentru contact.",
     validation_error: "Datele trimise sunt invalide.",
     message_too_long: "Mesajul este prea lung.",
@@ -177,6 +246,9 @@ export function publicInquiryErrorMessage(errorCode: string, locale: InquiryLoca
     origin_rejected: "The request could not be validated.",
     invalid_listing: "Invalid listing.",
     invalid_phone: "Enter a valid phone number.",
+    invalid_kind: "The request type is invalid.",
+    invalid_slot: "Choose a viewing time.",
+    name_required: "Enter your name.",
     consent_required: "Contact consent is required.",
     validation_error: "The submitted data is invalid.",
     message_too_long: "The message is too long.",
@@ -247,6 +319,48 @@ export function validateListingInquiryBody(
     };
   }
 
+  if (body.kind != null && !isInquiryKind(body.kind)) {
+    return {
+      ok: false,
+      status: 400,
+      error_code: "invalid_kind",
+      message: publicInquiryErrorMessage("invalid_kind", locale),
+    };
+  }
+  const kind: InquiryKind = body.kind === "viewing" ? "viewing" : "contact";
+
+  let buyerName: string | null = null;
+  let preferredSlot: ViewingSlot | null = null;
+  let utm: InquiryUtm | null = null;
+  let attributionFirst: InquiryUtm | null = null;
+  let attributionLast: InquiryUtm | null = null;
+  let heardFrom: string | null = null;
+
+  if (kind === "viewing") {
+    buyerName = sanitizeInquiryName(body.name);
+    if (!buyerName) {
+      return {
+        ok: false,
+        status: 400,
+        error_code: "name_required",
+        message: publicInquiryErrorMessage("name_required", locale),
+      };
+    }
+    if (!isViewingSlot(body.preferred_slot)) {
+      return {
+        ok: false,
+        status: 400,
+        error_code: "invalid_slot",
+        message: publicInquiryErrorMessage("invalid_slot", locale),
+      };
+    }
+    preferredSlot = body.preferred_slot;
+    utm = sanitizeInquiryUtm(body.utm);
+    attributionFirst = sanitizeInquiryUtm(body.attribution_first);
+    attributionLast = sanitizeInquiryUtm(body.attribution_last);
+    heardFrom = sanitizeHeardFrom(body.heard_from);
+  }
+
   return {
     ok: true,
     data: {
@@ -255,6 +369,13 @@ export function validateListingInquiryBody(
       message: sanitizeInquiryMessage(body.message),
       consent: true,
       locale,
+      kind,
+      buyerName,
+      preferredSlot,
+      utm,
+      attributionFirst,
+      attributionLast,
+      heardFrom,
     },
   };
 }

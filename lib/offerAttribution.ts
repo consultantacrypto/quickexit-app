@@ -39,3 +39,25 @@ export function offerUtmForInsert(utm: OfferUtm | null | undefined): OfferUtm | 
   const merged = mergeOfferUtm(utm, {});
   return Object.keys(merged).length > 0 ? merged : null;
 }
+
+export type ViewingAttribution = {
+  utm: OfferUtm | null;
+  attribution_first: OfferUtm | null;
+  attribution_last: OfferUtm | null;
+  heard_from: string | null;
+};
+
+/** Same sources as a listing offer: live URL, this-tab visit, then stored first touch. */
+export function resolveViewingAttribution(): ViewingAttribution {
+  const attributionFirst = offerUtmForInsert(getAttribution());
+  const attributionLast = offerUtmForInsert(mergeOfferUtm(readUrlAttribution(), readVisitSessionUtm()));
+  const utm = offerUtmForInsert(resolveOfferAttribution());
+  const heardFrom =
+    attributionLast?.utm_source || attributionFirst?.utm_source || utm?.utm_source || null;
+  return {
+    utm,
+    attribution_first: attributionFirst,
+    attribution_last: attributionLast,
+    heard_from: heardFrom,
+  };
+}

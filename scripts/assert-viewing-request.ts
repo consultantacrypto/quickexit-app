@@ -1,0 +1,246 @@
+/**
+ * Viewing request form, inquiry kind, and public redaction.
+ * CI-safe: no network, no database.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { buildInquiryEmailPayload } from "../lib/notifySeller";
+import {
+  LISTING_INQUIRY_CONSENT_VERSION,
+  validateListingInquiryBody,
+} from "../lib/listingInquiry";
+import { toPublicListingPayload } from "../lib/publicListingPayload";
+
+function fail(message: string): never {
+  console.error(`FAIL ${message}`);
+  process.exit(1);
+}
+
+function assert(condition: unknown, message: string) {
+  if (!condition) fail(message);
+}
+
+const listingId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+
+const viewing = validateListingInquiryBody(listingId, {
+  kind: "viewing",
+  name: "  Ion Popescu  ",
+  phone: "0722123456",
+  preferred_slot: "tomorrow",
+  message: "  Dimineața, te rog.  ",
+  consent: true,
+  locale: "ro",
+  utm: { utm_source: "newsletter", utm_medium: "email", email: "hidden@example.test" },
+  attribution_first: { utm_source: "first" },
+  attribution_last: { utm_campaign: "spring" },
+  heard_from: "newsletter",
+  seller_id: "00000000-0000-4000-8000-000000000099",
+});
+assert(viewing.ok, "viewing body is accepted");
+if (viewing.ok) {
+  assert(viewing.data.kind === "viewing", "kind is viewing");
+  assert(viewing.data.buyerName === "Ion Popescu", "name is trimmed");
+  assert(viewing.data.phone === "+40722123456", "phone uses the inquiry normalizer");
+  assert(viewing.data.preferredSlot === "tomorrow", "slot is kept");
+  assert(viewing.data.message === "Dimineața, te rog.", "message is trimmed");
+  assert(viewing.data.consent === true, "consent is required true");
+  assert(viewing.data.utm?.utm_source === "newsletter", "utm_source kept");
+  assert(viewing.data.utm?.utm_medium === "email", "utm_medium kept");
+  assert(!("email" in (viewing.data.utm ?? {})), "non-utm keys are dropped");
+  assert(viewing.data.attributionFirst?.utm_source === "first", "attribution_first kept");
+  assert(viewing.data.attributionLast?.utm_campaign === "spring", "attribution_last kept");
+  assert(viewing.data.heardFrom === "newsletter", "heard_from kept");
+  assert(!("seller_id" in viewing.data), "seller id is not taken from the body");
+}
+
+const contact = validateListingInquiryBody(listingId, {
+  phone: "0722123456",
+  consent: true,
+});
+assert(contact.ok && contact.data.kind === "contact", "omitted kind stays contact");
+assert(contact.ok && contact.data.buyerName === null, "contact does not require a name");
+assert(contact.ok && contact.data.preferredSlot === null, "contact does not require a slot");
+
+const missingName = validateListingInquiryBody(listingId, {
+  kind: "viewing",
+  phone: "0722123456",
+  preferred_slot: "today",
+  consent: true,
+});
+assert(!missingName.ok && missingName.error_code === "name_required", "viewing name is required");
+
+const badPhone = validateListingInquiryBody(listingId, {
+  kind: "viewing",
+  name: "Ion Popescu",
+  phone: "abc",
+  preferred_slot: "today",
+  consent: true,
+});
+assert(!badPhone.ok && badPhone.error_code === "invalid_phone", "viewing phone uses inquiry validation");
+
+const badSlot = validateListingInquiryBody(listingId, {
+  kind: "viewing",
+  name: "Ion Popescu",
+  phone: "0722123456",
+  preferred_slot: "next_month",
+  consent: true,
+});
+assert(!badSlot.ok && badSlot.error_code === "invalid_slot", "unknown slot is rejected");
+
+const missingSlot = validateListingInquiryBody(listingId, {
+  kind: "viewing",
+  name: "Ion Popescu",
+  phone: "0722123456",
+  consent: true,
+});
+assert(!missingSlot.ok && missingSlot.error_code === "invalid_slot", "missing slot is rejected");
+
+const badKind = validateListingInquiryBody(listingId, {
+  kind: "offer",
+  phone: "0722123456",
+  consent: true,
+});
+assert(!badKind.ok && badKind.error_code === "invalid_kind", "unknown kind is rejected");
+
+const noConsent = validateListingInquiryBody(listingId, {
+  kind: "viewing",
+  name: "Ion Popescu",
+  phone: "0722123456",
+  preferred_slot: "this_week",
+  consent: false,
+});
+assert(!noConsent.ok && noConsent.error_code === "consent_required", "viewing consent matches inquiries");
+
+const listing = readFileSync(resolve("app/[locale]/anunt/[id]/AnuntClient.tsx"), "utf8");
+const form = readFileSync(resolve("app/[locale]/anunt/[id]/ViewingRequestModal.tsx"), "utf8");
+assert(listing.includes("if (scheduleViewingCta) {\n      openScheduleViewing();"), "mobile viewing opens only for the viewing CTA");
+assert(
+  listing.includes("if (scheduleViewingCta) {\n              trackEvent(\"click_schedule_viewing\""),
+  "detail primary opens the viewing form only for the viewing CTA",
+);
+assert((listing.match(/openViewingModal\(\)/g) ?? []).length === 1, "viewing modal has one opener");
+assert(listing.includes("kind: \"viewing\""), "client submits kind viewing");
+assert(listing.includes("!viewingPhone.trim()"), "client requires a phone the same way the offer form does");
+assert(form.includes('id="viewing-phone"') && form.includes("required"), "phone field is required");
+assert(listing.includes("resolveViewingAttribution()"), "client sends offer-style attribution");
+assert(listing.includes('t("detailV2.cta.secondaryMakeOffer")'), "secondary offer link is present");
+assert(listing.includes('t("detailV2.cta.primaryMakeOffer")'), "cars still use the offer label");
+assert(listing.includes('openOfferModal();'), "offer modal remains for other listings");
+assert(form.includes('t("modals.inquiry.consent")'), "viewing form reuses the inquiry consent checkbox");
+assert(form.includes('type="radio"'), "slot is a radio group");
+assert(!form.includes("activeModal === \"offer\""), "viewing form is not the offer modal");
+
+const route = readFileSync(resolve("app/api/listings/[id]/inquiry/route.ts"), "utf8");
+assert(route.includes('insertRow.inquiry_kind = "viewing"'), "server persists kind viewing");
+assert(route.includes("insertRow.buyer_name = validated.data.buyerName"), "server persists the name");
+assert(route.includes("insertRow.preferred_slot = validated.data.preferredSlot"), "server persists the slot");
+assert(route.includes("insertRow.utm = validated.data.utm"), "server persists utm");
+assert(route.includes("insertRow.attribution_first = validated.data.attributionFirst"), "server persists attribution_first");
+assert(route.includes("insertRow.attribution_last = validated.data.attributionLast"), "server persists attribution_last");
+assert(route.includes("insertRow.heard_from = validated.data.heardFrom"), "server persists heard_from");
+assert(route.includes("LISTING_INQUIRY_CONSENT_VERSION"), "consent version stays server-owned");
+assert(route.includes("kind: validated.data.kind"), "notification receives the inquiry kind");
+assert(route.indexOf("await notifySellerOfInquiry") > route.indexOf(".insert(insertRow)"), "notification runs after insert");
+assert(LISTING_INQUIRY_CONSENT_VERSION === "2026-08", "consent version is unchanged");
+
+const roEmail = buildInquiryEmailPayload({
+  from: "QuickExit <alerts@example.test>",
+  recipient: "seller@example.test",
+  listingTitle: "Apartament de test",
+  locale: "ro",
+  kind: "viewing",
+});
+const enEmail = buildInquiryEmailPayload({
+  from: "QuickExit <alerts@example.test>",
+  recipient: "seller@example.test",
+  listingTitle: "Test apartment",
+  locale: "en",
+  kind: "viewing",
+});
+const contactEmail = buildInquiryEmailPayload({
+  from: "QuickExit <alerts@example.test>",
+  recipient: "seller@example.test",
+  listingTitle: "Masina de test",
+});
+assert(roEmail.subject.startsWith("Solicitare de vizionare:"), "RO subject says viewing request");
+assert(enEmail.subject.startsWith("Viewing request:"), "EN subject says viewing request");
+assert(contactEmail.subject.startsWith("Solicitare detalii:"), "contact subject is unchanged");
+assert(!roEmail.text.includes("+407"), "notification does not include a phone");
+assert(!enEmail.text.toLowerCase().includes("buyer"), "viewing copy does not say buyer");
+
+const ro = JSON.parse(readFileSync(resolve("messages/ro.json"), "utf8")) as {
+  ListingDetail: {
+    detailV2: { cta: Record<string, string> };
+    modals: { viewing: unknown; inquiry: { consent: string } };
+  };
+};
+const en = JSON.parse(readFileSync(resolve("messages/en.json"), "utf8")) as {
+  ListingDetail: {
+    detailV2: { cta: Record<string, string> };
+    modals: { viewing: unknown };
+  };
+};
+assert(ro.ListingDetail.detailV2.cta.primaryScheduleViewing === "Programează o vizionare", "RO primary viewing copy");
+assert(en.ListingDetail.detailV2.cta.primaryScheduleViewing === "Schedule a viewing", "EN primary viewing copy");
+assert(ro.ListingDetail.detailV2.cta.secondaryMakeOffer === "Faceți o ofertă", "RO secondary offer link");
+assert(en.ListingDetail.detailV2.cta.secondaryMakeOffer === "Make an offer", "EN secondary offer link");
+assert(ro.ListingDetail.detailV2.cta.primaryMakeOffer === "Fă o ofertă", "RO offer primary unchanged");
+assert(ro.ListingDetail.modals.inquiry.consent.includes("QuickExit"), "consent copy still exists");
+
+const publicCopy = JSON.stringify({
+  roViewing: ro.ListingDetail.modals.viewing,
+  enViewing: en.ListingDetail.modals.viewing,
+  roLink: ro.ListingDetail.detailV2.cta.secondaryMakeOffer,
+  enLink: en.ListingDetail.detailV2.cta.secondaryMakeOffer,
+  form,
+  roEmail,
+  enEmail,
+});
+assert(!/angluxury/i.test(publicCopy), "public viewing copy has no host token");
+assert(!/ang luxury/i.test(publicCopy), "public viewing copy has no name token");
+assert(!/\/ang-/i.test(publicCopy), "public viewing copy has no image token");
+assert(!/\bang\b/i.test(publicCopy), "public viewing copy has no ang word");
+
+const partnerRealEstate = {
+  id: listingId,
+  category: "Imobiliare",
+  title: "Apartament de test",
+  description: "Descriere de fixture.",
+  images: ["https://cdn.example.test/objects/ang-fixture-photo.jpg"],
+  details: {
+    partner: "Ang Luxury",
+    partner_url: "https://angluxury.ro/fixture-not-a-real-listing",
+    location: "Oras fictiv",
+  },
+};
+const serialized = JSON.stringify(toPublicListingPayload(partnerRealEstate));
+assert(!/angluxury/i.test(serialized), "public payload has no host token");
+assert(!/ang luxury/i.test(serialized), "public payload has no name token");
+assert(!/\/ang-/i.test(serialized), "public payload has no image token");
+assert(!/\bang\b/i.test(serialized), "public payload has no ang word");
+
+const migration = readFileSync(
+  resolve("supabase/migrations/20261130180000_listing_inquiries_viewing_kind.sql"),
+  "utf8",
+);
+assert(migration.includes("ADD COLUMN IF NOT EXISTS inquiry_kind text NOT NULL DEFAULT 'contact'"), "kind defaults to contact");
+assert(migration.includes("ADD COLUMN IF NOT EXISTS buyer_name text"), "buyer_name is nullable");
+assert(migration.includes("ADD COLUMN IF NOT EXISTS preferred_slot text"), "preferred_slot is nullable");
+assert(migration.includes("ADD COLUMN IF NOT EXISTS utm jsonb"), "utm is nullable jsonb");
+assert(migration.includes("inquiry_kind IN ('contact', 'viewing')"), "kind check");
+assert(migration.includes("'today', 'tomorrow', 'this_week'"), "slot check");
+assert(
+  migration.includes("listing_inquiries_inquiry_kind_created_idx"),
+  "index on inquiry_kind, created_at",
+);
+assert(migration.includes("(inquiry_kind, created_at)"), "index column order");
+assert(!/CREATE POLICY/i.test(migration), "migration does not add an RLS policy");
+assert(!/DROP POLICY/i.test(migration), "migration does not replace RLS");
+assert(migration.includes("does not need a change") || migration.includes("No policy change"), "migration notes the existing insert policy");
+
+const scorecard = readFileSync(resolve("docs/viewing-requests-scorecard.sql"), "utf8");
+assert(/inquiry_kind = 'viewing'/.test(scorecard), "scorecard counts viewing rows");
+assert(/Europe\/Bucharest/.test(scorecard), "scorecard uses Bucharest days");
+assert(!/^\s*(ALTER|INSERT|UPDATE|DELETE|DROP|CREATE|GRANT|REVOKE)\b/im.test(scorecard), "scorecard is read-only");
+
+console.log("assert-viewing-request: PASS");

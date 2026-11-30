@@ -1226,6 +1226,7 @@
       "cta": {
         "primaryMakeOffer": "Fă o ofertă",
         "primaryScheduleViewing": "Programează o vizionare",
+        "secondaryMakeOffer": "Faceți o ofertă",
         "primaryRequestDetails": "Solicită detalii",
         "primaryCatalogOffer": "Solicită prețul și disponibilitatea",
         "primaryAuction": "Trimite ofertă",
@@ -1260,6 +1261,8 @@
       "acceptSubmitFailed": "Nu am putut trimite confirmarea. Te rugăm să reîncerci.",
       "inquirySubmitFailed": "Nu am putut înregistra solicitarea. Te rugăm să reîncerci.",
       "inquiryInvalidPhone": "Introdu un număr de telefon valid.",
+      "viewingNameRequired": "Introdu numele.",
+      "viewingSlotRequired": "Alege când vrei vizionarea.",
       "inquiryMessageTooLong": "Mesajul este prea lung.",
       "inquiryRateLimited": "Prea multe solicitări. Încearcă mai târziu.",
       "inquiryDuplicate": "Ai trimis deja o solicitare recentă pentru acest anunț.",
@@ -1502,6 +1505,27 @@
         "successRecorded": "Solicitarea ta a fost înregistrată.",
         "successSent": "Solicitarea ta a fost înregistrată.",
         "successHqFallback": "Solicitarea ta a fost înregistrată."
+      },
+      "viewing": {
+        "title": "Programează",
+        "titleHighlight": "o vizionare",
+        "intro": "Spune-ne când vrei să vezi „{title}”. Nu este o ofertă de preț.",
+        "nameLabel": "Nume",
+        "namePlaceholder": "Numele tău",
+        "phoneLabel": "Telefon",
+        "phonePlaceholder": "Număr de telefon",
+        "slotLabel": "Interval preferat",
+        "slots": {
+          "today": "Azi",
+          "tomorrow": "Mâine",
+          "this_week": "Săptămâna asta"
+        },
+        "messageLabel": "Mesaj (opțional)",
+        "messagePlaceholder": "Detalii utile pentru vizionare",
+        "submitting": "Se trimite...",
+        "submit": "Trimite cererea de vizionare",
+        "successTitle": "Cerere înregistrată",
+        "successBody": "Cererea de vizionare a fost înregistrată."
       },
       "offer": {
         "title": "Trimite",

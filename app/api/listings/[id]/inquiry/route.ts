@@ -160,14 +160,25 @@ export async function POST(
     return jsonError(403, "own_listing", locale);
   }
 
+  const insertRow: Record<string, unknown> = {
+    listing_id: validated.data.listingId,
+    buyer_phone: validated.data.phone,
+    message: validated.data.message,
+    consent_version: LISTING_INQUIRY_CONSENT_VERSION,
+  };
+  if (validated.data.kind === "viewing") {
+    insertRow.inquiry_kind = "viewing";
+    insertRow.buyer_name = validated.data.buyerName;
+    insertRow.preferred_slot = validated.data.preferredSlot;
+    insertRow.utm = validated.data.utm;
+    insertRow.attribution_first = validated.data.attributionFirst;
+    insertRow.attribution_last = validated.data.attributionLast;
+    insertRow.heard_from = validated.data.heardFrom;
+  }
+
   const { data: inserted, error: insertError } = await supabase
     .from("listing_inquiries")
-    .insert({
-      listing_id: validated.data.listingId,
-      buyer_phone: validated.data.phone,
-      message: validated.data.message,
-      consent_version: LISTING_INQUIRY_CONSENT_VERSION,
-    })
+    .insert(insertRow)
     .select("id")
     .single();
 
@@ -205,6 +216,7 @@ export async function POST(
           listingTitle: typeof listing.title === "string" ? listing.title : "Anunț QuickExit",
           listingId: validated.data.listingId,
           locale,
+          kind: validated.data.kind,
         });
       } catch {
         notifyResult = { ok: false as const, reason: "send_failed" as const };

@@ -72,18 +72,24 @@ export function buildInquiryEmailPayload(input: {
   recipient: string;
   listingTitle: string;
   locale?: "ro" | "en";
+  kind?: "contact" | "viewing";
 }): InquiryEmailPayload {
   const title = sanitizeEmailHeaderValue(input.listingTitle) || "Anunț QuickExit";
   const locale = input.locale === "en" ? "en" : "ro";
+  const viewing = input.kind === "viewing";
   if (locale === "en") {
     return {
       from: input.from,
       to: [input.recipient],
-      subject: `Details request: ${title}`,
+      subject: viewing ? `Viewing request: ${title}` : `Details request: ${title}`,
       text: [
-        "You received a details request on QuickExit.",
+        viewing
+          ? "You received a viewing request on QuickExit."
+          : "You received a details request on QuickExit.",
         `Listing: ${title}`,
-        "Open your dashboard for the buyer's phone number.",
+        viewing
+          ? "Open your dashboard for the phone number."
+          : "Open your dashboard for the buyer's phone number.",
         "QuickExit does not process the transaction price and does not hold funds in custody.",
       ].join("\n"),
     };
@@ -91,11 +97,15 @@ export function buildInquiryEmailPayload(input: {
   return {
     from: input.from,
     to: [input.recipient],
-    subject: `Solicitare detalii: ${title}`,
-    text: [
-      "Ai primit o solicitare de detalii pe QuickExit.",
+    subject: viewing ? `Solicitare de vizionare: ${title}` : `Solicitare detalii: ${title}`,
+      text: [
+      viewing
+        ? "Ai primit o solicitare de vizionare pe QuickExit."
+        : "Ai primit o solicitare de detalii pe QuickExit.",
       `Anunț: ${title}`,
-      "Deschide dashboard-ul pentru telefonul cumpărătorului.",
+      viewing
+        ? "Deschide dashboard-ul pentru numărul de telefon."
+        : "Deschide dashboard-ul pentru telefonul cumpărătorului.",
       "QuickExit nu procesează prețul tranzacției și nu ține fonduri în custodie.",
     ].join("\n"),
   };
@@ -107,6 +117,7 @@ export async function notifySellerOfInquiry(
     listingTitle: string;
     listingId: string;
     locale?: "ro" | "en";
+    kind?: "contact" | "viewing";
   },
   deps?: NotifySellerDeps,
 ): Promise<SellerNotifyResult> {
@@ -135,6 +146,7 @@ export async function notifySellerOfInquiry(
     recipient,
     listingTitle: input.listingTitle,
     locale: input.locale,
+    kind: input.kind,
   });
 
   try {
