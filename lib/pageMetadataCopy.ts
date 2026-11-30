@@ -176,6 +176,12 @@ const CATEGORY_LABELS: Record<string, LocaleCopy> = {
   },
 };
 
+export function getCategoryShortLabel(slug: string, locale: PageLocale): string | null {
+  const labels = CATEGORY_LABELS[slug];
+  if (!labels) return null;
+  return labels[locale].title;
+}
+
 export function getCategoryMetadataCopy(
   slug: string,
   locale: PageLocale,

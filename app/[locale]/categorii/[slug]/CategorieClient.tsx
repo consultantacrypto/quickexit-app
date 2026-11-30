@@ -1,19 +1,27 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useSyncExternalStore, Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/src/i18n/navigation";
 import { supabase } from "@/lib/supabase";
 import AdCard from "@/app/components/AdCard";
 import { listingAcceptsCrypto } from "@/lib/cryptoPayment";
 import { isCatalogOffer, PUBLIC_AVAILABILITY_OR, PUBLIC_INVENTORY_COLUMNS } from "@/lib/listingInventory";
-import { queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
+import { listingRows, queryToleratingMissingVerifiedQe, readVerifiedQe, type VerifiedQeListingRow } from "@/lib/verifiedQe";
 import { normalizeSaleType } from "@/utils/normalizeSaleType";
 import { useLocale } from "next-intl";
 import { getNumberLocale } from "@/lib/i18n/format";
 import { adCardPricingProps } from "@/lib/listingPrice";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { formatDemandBudgetCompact, readDemandBudgetAmount } from "@/lib/demandBudget";
+import type { CategoryDemandRow } from "@/lib/publicCategoryBoard";
+
+type CategorieClientProps = {
+  initialListings?: VerifiedQeListingRow[];
+  initialDemands?: CategoryDemandRow[];
+  serverReady?: boolean;
+  includeHero?: boolean;
+};
 
 // Am extras subcategoriile EXACT cum apar ele în formularele tale din pune-anunt
 const categoryDataMap: Record<string, { name: string; subs: string[] }> = {
@@ -37,7 +45,12 @@ const categoryDataMap: Record<string, { name: string; subs: string[] }> = {
   foto: { name: "Foto & Audio", subs: ["Camere Foto", "Obiective", "Echipament Audio"] },
 };
 
-function CategoryContent() {
+function CategoryContent({
+  initialListings = [],
+  initialDemands = [],
+  serverReady = false,
+  includeHero = true,
+}: CategorieClientProps) {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -50,15 +63,26 @@ function CategoryContent() {
   const categoryConfig = categoryDataMap[slug] || { name: "Categorie Generală", subs: [] };
   const categoryName = categoryConfig.name;
 
-  const [listings, setListings] = useState<any[]>([]);
-  const [demands, setDemands] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [listings, setListings] = useState<VerifiedQeListingRow[]>(initialListings);
+  const [demands, setDemands] = useState<CategoryDemandRow[]>(initialDemands);
+  const [isLoading, setIsLoading] = useState(!serverReady);
+  const enhanced = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
+    if (!enhanced) return;
+    document.getElementById("category-ssr-listings")?.setAttribute("hidden", "");
+    document.getElementById("category-ssr-empty")?.setAttribute("hidden", "");
+  }, [enhanced]);
+
+  useEffect(() => {
+    let cancelled = false;
     async function fetchCategoryData() {
-      setIsLoading(true);
       try {
-        const { data: listData } = await queryToleratingMissingVerifiedQe(
+        const { data: listData, error: listError } = await queryToleratingMissingVerifiedQe(
           (fields) =>
             supabase
               .from("listings")
@@ -79,15 +103,28 @@ function CategoryContent() {
           .eq("status", "active")
           .order("created_at", { ascending: false });
 
-        setListings(listData || []);
-        setDemands(demandData || []);
+        if (cancelled) return;
+        if (!listError && Array.isArray(listData)) {
+          setListings(listingRows(listData));
+        }
+        if (Array.isArray(demandData)) {
+          setDemands(
+            demandData.filter(
+              (row): row is CategoryDemandRow =>
+                !!row && typeof row === "object" && typeof (row as CategoryDemandRow).id === "string",
+            ),
+          );
+        }
       } catch (err) {
         console.error("Eroare fetch terminal:", err);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
     if (slug) fetchCategoryData();
+    return () => {
+      cancelled = true;
+    };
   }, [slug, categoryName]);
 
   // LOGICA DE FILTRARE DINAMICĂ
@@ -112,8 +149,11 @@ function CategoryContent() {
   const filteredListings = filterBySubcategory(listings);
   const filteredDemands = filterBySubcategory(demands);
 
+  if (!includeHero && !enhanced) return null;
+
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 overflow-x-hidden">
+      {includeHero ? (
       <section className="mb-10 border-[3px] border-black bg-black text-white rounded-[2rem] px-5 md:px-8 py-7 md:py-9 shadow-[8px_8px_0_0_rgba(255,209,0,1)]">
         <p className="text-xs font-black uppercase tracking-[0.2em] text-[#FFD100] mb-3">
           Categorie Quick Exit
@@ -147,6 +187,7 @@ function CategoryContent() {
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* BARA DE SUBCATEGORII */}
       {categoryConfig.subs.length > 0 && (
@@ -371,19 +412,20 @@ function CategoryContent() {
   );
 }
 
-// Învelim componenta în Suspense pentru a fi compatibilă cu `useSearchParams` în Next.js
-export default function CategorieClient() {
+// Învelim componenta în Suspense pentru a fi compatibilă cu `useSearchParams` în Next.js.
+// Fallback-ul e gol: H1, intro-ul și lista de anunțuri sunt randate de server în pagină.
+export default function CategorieClient(props: CategorieClientProps) {
+  const content = (
+    <Suspense fallback={null}>
+      <CategoryContent {...props} />
+    </Suspense>
+  );
+
+  if (props.includeHero === false) return content;
+
   return (
     <div className="min-h-screen bg-[#F7F4EC] pt-20 pb-24 font-sans text-black antialiased">
-      <Suspense
-        fallback={
-          <div className="py-24 text-center italic font-black text-neutral-500 animate-pulse uppercase tracking-widest text-sm">
-            Sincronizare terminal...
-          </div>
-        }
-      >
-        <CategoryContent />
-      </Suspense>
+      {content}
     </div>
   );
 }
