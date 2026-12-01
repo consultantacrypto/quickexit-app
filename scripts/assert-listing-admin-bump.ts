@@ -47,7 +47,7 @@ const surfaces: Array<{ path: string; label: string }> = [
   { path: "app/[locale]/page.tsx", label: "home" },
   { path: "lib/publicListings.ts", label: "search" },
   { path: "app/[locale]/anunturi/page.tsx", label: "anunturi" },
-  { path: "app/[locale]/categorii/[slug]/CategorieClient.tsx", label: "category" },
+  { path: "app/[locale]/categorii/[slug]/page.tsx", label: "category" },
   { path: "lib/listingSeo.ts", label: "listingSeo" },
   { path: "app/sitemap.ts", label: "sitemap" },
 ];

@@ -78,6 +78,18 @@ jobs:
       - name: Offer-first CTA and UTM
         run: npx tsx scripts/assert-offer-cta-utm.ts
 
+      - name: Schedule-viewing CTA and public redaction
+        run: npx tsx scripts/assert-schedule-viewing-cta.ts
+
+      - name: Public listing images skip locale redirects
+        run: npx tsx scripts/assert-public-media-locale.ts
+
+      - name: Public listing payload unit
+        run: npx tsx scripts/assert-public-listing-payload.ts
+
+      - name: Viewing request form
+        run: npx tsx scripts/assert-viewing-request.ts
+
       - name: Listing traffic UTM visits
         run: npx tsx scripts/assert-listing-traffic.ts
 

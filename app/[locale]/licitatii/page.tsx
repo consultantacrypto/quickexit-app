@@ -11,6 +11,7 @@ import { adCardPricingProps } from "@/lib/listingPrice";
 import { listingAcceptsCrypto } from "@/lib/cryptoPayment";
 import { isCatalogOffer, PUBLIC_AVAILABILITY_OR, PUBLIC_INVENTORY_COLUMNS } from "@/lib/listingInventory";
 import { listingRows, queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
+import { toPublicListingPayloads } from "@/lib/publicListingPayload";
 
 export const revalidate = 60;
 
@@ -51,7 +52,7 @@ export default async function LicitatiiPage({ params }: PageProps) {
     `id,title,images,market_price,exit_price,discount,deal_score,sale_strategy,offer_count,highest_offer,expires_at,status,is_seed,created_at,details,crypto_payment_mode,crypto_assets,${PUBLIC_INVENTORY_COLUMNS}`,
   );
 
-  const auctions = listingRows(listings).filter((item) => isPublicAuctionOpen(item));
+  const auctions = toPublicListingPayloads(listingRows(listings)).filter((item) => isPublicAuctionOpen(item));
 
   return (
     <div className="min-h-screen bg-canvas font-sans text-ink selection:bg-gold selection:text-ink">

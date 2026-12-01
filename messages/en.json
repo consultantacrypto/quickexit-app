@@ -1225,6 +1225,8 @@
       },
       "cta": {
         "primaryMakeOffer": "Make an offer",
+        "primaryScheduleViewing": "Schedule a viewing",
+        "secondaryMakeOffer": "or make an offer",
         "primaryRequestDetails": "Request details",
         "primaryCatalogOffer": "Request price and availability",
         "primaryAuction": "Send offer",
@@ -1259,6 +1261,8 @@
       "acceptSubmitFailed": "We couldn't submit your confirmation. Please try again.",
       "inquirySubmitFailed": "We couldn't record your request. Please try again.",
       "inquiryInvalidPhone": "Enter a valid phone number.",
+      "viewingNameRequired": "Enter your name.",
+      "viewingSlotRequired": "Choose when you want the viewing.",
       "inquiryMessageTooLong": "The message is too long.",
       "inquiryRateLimited": "Too many requests. Please try again later.",
       "inquiryDuplicate": "You already sent a recent request for this listing.",
@@ -1298,6 +1302,7 @@
     "mobileCta": {
       "label": "Actions for this listing",
       "offerAria": "Make an offer on this listing",
+      "scheduleViewingAria": "Schedule a viewing for this listing",
       "whatsappAria": "Open WhatsApp with this listing title and link"
     },
     "financing": {
@@ -1500,6 +1505,27 @@
         "successRecorded": "Your request was recorded.",
         "successSent": "Your request was recorded.",
         "successHqFallback": "Your request was recorded."
+      },
+      "viewing": {
+        "title": "Schedule",
+        "titleHighlight": "a viewing",
+        "intro": "Tell us when you want to see “{title}”. This is not a price offer.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Your name",
+        "phoneLabel": "Phone",
+        "phonePlaceholder": "Phone number",
+        "slotLabel": "Preferred time",
+        "slots": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "this_week": "This week"
+        },
+        "messageLabel": "Message (optional)",
+        "messagePlaceholder": "Anything useful for the viewing",
+        "submitting": "Sending...",
+        "submit": "Send viewing request",
+        "successTitle": "Request recorded.",
+        "successBody": "We'll call you to set the exact time."
       },
       "offer": {
         "title": "Submit",

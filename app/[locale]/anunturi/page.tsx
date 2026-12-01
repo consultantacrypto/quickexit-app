@@ -7,6 +7,7 @@ import { buildPageMetadata, resolvePageLocale } from "@/lib/seo";
 import { PUBLIC_AVAILABILITY_OR, PUBLIC_INVENTORY_COLUMNS } from "@/lib/listingInventory";
 import { supabase } from "@/lib/supabase";
 import { listingRows, queryToleratingMissingVerifiedQe } from "@/lib/verifiedQe";
+import { toPublicListingPayloads } from "@/lib/publicListingPayload";
 
 export const revalidate = 60;
 
@@ -56,7 +57,7 @@ export default async function AnunturiPage({ params, searchParams }: PageProps) 
 
   return (
     <AnunturiClient
-      listings={listingRows(data)}
+      listings={toPublicListingPayloads(listingRows(data))}
       fetchError={false}
       activeSlug={activeSlug}
       cryptoOnly={crypto === "1"}
