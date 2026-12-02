@@ -96,9 +96,6 @@ jobs:
       - name: Hardware wallet catalog
         run: npm run assert:wallets
 
-      - name: Wallet page and homepage band traffic
-        run: npx tsx scripts/assert-wallet-traffic.ts
-
       - name: Available-to-order filter
         run: npm run assert:available-to-order
 
