@@ -52,6 +52,7 @@ export type WalletSeoLink = {
 
 export type WalletSeoProductLine = {
   slug: string;
+  brandSlug: string;
   brand: string;
   name: string;
   primary: string | null;
@@ -171,6 +172,7 @@ function lineFor(product: WalletProduct): WalletSeoProductLine {
   const verified = view.status === "verified";
   return {
     slug: product.slug,
+    brandSlug: product.brandSlug,
     brand: product.brand,
     name: walletModelName(product, "ro"),
     primary: verified ? view.primary : null,
