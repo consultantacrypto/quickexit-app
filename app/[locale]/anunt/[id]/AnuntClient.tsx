@@ -17,7 +17,7 @@ import { parseListingOfferCount } from "@/utils/auctionListingUi";
 import { buildSocialShareKit } from "@/lib/socialShare";
 import { trackEvent } from "@/lib/analytics";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
-import { resolveOfferAttribution, resolveViewingAttribution } from "@/lib/offerAttribution";
+import { resolveOfferSubmitAttribution, resolveViewingAttribution } from "@/lib/offerAttribution";
 import { reportListingTrafficClick, reportListingTrafficLead } from "@/lib/listingTrafficClient";
 import { isListingOfferDeepLink } from "@/lib/offerDeepLink";
 import { insertListingOfferRow } from "@/lib/listingOfferInsert";
@@ -377,6 +377,7 @@ export default function AnuntClient({
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [offerMessage, setOfferMessage] = useState("");
+  const [offerHeardFrom, setOfferHeardFrom] = useState("");
   const [isSubmittingOffer, setIsSubmittingOffer] = useState(false);
   const [offerSuccess, setOfferSuccess] = useState(false);
   const [offerActionMessage, setOfferActionMessage] = useState<{ type: "error"; text: string } | null>(null);
@@ -568,14 +569,14 @@ export default function AnuntClient({
     return () => window.clearTimeout(timer);
   }, [canUseClassicOfferFlow, openOfferModal]);
 
-  const insertOfferRow = async (row: Record<string, unknown>) => {
+  const insertOfferRow = async (row: Record<string, unknown>, heardFrom?: string | null) => {
     const result = await insertListingOfferRow(
       async (payload) => {
         const { error } = await supabase.from("listing_offers").insert(payload);
         return { error };
       },
       row,
-      resolveOfferAttribution(),
+      resolveOfferSubmitAttribution(heardFrom),
     );
     return result.error;
   };
@@ -596,7 +597,7 @@ export default function AnuntClient({
         buyer_email: buyerEmail,
         message: offerMessage,
         status: "new",
-      });
+      }, offerHeardFrom);
       if (error) throw error;
       reportListingTrafficLead("offer");
       trackEvent("submit_listing_offer", {
@@ -612,6 +613,7 @@ export default function AnuntClient({
       setBuyerPhone("");
       setBuyerEmail("");
       setOfferMessage("");
+      setOfferHeardFrom("");
     } catch (err) {
       console.error(err);
       setOfferActionMessage({
@@ -1865,6 +1867,8 @@ export default function AnuntClient({
             buyerPhone={buyerPhone}
             buyerEmail={buyerEmail}
             offerMessage={offerMessage}
+            offerHeardFrom={offerHeardFrom}
+            onOfferHeardFromChange={setOfferHeardFrom}
             offerPrice={offerPrice}
             minOffer={minOffer}
             maxOffer={maxOffer}
