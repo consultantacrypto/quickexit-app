@@ -213,8 +213,32 @@ assert(migration.includes("DROP TABLE IF EXISTS public.wallet_traffic_events"), 
 assert(!migration.includes("listing_traffic_events"), "migration does not alter listing traffic");
 assert(!/^\s*INSERT\b/im.test(migration), "migration has no insert");
 
+const dailyView = readFileSync(
+  resolve("supabase/migrations/20261203153000_wallet_click_daily_v2.sql"),
+  "utf8",
+);
+assert(dailyView.includes("CREATE OR REPLACE VIEW public.wallet_click_daily"), "v2 replaces the daily view");
+assert(dailyView.includes("CREATE OR REPLACE VIEW public.wallet_placement_daily"), "v2 adds the placement view");
+assert(dailyView.includes("security_invoker = true"), "v2 views are security invoker");
+assert(dailyView.includes("Europe/Bucharest"), "v2 keeps Bucharest days");
+assert(dailyView.includes("utm_campaign"), "v2 groups by utm_campaign");
+assert(dailyView.includes("NULLIF"), "v2 ctr divides by placement views");
+assert(dailyView.includes("REVOKE ALL ON TABLE public.wallet_click_daily FROM anon"), "anon cannot read the replaced view");
+assert(dailyView.includes("REVOKE ALL ON TABLE public.wallet_click_daily FROM authenticated"), "authenticated cannot read the replaced view");
+assert(dailyView.includes("GRANT SELECT ON TABLE public.wallet_click_daily TO service_role"), "service role reads the replaced view");
+assert(dailyView.includes("REVOKE ALL ON TABLE public.wallet_placement_daily FROM anon"), "anon cannot read the placement view");
+assert(dailyView.includes("REVOKE ALL ON TABLE public.wallet_placement_daily FROM authenticated"), "authenticated cannot read the placement view");
+assert(dailyView.includes("GRANT SELECT ON TABLE public.wallet_placement_daily TO service_role"), "service role reads the placement view");
+assert(!dailyView.includes("GRANT SELECT ON TABLE public.wallet_click_daily TO anon"), "no anon select on the replaced view");
+assert(!dailyView.includes("TO anon, authenticated"), "v2 has no shared anon grant");
+assert(!/^\s*INSERT\b/im.test(dailyView), "v2 migration has no insert");
+assert(!dailyView.includes("listing_traffic_events"), "v2 migration does not alter listing traffic");
+
 const scorecard = readFileSync(resolve("docs/wallets-scorecard.sql"), "utf8");
 assert(scorecard.includes("FROM public.wallet_click_daily"), "scorecard reads the view");
+assert(scorecard.includes("FROM public.wallet_placement_daily"), "scorecard reads placement totals");
+assert(scorecard.includes("utm_campaign"), "scorecard shows utm_campaign");
+assert(scorecard.includes("Europe/Bucharest"), "scorecard keeps the Bucharest day");
 assert(!/^\s*(INSERT|UPDATE|DELETE|ALTER|DROP)\b/im.test(scorecard), "scorecard is read-only");
 
 const route = readFileSync(resolve("app/api/traffic/wallet-measure/route.ts"), "utf8");

@@ -104,3 +104,46 @@ jobs:
 
       - name: Verificat QE badge
         run: npx tsx scripts/assert-verified-qe.ts
+
+      - name: Wallet traffic measurement
+        run: npx tsx scripts/assert-wallet-traffic.ts
+
+  wallet-click-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: quickexit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d quickexit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Apply wallet migrations and assert daily views
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: quickexit
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          SQL
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202191000_wallet_traffic_events.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261203153000_wallet_click_daily_v2.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/wallet_click_daily_v2.sql
