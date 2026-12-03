@@ -27,7 +27,7 @@ const iso = (d: Date) => d.toISOString();
 assert(iso(leadSlaDueAt(new Date("2026-12-04T08:00:00Z"))) === "2026-12-04T10:00:00.000Z", "10:00 EET lead is due 12:00 EET");
 assert(iso(leadSlaDueAt(new Date("2026-12-04T19:30:00Z"))) === "2026-12-05T07:00:00.000Z", "21:30 EET lead is due next 09:00 EET");
 assert(iso(leadSlaDueAt(new Date("2026-12-04T02:00:00Z"))) === "2026-12-04T07:00:00.000Z", "04:00 EET lead is due 09:00 EET");
-assert(iso(leadSlaDueAt(new Date("2026-12-02T10:26:09.955Z"))) === "2026-12-02T12:26:09.955Z", "Murighiol offer would have been due 14:26 EET");
+assert(iso(leadSlaDueAt(new Date("2026-12-02T12:26:09.955Z"))) === "2026-12-02T14:26:09.955Z", "Murighiol offer (14:26 EET) was due 16:26 EET");
 assert(iso(leadSlaDueAt(new Date("2026-07-04T08:00:00Z"))) === "2026-07-04T10:00:00.000Z", "summer time (UTC+3) 11:00 EEST lead is due 13:00 EEST");
 assert(parseDbTimestamp("2026-12-02T10:26:09.955553").toISOString() === "2026-12-02T10:26:09.955Z", "zone-less timestamp read as UTC");
 assert(parseDbTimestamp("2026-12-02T10:26:09+00:00").toISOString() === "2026-12-02T10:26:09.000Z", "zoned timestamp kept");
