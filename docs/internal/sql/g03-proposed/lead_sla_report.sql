@@ -1,3 +1,6 @@
+-- Recorded SLA alerts (the cron writes one row and never emails or messages anyone):
+--   select * from lead_followups where event_type='sla_alert' order by created_at desc
+--
 -- READ-ONLY. Leads still `new` with no follow-up, older than 2h (Europe/Bucharest report).
 -- Works today WITHOUT the lead_followups table (interim for the 09:00 / 21:00 report):
 select 'listing_offer' as lead_kind, o.id, o.listing_id, o.offer_price as amount, o.created_at,

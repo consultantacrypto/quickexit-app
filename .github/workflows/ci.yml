@@ -111,6 +111,9 @@ jobs:
       - name: Wallet traffic measurement
         run: npx tsx scripts/assert-wallet-traffic.ts
 
+      - name: Lead follow-up SLA
+        run: npm run assert:lead-sla
+
   wallet-click-daily:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,8 +1,8 @@
 /**
  * G03: follow-up SLA for incoming leads (listing offers, inquiries, demand offers).
  * A lead is "waiting" while status = 'new' and no `contacted` / `outcome` row exists in lead_followups.
- * Waiting longer than 2h inside the Bucharest working window triggers ONE email digest.
- * No new service: Resend (RESEND_API_KEY + RESEND_FROM) and existing alert recipients only.
+ * Waiting longer than 2h inside the Bucharest working window records ONE `sla_alert` row.
+ * That row is the alert. Nothing is emailed or messaged. The Ceo reads it from lead_followups.
  * Never logs phone, email, or message text.
  */
 
@@ -11,12 +11,9 @@ import { logInfo, logWarn } from "@/lib/observability";
 import {
   bucharestMorningDue,
   bucharestParts,
-  formatEuropeBucharest,
   PROMO_DAY_END_MS,
   PROMO_DAY_START_MS,
 } from "@/lib/notifyPromoPayment";
-import { parseMediaHqAlertEmails } from "@/lib/notifyMediaHq";
-import { resolveTransactionalFromAddress, sanitizeEmailHeaderValue, type NotifySellerDeps } from "@/lib/notifySeller";
 
 export const LEAD_SLA_MS = 2 * 60 * 60 * 1000;
 /** Leads older than this are backlog: reported by SQL once, never alerted by the cron. */
@@ -50,7 +47,7 @@ function msOfDay(date: Date): number {
 
 /**
  * created + 2h. If that instant falls outside 08:00-22:00 Europe/Bucharest it moves to the next 09:00,
- * so nobody is paged at night. The 09:00 / 21:00 reports still list the lead.
+ * so the alert row is not written at night. The 09:00 / 21:00 reports still list the lead.
  */
 export function leadSlaDueAt(createdAt: Date): Date {
   const raw = new Date(createdAt.getTime() + LEAD_SLA_MS);
@@ -145,72 +142,25 @@ export async function findSlaBreaches(admin: Admin, now: Date): Promise<SlaScan>
   return { breaches, waiting: waitingLeads.length, error: null };
 }
 
-export function resolveLeadSlaRecipients(deps?: NotifySellerDeps): string[] {
-  const env = deps?.env ?? process.env;
-  for (const key of ["LEAD_SLA_ALERT_EMAILS", "MEDIA_HQ_ALERT_EMAILS", "PROMO_NOTIFY_EMAIL"]) {
-    const list = parseMediaHqAlertEmails(env[key]);
-    if (list.length > 0) return list;
-  }
-  return [];
-}
-
-const KIND_LABEL: Record<LeadKind, string> = {
-  listing_offer: "Ofertă pe anunț",
-  listing_inquiry: "Cerere / vizionare",
-  demand_offer: "Ofertă la cerere",
-};
-
-export function buildLeadSlaEmail(input: {
-  from: string;
-  to: string[];
-  breaches: SlaLead[];
-  hqUrl: string;
-  now: Date;
-}): { from: string; to: string[]; subject: string; text: string } {
-  const n = input.breaches.length;
-  const subject = sanitizeEmailHeaderValue(
-    `[QuickExit] ${n} ${n === 1 ? "lead necontactat" : "lead-uri necontactate"} peste 2 ore`,
-    120,
-  );
-  const lines = [
-    "Lead-uri noi fără contactare înregistrată, peste SLA-ul de 2 ore (ore lucrătoare, Europe/Bucharest).",
-    "Marchezi contactul din HQ (POST /api/hq/followups) sau scrie-i CTO Bot; alerta nu se repetă pentru același lead.",
-    "",
-  ];
-  for (const b of input.breaches) {
-    const ageH = Math.max(0, (input.now.getTime() - new Date(b.createdAt).getTime()) / 3_600_000);
-    lines.push(
-      `- ${KIND_LABEL[b.kind]} · ${b.id}`,
-      `  primit: ${formatEuropeBucharest(b.createdAt)} (acum ${ageH.toFixed(1)} h)` +
-        (b.amount != null && Number.isFinite(b.amount) ? ` · sumă: ${b.amount}` : ""),
-    );
-  }
-  lines.push("", `HQ: ${input.hqUrl}`);
-  return { from: input.from, to: input.to, subject, text: lines.join("\n") };
-}
-
 export type LeadSlaRunResult = {
   mode: "dry_run" | "live";
   waiting: number;
   breaches: number;
   claimed: number;
-  email: "sent" | "skipped" | "failed" | "none";
-  emailReason: string | null;
   error: string | null;
   /** Only ids and kinds. No contact data. */
   leads: Array<{ kind: LeadKind; id: string; createdAt: string }>;
 };
 
 /**
- * dryRun: read only, returns what would be alerted.
- * live: claim one `sla_alert` row per lead first (unique index), email the claimed ones,
- * and release the claims if the email fails so the next run retries.
+ * dryRun: read only, returns what would be recorded.
+ * live: insert one `sla_alert` row per lead (unique index; conflict does nothing) and keep it.
+ * No email, no message, no delete of a claimed row.
  */
 export async function runLeadSlaCheck(input: {
   admin: Admin;
   now?: Date;
   dryRun?: boolean;
-  deps?: NotifySellerDeps;
   correlationId?: string | null;
 }): Promise<LeadSlaRunResult> {
   const now = input.now ?? new Date();
@@ -221,15 +171,12 @@ export async function runLeadSlaCheck(input: {
     waiting: scan.waiting,
     breaches: scan.breaches.length,
     claimed: 0,
-    email: "none",
-    emailReason: null,
     error: scan.error,
     leads: scan.breaches.map((b) => ({ kind: b.kind, id: b.id, createdAt: b.createdAt })),
   };
   if (scan.error || dryRun || scan.breaches.length === 0) return base;
 
   const candidates = scan.breaches.slice(0, LEAD_SLA_MAX_PER_RUN);
-  const claimed: Array<{ lead: SlaLead; rowId: string }> = [];
   for (const lead of candidates) {
     const { data, error } = await input.admin
       .from("lead_followups")
@@ -237,80 +184,29 @@ export async function runLeadSlaCheck(input: {
       .select("id")
       .maybeSingle();
     if (error) {
-      if (error.code !== "23505") base.error = "claim_failed";
+      // 23505: the unique index already has this lead's sla_alert. Leave it.
+      if (error.code !== "23505") {
+        base.error = "claim_failed";
+        logWarn({
+          component: "lead_sla",
+          operation: "record",
+          result: "warn",
+          error_code: "claim_failed",
+          correlation_id: input.correlationId ?? null,
+        });
+      }
       continue;
     }
-    if (data?.id) claimed.push({ lead, rowId: String(data.id) });
+    if (data?.id) base.claimed += 1;
   }
-  base.claimed = claimed.length;
-  if (claimed.length === 0) return base;
-
-  const release = async () => {
-    await input.admin.from("lead_followups").delete().in("id", claimed.map((c) => c.rowId));
-    base.claimed = 0;
-  };
-
-  const env = input.deps?.env ?? process.env;
-  const recipients = resolveLeadSlaRecipients(input.deps);
-  const apiKey = String(env.RESEND_API_KEY ?? "").trim();
-  const from = resolveTransactionalFromAddress(input.deps);
-  if (recipients.length === 0 || !apiKey || !from) {
-    await release();
-    base.email = "skipped";
-    base.emailReason = recipients.length === 0 ? "missing_recipient" : "no_provider";
-    logWarn({
+  if (base.claimed > 0) {
+    logInfo({
       component: "lead_sla",
-      operation: "alert",
-      result: "warn",
-      error_code: base.emailReason,
+      operation: "record",
+      result: "ok",
       correlation_id: input.correlationId ?? null,
-      breaches: base.breaches,
+      claimed: base.claimed,
     });
-    return base;
   }
-
-  const site = String(env.NEXT_PUBLIC_SITE_URL ?? env.NEXT_PUBLIC_BASE_URL ?? "").trim() || "https://www.quickexit.ro";
-  const email = buildLeadSlaEmail({
-    from,
-    to: recipients,
-    breaches: claimed.map((c) => c.lead),
-    hqUrl: `${site.replace(/\/$/, "")}/ro/hq-admin`,
-    now,
-  });
-  try {
-    const fetchImpl = input.deps?.fetchImpl ?? fetch;
-    const response = await fetchImpl("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(email),
-    });
-    if (!response.ok) {
-      await release();
-      base.email = "failed";
-      base.emailReason = `http_${response.status}`;
-      logWarn({
-        component: "lead_sla",
-        operation: "alert",
-        result: "warn",
-        error_code: "send_failed",
-        correlation_id: input.correlationId ?? null,
-        httpStatus: response.status,
-      });
-      return base;
-    }
-  } catch {
-    await release();
-    base.email = "failed";
-    base.emailReason = "send_threw";
-    return base;
-  }
-  base.email = "sent";
-  logInfo({
-    component: "lead_sla",
-    operation: "alert",
-    result: "ok",
-    correlation_id: input.correlationId ?? null,
-    claimed: base.claimed,
-  });
   return base;
 }
