@@ -93,6 +93,9 @@ jobs:
       - name: Viewing request form
         run: npx tsx scripts/assert-viewing-request.ts
 
+      - name: WhatsApp viewing CTA
+        run: npx tsx scripts/assert-viewing-whatsapp.ts
+
       - name: Listing traffic UTM visits
         run: npx tsx scripts/assert-listing-traffic.ts
 

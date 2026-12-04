@@ -142,11 +142,15 @@ assert(!noConsent.ok && noConsent.error_code === "consent_required", "viewing co
 
 const listing = readFileSync(resolve("app/[locale]/anunt/[id]/AnuntClient.tsx"), "utf8");
 const form = readFileSync(resolve("app/[locale]/anunt/[id]/ViewingRequestModal.tsx"), "utf8");
-assert(listing.includes("if (scheduleViewingCta) {\n      openScheduleViewing();"), "mobile viewing opens only for the viewing CTA");
 assert(
-  listing.includes("if (scheduleViewingCta) {\n              trackEvent(\"click_schedule_viewing\""),
-  "detail primary opens the viewing form only for the viewing CTA",
+  listing.includes("if (scheduleViewingCta) {\n      void scheduleViewingOnWhatsApp(\"mobile_sticky_bar\");"),
+  "mobile primary on a partner listing starts the WhatsApp viewing",
 );
+assert(
+  listing.includes("if (scheduleViewingCta) {\n              void scheduleViewingOnWhatsApp(\"listing_detail\");"),
+  "detail primary on a partner listing starts the WhatsApp viewing",
+);
+assert(listing.includes('t("detailV2.cta.secondaryLeaveNumber")'), "the classic form stays a secondary option");
 assert((listing.match(/openViewingModal\(\)/g) ?? []).length === 1, "viewing modal has one opener");
 assert(listing.includes("kind: \"viewing\""), "client submits kind viewing");
 assert(!listing.slice(listing.indexOf("const openViewingModal"), listing.indexOf("const viewingErrorCopy")).includes("setShowAuthModal"), "opening the viewing form does not require login");

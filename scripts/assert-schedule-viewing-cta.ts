@@ -98,7 +98,8 @@ assert(JSON.stringify(publicCar.details).includes("BMW"), "car details stay inta
 
 const listing = readFileSync(resolve("app/[locale]/anunt/[id]/AnuntClient.tsx"), "utf8");
 assert(listing.includes("scheduleViewingCta"), "detail client reads the public CTA flag");
-assert(listing.includes('t("detailV2.cta.primaryScheduleViewing")'), "viewing label is used");
+assert(listing.includes('t("detailV2.cta.primaryScheduleViewingWhatsApp")'), "WhatsApp viewing label is used");
+assert(listing.includes("scheduleViewingCta"), "detail client still gates the viewing CTA");
 assert(listing.includes('t("detailV2.cta.primaryMakeOffer")'), "offer label remains for other listings");
 assert(!listing.includes("@/lib/publicListingPayload"), "detail client does not import source markers");
 
