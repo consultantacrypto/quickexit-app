@@ -19,6 +19,13 @@ const PARTNER_SOURCE_KEYS = [
   "price_set_by",
 ] as const;
 
+/** Partner list prices copied into details (e.g. source_partner_ro_eur). */
+const SOURCE_PARTNER_PRICE_KEY_RE = /^source_partner_.*(?:price|eur|ron|usd)$/i;
+
+function isSourcePartnerPriceField(key: string): boolean {
+  return SOURCE_PARTNER_PRICE_KEY_RE.test(key);
+}
+
 /** Filename prefix used by the real-estate partner import (e.g. ang-barbu2-….jpg). */
 const PARTNER_IMAGE_NAME_RE = /(?:^|\/)ang[-_][^/?#]*/i;
 const PARTNER_HOST_RE = /(?:^|\/\/|\.)angluxury(?:\.|$)/i;
@@ -143,6 +150,7 @@ function sanitizePublicDetails(details: unknown): unknown {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(details)) {
     if ((PARTNER_SOURCE_KEYS as readonly string[]).includes(key)) continue;
+    if (isSourcePartnerPriceField(key)) continue;
     if (typeof value === "string") {
       const redacted = redactPublicText(value);
       if (redacted === "") continue;
