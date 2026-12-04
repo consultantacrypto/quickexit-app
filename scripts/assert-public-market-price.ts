@@ -71,17 +71,45 @@ const hiddenCar = toPublicListingPayload({
   market_price: 56990,
   exit_price: 60990,
   discount: null,
-  details: { pricing_mode: "fixed_price", make: "Xiaomi", model: "YU7" },
+  details: {
+    pricing_mode: "fixed_price",
+    make: "Xiaomi",
+    model: "YU7",
+    source_partner_ro_eur: 56990,
+    source_partner_list_price: "61.000",
+    source_partner_note: "not a price field",
+    source_tg: "https://t.me/example/1",
+    nested: { source_partner_usd: 61000, color: "negru" },
+  },
 });
+const hiddenDetails = hiddenCar.details as {
+  pricing_mode?: string;
+  make?: string;
+  source_partner_ro_eur?: unknown;
+  source_partner_list_price?: unknown;
+  source_partner_note?: unknown;
+  source_tg?: unknown;
+  nested?: { source_partner_usd?: unknown; color?: unknown };
+};
 assert(hiddenCar.market_price === null, "fixed-price payload nulls market_price");
 assert(hiddenCar.exit_price === 60990, "exit_price stays");
 assert(hiddenCar.discount === null, "discount stays");
 assert(hiddenCar.title === "Xiaomi YU7 Max", "title stays");
+assert(hiddenDetails.pricing_mode === "fixed_price", "pricing mode stays");
+assert(hiddenDetails.make === "Xiaomi", "make stays");
+assert(hiddenDetails.source_partner_note === "not a price field", "non-price source_partner field stays");
+assert(hiddenDetails.source_tg === "https://t.me/example/1", "non-price source link stays");
+assert(hiddenDetails.nested?.color === "negru", "nested non-price field stays");
+assert(!("source_partner_ro_eur" in hiddenDetails), "source_partner_ro_eur is stripped");
+assert(!("source_partner_list_price" in hiddenDetails), "source_partner list price is stripped");
 assert(
-  (hiddenCar.details as { pricing_mode?: string }).pricing_mode === "fixed_price",
-  "pricing mode stays",
+  hiddenDetails.nested != null && !("source_partner_usd" in hiddenDetails.nested),
+  "nested source_partner price is stripped",
 );
-assert(!JSON.stringify(hiddenCar).includes("56990"), "hidden list price is absent from the payload");
+const hiddenSerialized = JSON.stringify(hiddenCar);
+assert(!hiddenSerialized.includes("56990"), "hidden list price is absent from the payload");
+assert(!hiddenSerialized.includes("61000"), "nested source partner price is absent");
+assert(!hiddenSerialized.includes("61.000"), "string source partner price is absent");
 
 const keptBmw = toPublicListingPayload({
   id: "cccccccc-dddd-4eee-8fff-000000000000",
@@ -95,6 +123,24 @@ const keptBmw = toPublicListingPayload({
 assert(keptBmw.market_price === 30000, "evaluated comparison keeps market_price");
 assert(keptBmw.exit_price === 28000, "evaluated exit_price stays");
 assert(keptBmw.discount === 7, "evaluated discount stays");
+
+const comparedWithSourcePrice = toPublicListingPayload({
+  id: "eeeeeeee-ffff-4000-8000-222222222222",
+  category: "Auto & Moto",
+  title: "Porsche Cayenne Coupe 2026",
+  market_price: 139000,
+  exit_price: 119000,
+  details: { make: "Porsche", source_partner_ro_eur: 93200 },
+});
+assert(comparedWithSourcePrice.market_price === 139000, "real comparison keeps market_price");
+assert(
+  !JSON.stringify(comparedWithSourcePrice).includes("93200"),
+  "source partner price is absent even when market_price stays",
+);
+assert(
+  !("source_partner_ro_eur" in (comparedWithSourcePrice.details as object)),
+  "source partner price key is absent on a real comparison",
+);
 
 const noField = toPublicListingPayload({
   id: "dddddddd-eeee-4fff-8000-111111111111",
