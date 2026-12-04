@@ -38,6 +38,7 @@ import { Wallet, Inbox, PlusCircle, Search, Settings, Power, Play, PiggyBank, Cl
 import KycBanner from "@/app/components/KycBanner";
 import ConnectedIdentities from "@/app/components/ConnectedIdentities";
 import { startKycVerification } from "@/lib/kycClient";
+import { resolveCheckoutAttribution } from "@/lib/offerAttribution";
 import { getPriceIdForPackageId } from "@/lib/stripePackages";
 import { normalizePhone } from "@/lib/financingLead";
 import { DemandOfferMediaImage } from "@/components/DemandOfferMediaImage";
@@ -390,6 +391,7 @@ function DashboardContent() {
       });
 
       // Price derived server-side — omit client Price IDs.
+      const attribution = resolveCheckoutAttribution();
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -400,6 +402,7 @@ function DashboardContent() {
           demandId: targetDemandId,
           type: "demand",
           locale: locale === "en" ? "en" : "ro",
+          ...(attribution ? { attribution } : {}),
         }),
       });
 
@@ -467,6 +470,7 @@ function DashboardContent() {
       const mediaFromDraft =
         mediaCheckoutEnabled && draft?.mediaPackage ? draft.mediaPackage : null;
 
+      const attribution = resolveCheckoutAttribution();
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -479,6 +483,7 @@ function DashboardContent() {
           locale: locale === "en" ? "en" : "ro",
           mediaPackage: mediaFromDraft,
           ...(priceId ? { priceId } : {}),
+          ...(attribution ? { attribution } : {}),
         }),
       });
 
