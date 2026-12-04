@@ -1539,6 +1539,18 @@
         "phonePlaceholder": "Număr de telefon",
         "emailPlaceholder": "E-mail (opțional)",
         "messagePlaceholder": "Mesaj pentru vânzător (ex.: termeni de plată, termen de răspuns)...",
+        "heardFromLabel": "Cum ai aflat de QuickExit?",
+        "heardFromPlaceholder": "Cum ai aflat de QuickExit? (opțional)",
+        "heardFromOptions": {
+          "youtube": "YouTube",
+          "tiktok": "TikTok",
+          "instagram": "Instagram",
+          "facebook": "Facebook",
+          "x": "X (Twitter)",
+          "google": "Căutare Google",
+          "friend": "De la un prieten",
+          "other": "Altceva"
+        },
         "submitting": "Se trimite...",
         "submit": "Trimite oferta"
       }

@@ -1539,6 +1539,18 @@
         "phonePlaceholder": "Phone number",
         "emailPlaceholder": "Email (optional)",
         "messagePlaceholder": "Message for the seller (e.g. payment terms, response deadline)...",
+        "heardFromLabel": "How did you hear about QuickExit?",
+        "heardFromPlaceholder": "How did you hear about QuickExit? (optional)",
+        "heardFromOptions": {
+          "youtube": "YouTube",
+          "tiktok": "TikTok",
+          "instagram": "Instagram",
+          "facebook": "Facebook",
+          "x": "X (Twitter)",
+          "google": "Google search",
+          "friend": "A friend",
+          "other": "Something else"
+        },
         "submitting": "Submitting...",
         "submit": "Submit offer"
       }
