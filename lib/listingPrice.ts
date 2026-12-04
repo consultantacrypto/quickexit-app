@@ -101,10 +101,8 @@ export function adCardPricingProps(
   const isEvaluated = pricingMode === "evaluated";
   const isPriceOnRequest = pricingMode === "price_on_request";
   const onRequestLabel = numberLocale === "en-GB" ? "Price on request" : "Preț la cerere";
-  const formattedAsked = formatPriceOrNull(
-    publicAskedPrice(item.details, item.exit_price),
-    numberLocale,
-  );
+  const asked = publicAskedPrice(item.details, item.exit_price);
+  const formattedAsked = formatPriceOrNull(asked, numberLocale);
   const marketPrice =
     isEvaluated && hasPublicMarketComparison(item)
       ? (formatPriceOrNull(item.market_price, numberLocale) ?? "")
@@ -115,9 +113,23 @@ export function adCardPricingProps(
     exitPrice: isPriceOnRequest
       ? onRequestLabel
       : (formatPriceOrNull(item.exit_price, numberLocale) ?? ""),
-    discount: isEvaluated ? discountStringForCard(item.discount) : "0",
+    discount:
+      asked != null
+        ? discountVersusAskedPrice(asked, item.exit_price)
+        : isEvaluated
+          ? discountStringForCard(item.discount)
+          : "0",
     score: null,
   };
+}
+
+/** Card badge only: round((1 - exit_price / asked_price) * 100). */
+function discountVersusAskedPrice(asked: number, exitPrice: unknown): string {
+  const exit = typeof exitPrice === "number" ? exitPrice : Number(String(exitPrice).trim());
+  if (!Number.isFinite(exit) || asked === 0) return "0";
+  const percent = Math.round((1 - exit / asked) * 100);
+  if (!Number.isFinite(percent) || percent <= 0) return "0";
+  return String(percent);
 }
 
 export function formatAdminPriceCell(

@@ -268,9 +268,11 @@ assert(
   "card strikes asked_price with the locale price format",
 );
 assert(cardRo.exitPrice === formatPriceOrNull(3500000, "ro-RO"), "card exit price stays the current price");
-assert(cardRo.discount === "30", "card discount stays when asked_price replaces the strike");
+assert(cardRo.discount === "50", "card discount vs asked_price 7000000 -> 3500000 is 50");
+assert(peninsula.discount === 30, "stored discount field stays the market comparison");
 
 const cardEn = adCardPricingProps(peninsula, "en-GB");
+assert(cardEn.discount === "50", "english card uses the same asked-price discount");
 assert(cardEn.struckPriceKind === "asked", "english card uses the asked-price label");
 assert(
   cardEn.marketPrice === formatPriceOrNull(7000000, "en-GB"),
@@ -297,12 +299,19 @@ assert(cardWithoutAsked.discount === "30", "card discount unchanged without aske
 const fixedCard = adCardPricingProps(fixedWithAsked, "en-GB");
 assert(fixedCard.struckPriceKind === "asked", "fixed-price card can strike asked_price");
 assert(fixedCard.marketPrice === formatPriceOrNull(80000, "en-GB"), "fixed-price card shows asked_price");
-assert(fixedCard.discount === "0", "fixed-price card discount stays hidden");
+assert(
+  fixedCard.discount === "38",
+  "fixed-price card with asked_price discounts vs asked_price",
+);
 
 const anunt = readFileSync("app/[locale]/anunt/[id]/AnuntClient.tsx", "utf8");
 assert(anunt.includes("publicAskedPrice"), "listing page reads asked_price");
 assert(anunt.includes('t("pricing.askedPrice")'), "listing page labels the original price");
 assert(anunt.includes("ListingPriceAdvantage"), "market reference block stays on the listing page");
+assert(
+  anunt.includes("Math.round(Number(adData.discount))"),
+  "listing page discount stays the stored market comparison",
+);
 assert(anunt.includes('t("detailV2.priceAdvantage.marketReference")'), "market reference label stays");
 assert(anunt.includes('t("detailV2.priceAdvantage.savingsLabel")'), "savings label stays");
 const cardSource = readFileSync("app/components/AdCard.tsx", "utf8");
