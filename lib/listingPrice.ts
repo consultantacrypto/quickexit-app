@@ -25,6 +25,30 @@ export function formatPriceOrNullForAppLocale(
   return formatPriceOrNull(value, getNumberLocale(appLocale));
 }
 
+/**
+ * Original asking price (EUR) shown struck through.
+ * Kept only when `details.asked_price` is a finite number strictly above `exit_price`.
+ * Numeric strings and other non-numbers are rejected. `exit_price` may be a number
+ * or a plain numeric string, because `listings.exit_price` is `numeric`.
+ */
+export function publicAskedPrice(details: unknown, exitPrice: unknown): number | null {
+  if (details === null || typeof details !== "object" || Array.isArray(details)) return null;
+  const asked = (details as Record<string, unknown>).asked_price;
+  if (typeof asked !== "number" || !Number.isFinite(asked)) return null;
+  const exit = comparableExitPrice(exitPrice);
+  if (exit == null || !(asked > exit)) return null;
+  return asked;
+}
+
+function comparableExitPrice(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^[+]?(?:\d+|\d+\.\d+)$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 /** Profit / savings comparison only when both prices are valid and market > exit. */
 export function hasValidMarketComparison(
   marketPrice: unknown,
@@ -77,17 +101,35 @@ export function adCardPricingProps(
   const isEvaluated = pricingMode === "evaluated";
   const isPriceOnRequest = pricingMode === "price_on_request";
   const onRequestLabel = numberLocale === "en-GB" ? "Price on request" : "Preț la cerere";
+  const asked = publicAskedPrice(item.details, item.exit_price);
+  const formattedAsked = formatPriceOrNull(asked, numberLocale);
+  const marketPrice =
+    isEvaluated && hasPublicMarketComparison(item)
+      ? (formatPriceOrNull(item.market_price, numberLocale) ?? "")
+      : "";
   return {
-    marketPrice:
-      isEvaluated && hasPublicMarketComparison(item)
-        ? (formatPriceOrNull(item.market_price, numberLocale) ?? "")
-        : "",
+    marketPrice: formattedAsked ?? marketPrice,
+    struckPriceKind: formattedAsked ? ("asked" as const) : ("market" as const),
     exitPrice: isPriceOnRequest
       ? onRequestLabel
       : (formatPriceOrNull(item.exit_price, numberLocale) ?? ""),
-    discount: isEvaluated ? discountStringForCard(item.discount) : "0",
+    discount:
+      asked != null
+        ? discountVersusAskedPrice(asked, item.exit_price)
+        : isEvaluated
+          ? discountStringForCard(item.discount)
+          : "0",
     score: null,
   };
+}
+
+/** Card badge only: round((1 - exit_price / asked_price) * 100). */
+function discountVersusAskedPrice(asked: number, exitPrice: unknown): string {
+  const exit = typeof exitPrice === "number" ? exitPrice : Number(String(exitPrice).trim());
+  if (!Number.isFinite(exit) || asked === 0) return "0";
+  const percent = Math.round((1 - exit / asked) * 100);
+  if (!Number.isFinite(percent) || percent <= 0) return "0";
+  return String(percent);
 }
 
 export function formatAdminPriceCell(

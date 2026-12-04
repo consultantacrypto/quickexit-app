@@ -8,7 +8,7 @@
  * Components — the source markers must not ship in the public JS bundle.
  */
 import { isPubliclyAvailableStatus } from "@/lib/listingInventory";
-import { hasPublicMarketComparison } from "@/lib/listingPrice";
+import { hasPublicMarketComparison, publicAskedPrice } from "@/lib/listingPrice";
 
 export const PUBLIC_LISTING_MEDIA_PREFIX = "/media/listings";
 
@@ -162,6 +162,24 @@ function sanitizePublicDetails(details: unknown): unknown {
   return out;
 }
 
+/**
+ * `details.asked_price` is the owner's original asking price in EUR.
+ * It stays on the public payload only when it is a finite number above exit_price.
+ */
+function retainPublicAskedPrice(details: unknown, exitPrice: unknown): unknown {
+  if (!isRecord(details) || !Object.prototype.hasOwnProperty.call(details, "asked_price")) {
+    return details;
+  }
+  const asked = publicAskedPrice(details, exitPrice);
+  if (asked == null) {
+    const rest = { ...details };
+    delete rest.asked_price;
+    return rest;
+  }
+  if (details.asked_price === asked) return details;
+  return { ...details, asked_price: asked };
+}
+
 function rewriteListingImages(listingId: string, images: unknown, rewrite: boolean): unknown {
   if (!Array.isArray(images)) return images;
   if (!rewrite || !isPublicListingId(listingId)) return images;
@@ -182,7 +200,10 @@ export function toPublicListingPayload<T extends PublicListingPayloadFields>(row
     ...row,
     title: redactPublicText(row.title) ?? row.title,
     description: redactPublicText(row.description) ?? row.description,
-    details: sanitizePublicDetails(row.details),
+    details: retainPublicAskedPrice(
+      sanitizePublicDetails(row.details),
+      "exit_price" in row ? (row as { exit_price?: unknown }).exit_price : undefined,
+    ),
     images: rewriteListingImages(listingId, row.images, rewriteImages),
     scheduleViewingCta,
   };

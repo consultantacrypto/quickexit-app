@@ -503,6 +503,7 @@
     },
     "details": "Detalii",
     "marketPrice": "Preț piață",
+    "askedPrice": "Preț inițial",
     "liquidityScore": "Scor Lichiditate",
     "highestOffer": "Cea mai mare ofertă",
     "favoriteAdd": "Adaugă „{title}” la favorite",
@@ -1172,6 +1173,7 @@
     "pricing": {
       "potentialProfit": "Profit potențial",
       "marketPrice": "Preț estimat de piață",
+      "askedPrice": "Preț inițial",
       "exitPrice": "Preț de vânzare rapidă",
       "discountFromMarket": "Reducere față de piață: −{percent}%",
       "requestDetails": "Solicită detalii"

@@ -503,6 +503,7 @@
     },
     "details": "Details",
     "marketPrice": "Market price",
+    "askedPrice": "Original price",
     "liquidityScore": "Liquidity score",
     "highestOffer": "Highest offer",
     "favoriteAdd": "Add \"{title}\" to favorites",
@@ -1172,6 +1173,7 @@
     "pricing": {
       "potentialProfit": "Potential profit",
       "marketPrice": "Estimated market price",
+      "askedPrice": "Original price",
       "exitPrice": "Fast sale price",
       "discountFromMarket": "Discount vs market: −{percent}%",
       "requestDetails": "Request details"
