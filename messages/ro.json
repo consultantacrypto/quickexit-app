@@ -1222,6 +1222,7 @@
         "marketReference": "Referință piață",
         "estimatedSavings": "Economie estimată",
         "savingsLabel": "Economisești",
+        "versusOriginalPrice": "față de prețul inițial",
         "positionedCopy": "Preț poziționat sub referința de piață disponibilă.",
         "disclaimer": "Referințele pot varia în funcție de configurație, taxe, disponibilitate și documente."
       },

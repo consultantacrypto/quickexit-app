@@ -1,11 +1,12 @@
-import type { ListingPriceAdvantage as ListingPriceAdvantageType } from "@/lib/listingPriceAdvantage";
+import type { PublicListingPriceAdvantage } from "@/lib/listingPrice";
 import { formatEurAmount } from "@/lib/i18n/format";
 
 type ListingPriceAdvantageProps = {
-  data: ListingPriceAdvantageType | null;
+  data: PublicListingPriceAdvantage | null;
   locale: string;
   labels: {
     marketReference: string;
+    versusOriginalPrice: string;
     disclaimer: string;
     savingsLabel: string;
   };
@@ -25,12 +26,18 @@ export default function ListingPriceAdvantage({
           {labels.savingsLabel} {formatEurAmount(data.savings, locale)} · {data.savingsPercent}%
         </span>
       </p>
-      <p className="mt-1 text-[11px] font-medium leading-relaxed text-neutral-500">
-        {labels.marketReference}:{" "}
-        <span className="font-semibold text-neutral-600">
-          {formatEurAmount(data.marketPrice, locale)}
-        </span>
-      </p>
+      {data.marketReference != null ? (
+        <p className="mt-1 text-[11px] font-medium leading-relaxed text-neutral-500">
+          {labels.marketReference}:{" "}
+          <span className="font-semibold text-neutral-600">
+            {formatEurAmount(data.marketReference, locale)}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-1 text-[11px] font-medium leading-relaxed text-neutral-500">
+          {labels.versusOriginalPrice}
+        </p>
+      )}
       <p className="mt-1.5 text-[10px] font-medium leading-relaxed text-neutral-400">
         {labels.disclaimer}
       </p>

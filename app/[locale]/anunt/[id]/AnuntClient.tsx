@@ -30,13 +30,13 @@ import {
   getNumberLocale,
 } from "@/lib/i18n/format";
 import { getListingKeyFacts } from "@/lib/listingKeyFacts";
-import { getListingPriceAdvantage } from "@/lib/listingPriceAdvantage";
 import { getListingCtaMode, isOfferFirstListingCta } from "@/lib/listingCta";
 import {
   adCardPricingProps,
   hasPublicMarketComparison,
   isValidPrice,
   publicAskedPrice,
+  publicListingPriceAdvantage,
 } from "@/lib/listingPrice";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { readVerifiedQe } from "@/lib/verifiedQe";
@@ -765,10 +765,9 @@ export default function AnuntClient({
     timeLeft: t("detailV2.keyFacts.labels.timeLeft"),
   };
   const keyFacts = getListingKeyFacts(adData, locale, keyFactLabels);
-  const priceAdvantage = getListingPriceAdvantage(adData);
-  const formattedAskedPrice = formatListingPrice(
-    publicAskedPrice(adData.details, adData.exit_price),
-  );
+  const askedPrice = publicAskedPrice(adData.details, adData.exit_price);
+  const formattedAskedPrice = formatListingPrice(askedPrice);
+  const priceAdvantage = publicListingPriceAdvantage(adData);
   const catalogOffer = isCatalogOffer(adData.listing_kind);
   const ctaMode = getListingCtaMode({
     category: adData.category ?? null,
@@ -1155,7 +1154,8 @@ export default function AnuntClient({
   const renderConversionPanel = () => (
     <div className="rounded-[2rem] border-[3px] border-black bg-white p-5 shadow-[10px_10px_0_0_rgba(0,0,0,0.95)] md:p-6 md:shadow-[12px_12px_0_0_#FFD100]">
       <div className="mb-4 space-y-2.5">
-        {!priceAdvantage &&
+        {!askedPrice &&
+        !priceAdvantage &&
         !isFmOrderLike &&
         isEvaluatedPricing &&
         hasPublicMarketComparison(adData) ? (
@@ -1190,7 +1190,7 @@ export default function AnuntClient({
             </span>
           </div>
         ) : null}
-        {showDiscount && !priceAdvantage ? (
+        {showDiscount && !priceAdvantage && askedPrice == null ? (
           <div className="inline-flex rounded-md border border-black/80 bg-black px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#FFD100]">
             {t("pricing.discountFromMarket", {
               percent: Math.round(Number(adData.discount)),
@@ -1242,6 +1242,7 @@ export default function AnuntClient({
         locale={locale}
         labels={{
           marketReference: t("detailV2.priceAdvantage.marketReference"),
+          versusOriginalPrice: t("detailV2.priceAdvantage.versusOriginalPrice"),
           disclaimer: t("detailV2.priceAdvantage.disclaimer"),
           savingsLabel: t("detailV2.priceAdvantage.savingsLabel"),
         }}
