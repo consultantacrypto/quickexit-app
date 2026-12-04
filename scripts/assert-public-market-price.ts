@@ -1,8 +1,10 @@
 /**
  * Public market_price is sent to the browser only for a real comparison.
+ * details.asked_price stays only when it is a finite number above exit_price.
  * Fake ids and prices only. CI-safe: no network, no database.
  */
-import { hasPublicMarketComparison } from "../lib/listingPrice";
+import { readFileSync } from "node:fs";
+import { adCardPricingProps, formatPriceOrNull, hasPublicMarketComparison } from "../lib/listingPrice";
 import { toPublicListingPayload } from "../lib/publicListingPayload";
 
 function fail(message: string): never {
@@ -148,5 +150,182 @@ const noField = toPublicListingPayload({
   title: "Fara camp",
 });
 assert(!Object.prototype.hasOwnProperty.call(noField, "market_price"), "absent market_price is not added");
+
+type AskedDetails = {
+  pricing_mode?: string;
+  asked_price?: unknown;
+  source_partner_ro_eur?: unknown;
+  source_partner_asked_price?: unknown;
+  source_partner_list_price?: unknown;
+};
+
+function askedDetails(row: { details?: unknown }): AskedDetails {
+  return (row.details ?? {}) as AskedDetails;
+}
+
+const peninsula = toPublicListingPayload({
+  id: "1523c382-0000-4000-8000-000000000001",
+  category: "Imobiliare",
+  title: "Peninsula Resort",
+  market_price: 5000000,
+  exit_price: 3500000,
+  discount: 30,
+  details: {
+    pricing_mode: "evaluated",
+    asked_price: 7000000,
+    source_partner_ro_eur: 7000000,
+    source_partner_asked_price: 8000000,
+    source_partner_list_price: "7.000.000",
+  },
+});
+assert(peninsula.market_price === 5000000, "asked_price does not change market_price");
+assert(peninsula.exit_price === 3500000, "asked_price does not change exit_price");
+assert(peninsula.discount === 30, "asked_price does not change discount");
+assert(askedDetails(peninsula).asked_price === 7000000, "asked_price kept when above exit_price");
+assert(askedDetails(peninsula).pricing_mode === "evaluated", "pricing mode stays with asked_price");
+assert(!("source_partner_ro_eur" in askedDetails(peninsula)), "source_partner_ro_eur still stripped");
+assert(
+  !("source_partner_asked_price" in askedDetails(peninsula)),
+  "source_partner_asked_price still stripped",
+);
+assert(
+  !("source_partner_list_price" in askedDetails(peninsula)),
+  "source_partner list price still stripped beside asked_price",
+);
+const peninsulaSerialized = JSON.stringify(peninsula);
+assert(!peninsulaSerialized.includes("8000000"), "stripped partner asked price is absent");
+assert(!peninsulaSerialized.includes("7.000.000"), "stripped partner list price string is absent");
+assert(peninsulaSerialized.includes("7000000"), "kept asked_price is present");
+
+const stringExit = toPublicListingPayload({
+  id: "1523c382-0000-4000-8000-000000000002",
+  category: "Imobiliare",
+  title: "Numeric string exit",
+  exit_price: "3500000",
+  market_price: 5000000,
+  details: { pricing_mode: "evaluated", asked_price: 7000000 },
+});
+assert(askedDetails(stringExit).asked_price === 7000000, "numeric-string exit_price still compares");
+assert(stringExit.market_price === 5000000, "numeric-string exit keeps evaluated market_price");
+
+const droppedCases: Array<{ label: string; asked: unknown; exit?: unknown }> = [
+  { label: "equal to exit_price", asked: 3500000 },
+  { label: "below exit_price", asked: 1000000 },
+  { label: "numeric string", asked: "7000000" },
+  { label: "blank string", asked: "  " },
+  { label: "null", asked: null },
+  { label: "NaN", asked: Number.NaN },
+  { label: "Infinity", asked: Number.POSITIVE_INFINITY },
+  { label: "boolean", asked: true },
+  { label: "object", asked: { eur: 7000000 } },
+];
+for (const [index, item] of droppedCases.entries()) {
+  const row = toPublicListingPayload({
+    id: `1523c382-0000-4000-8000-${String(index + 10).padStart(12, "0")}`,
+    category: "Imobiliare",
+    title: item.label,
+    market_price: 5000000,
+    exit_price: item.exit ?? 3500000,
+    details: { pricing_mode: "evaluated", asked_price: item.asked, city: "Constanta" },
+  });
+  assert(!("asked_price" in askedDetails(row)), `asked_price dropped when ${item.label}`);
+  assert(askedDetails(row).city === "Constanta", `other details stay when asked_price is ${item.label}`);
+  assert(row.market_price === 5000000, `market_price unchanged when asked_price is ${item.label}`);
+  if (typeof item.asked === "string" && item.asked.trim()) {
+    assert(
+      !JSON.stringify(row).includes(item.asked),
+      `non-numeric asked_price string is absent when ${item.label}`,
+    );
+  }
+}
+
+const missingExit = toPublicListingPayload({
+  id: "1523c382-0000-4000-8000-000000000099",
+  category: "Imobiliare",
+  title: "No exit",
+  market_price: 5000000,
+  details: { pricing_mode: "evaluated", asked_price: 7000000 },
+});
+assert(!("asked_price" in askedDetails(missingExit)), "asked_price dropped without exit_price");
+assert(missingExit.market_price === 5000000, "missing exit still keeps evaluated market_price");
+
+const fixedWithAsked = toPublicListingPayload({
+  id: "1523c382-0000-4000-8000-000000000100",
+  category: "Auto & Moto",
+  title: "Fixed with original price",
+  market_price: 40000,
+  exit_price: 50000,
+  discount: 12,
+  details: { pricing_mode: "fixed_price", asked_price: 80000 },
+});
+assert(fixedWithAsked.market_price === null, "fixed price below exit still nulls market_price");
+assert(askedDetails(fixedWithAsked).asked_price === 80000, "fixed price keeps a higher asked_price");
+
+const cardRo = adCardPricingProps(peninsula, "ro-RO");
+assert(cardRo.struckPriceKind === "asked", "card uses the asked-price label when asked_price is valid");
+assert(
+  cardRo.marketPrice === formatPriceOrNull(7000000, "ro-RO"),
+  "card strikes asked_price with the locale price format",
+);
+assert(cardRo.exitPrice === formatPriceOrNull(3500000, "ro-RO"), "card exit price stays the current price");
+assert(cardRo.discount === "30", "card discount stays when asked_price replaces the strike");
+
+const cardEn = adCardPricingProps(peninsula, "en-GB");
+assert(cardEn.struckPriceKind === "asked", "english card uses the asked-price label");
+assert(
+  cardEn.marketPrice === formatPriceOrNull(7000000, "en-GB"),
+  "english card formats asked_price like other prices",
+);
+assert(cardEn.marketPrice !== cardRo.marketPrice, "RO and EN price grouping differ");
+
+const cardWithoutAsked = adCardPricingProps(
+  {
+    details: { pricing_mode: "evaluated" },
+    market_price: 5000000,
+    exit_price: 3500000,
+    discount: 30,
+  },
+  "ro-RO",
+);
+assert(cardWithoutAsked.struckPriceKind === "market", "card without asked_price keeps the market label");
+assert(
+  cardWithoutAsked.marketPrice === formatPriceOrNull(5000000, "ro-RO"),
+  "card without asked_price still strikes market_price",
+);
+assert(cardWithoutAsked.discount === "30", "card discount unchanged without asked_price");
+
+const fixedCard = adCardPricingProps(fixedWithAsked, "en-GB");
+assert(fixedCard.struckPriceKind === "asked", "fixed-price card can strike asked_price");
+assert(fixedCard.marketPrice === formatPriceOrNull(80000, "en-GB"), "fixed-price card shows asked_price");
+assert(fixedCard.discount === "0", "fixed-price card discount stays hidden");
+
+const anunt = readFileSync("app/[locale]/anunt/[id]/AnuntClient.tsx", "utf8");
+assert(anunt.includes("publicAskedPrice"), "listing page reads asked_price");
+assert(anunt.includes('t("pricing.askedPrice")'), "listing page labels the original price");
+assert(anunt.includes("ListingPriceAdvantage"), "market reference block stays on the listing page");
+assert(anunt.includes('t("detailV2.priceAdvantage.marketReference")'), "market reference label stays");
+assert(anunt.includes('t("detailV2.priceAdvantage.savingsLabel")'), "savings label stays");
+const cardSource = readFileSync("app/components/AdCard.tsx", "utf8");
+assert(
+  cardSource.includes('t(struckPriceKind === "asked" ? "askedPrice" : "marketPrice")'),
+  "card switches the struck-through caption",
+);
+
+const ro = JSON.parse(readFileSync("messages/ro.json", "utf8")) as {
+  AdCard: { askedPrice: string; marketPrice: string };
+  ListingDetail: { pricing: { askedPrice: string; marketPrice: string } };
+};
+const en = JSON.parse(readFileSync("messages/en.json", "utf8")) as {
+  AdCard: { askedPrice: string; marketPrice: string };
+  ListingDetail: { pricing: { askedPrice: string; marketPrice: string } };
+};
+assert(ro.AdCard.askedPrice === "Preț inițial", "RO card label");
+assert(en.AdCard.askedPrice === "Original price", "EN card label");
+assert(ro.ListingDetail.pricing.askedPrice === "Preț inițial", "RO listing label");
+assert(en.ListingDetail.pricing.askedPrice === "Original price", "EN listing label");
+assert(ro.AdCard.marketPrice === "Preț piață", "RO market label unchanged");
+assert(en.AdCard.marketPrice === "Market price", "EN market label unchanged");
+assert(ro.ListingDetail.pricing.marketPrice === "Preț estimat de piață", "RO market reference label unchanged");
+assert(en.ListingDetail.pricing.marketPrice === "Estimated market price", "EN market reference label unchanged");
 
 console.log("assert-public-market-price: PASS");

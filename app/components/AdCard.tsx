@@ -19,6 +19,8 @@ interface AdCardProps {
   title: string;
   image: string;
   marketPrice: string;
+  /** Which caption sits on the struck-through price. Defaults to the market price. */
+  struckPriceKind?: "market" | "asked";
   exitPrice: string;
   discount: string;
   score?: number | null;
@@ -39,6 +41,7 @@ export default function AdCard({
   title,
   image,
   marketPrice,
+  struckPriceKind = "market",
   exitPrice,
   discount,
   type,
@@ -222,7 +225,7 @@ export default function AdCard({
           <div>
             {showMarketPrice ? (
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                {t("marketPrice")}:{" "}
+                {t(struckPriceKind === "asked" ? "askedPrice" : "marketPrice")}:{" "}
                 <span className="line-through decoration-neutral-300">{marketPrice}</span>
               </p>
             ) : null}

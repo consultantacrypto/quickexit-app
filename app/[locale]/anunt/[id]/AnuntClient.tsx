@@ -36,6 +36,7 @@ import {
   adCardPricingProps,
   hasPublicMarketComparison,
   isValidPrice,
+  publicAskedPrice,
 } from "@/lib/listingPrice";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { readVerifiedQe } from "@/lib/verifiedQe";
@@ -765,6 +766,9 @@ export default function AnuntClient({
   };
   const keyFacts = getListingKeyFacts(adData, locale, keyFactLabels);
   const priceAdvantage = getListingPriceAdvantage(adData);
+  const formattedAskedPrice = formatListingPrice(
+    publicAskedPrice(adData.details, adData.exit_price),
+  );
   const catalogOffer = isCatalogOffer(adData.listing_kind);
   const ctaMode = getListingCtaMode({
     category: adData.category ?? null,
@@ -1166,6 +1170,16 @@ export default function AnuntClient({
         ) : null}
         {(hasValidFmPrice || (!isFmOrderLike && hasValidExitPrice)) ? (
           <div className="flex w-full flex-col gap-0.5">
+            {formattedAskedPrice ? (
+              <p className="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+                  {t("pricing.askedPrice")}
+                </span>
+                <span className="font-black italic opacity-35 line-through [font-size:clamp(1rem,3vw,1.25rem)]">
+                  {formattedAskedPrice}
+                </span>
+              </p>
+            ) : null}
             <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
               {isFmOrderLike && hasValidFmPrice
                 ? t("futureMobility.guidancePriceFrom")
