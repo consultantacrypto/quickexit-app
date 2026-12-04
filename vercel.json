@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/expire-demands",
       "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/lead-sla",
+      "schedule": "0 * * * *"
     }
   ]
 }

@@ -20,7 +20,9 @@ function authorized(req: Request): boolean {
 
 /**
  * Lead SLA check (G03). Vercel Cron calls GET with `Authorization: Bearer $CRON_SECRET`.
- * `?dry=1` is read-only: lists what would be alerted, claims nothing, sends nothing.
+ * Records one lead_followups row (event_type sla_alert) per overdue lead.
+ * Never emails or messages anyone. Claimed rows stay.
+ * `?dry=1` is read-only: lists what would be recorded, claims nothing.
  * Response carries ids and counts only (no phone, email, or message text).
  */
 export async function GET(req: Request) {
