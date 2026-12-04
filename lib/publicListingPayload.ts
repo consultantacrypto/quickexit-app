@@ -3,10 +3,12 @@
  *
  * Detects real-estate listings imported from the real-estate partner and
  * prepares the public DTO: schedule-viewing CTA flag, stripped source
- * fields, and rewritten image URLs. Do not import this module from Client
+ * fields, market_price only for a real comparison, and rewritten image URLs.
+ * Do not import this module from Client
  * Components — the source markers must not ship in the public JS bundle.
  */
 import { isPubliclyAvailableStatus } from "@/lib/listingInventory";
+import { hasPublicMarketComparison } from "@/lib/listingPrice";
 
 export const PUBLIC_LISTING_MEDIA_PREFIX = "/media/listings";
 
@@ -176,6 +178,12 @@ export function toPublicListingPayload<T extends PublicListingPayloadFields>(row
     images: rewriteListingImages(listingId, row.images, rewriteImages),
     scheduleViewingCta,
   };
+  if (
+    Object.prototype.hasOwnProperty.call(row, "market_price") &&
+    !hasPublicMarketComparison(row)
+  ) {
+    return { ...next, market_price: null };
+  }
   return next;
 }
 
