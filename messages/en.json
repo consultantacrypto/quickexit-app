@@ -1222,6 +1222,7 @@
         "marketReference": "Market reference",
         "estimatedSavings": "Estimated savings",
         "savingsLabel": "You save",
+        "versusOriginalPrice": "vs original price",
         "positionedCopy": "Price positioned below the available market reference.",
         "disclaimer": "References may vary by configuration, taxes, availability and documentation."
       },

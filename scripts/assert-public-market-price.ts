@@ -4,7 +4,12 @@
  * Fake ids and prices only. CI-safe: no network, no database.
  */
 import { readFileSync } from "node:fs";
-import { adCardPricingProps, formatPriceOrNull, hasPublicMarketComparison } from "../lib/listingPrice";
+import {
+  adCardPricingProps,
+  formatPriceOrNull,
+  hasPublicMarketComparison,
+  publicListingPriceAdvantage,
+} from "../lib/listingPrice";
 import { toPublicListingPayload } from "../lib/publicListingPayload";
 
 function fail(message: string): never {
@@ -304,16 +309,76 @@ assert(
   "fixed-price card with asked_price discounts vs asked_price",
 );
 
+const askedAdvantage = publicListingPriceAdvantage(peninsula);
+assert(askedAdvantage?.savings === 3500000, "listing savings vs asked_price are 3500000");
+assert(askedAdvantage?.savingsPercent === 50, "listing percent vs asked_price is 50");
+assert(
+  askedAdvantage?.marketReference == null,
+  "listing page omits the market reference when asked_price is valid",
+);
+assert(
+  String(askedAdvantage?.savingsPercent) === cardRo.discount,
+  "listing page percent matches the card discount vs asked_price",
+);
+
+const stringExitAdvantage = publicListingPriceAdvantage(stringExit);
+assert(stringExitAdvantage?.savings === 3500000, "numeric-string exit still saves against asked_price");
+assert(stringExitAdvantage?.savingsPercent === 50, "numeric-string exit still discounts 50 against asked_price");
+assert(
+  stringExitAdvantage?.marketReference == null,
+  "numeric-string exit omits the market reference",
+);
+
+const fixedAdvantage = publicListingPriceAdvantage(fixedWithAsked);
+assert(fixedAdvantage?.savings === 30000, "fixed asked savings are asked minus exit");
+assert(fixedAdvantage?.savingsPercent === Number(fixedCard.discount), "fixed asked percent matches the card");
+assert(fixedAdvantage?.marketReference == null, "fixed asked price omits the market reference");
+
+const withoutAskedAdvantage = publicListingPriceAdvantage({
+  details: { pricing_mode: "evaluated" },
+  market_price: 5000000,
+  exit_price: 3500000,
+  discount: 99,
+});
+assert(withoutAskedAdvantage?.savings === 1500000, "without asked_price, savings stay market minus exit");
+assert(
+  withoutAskedAdvantage?.savingsPercent === 30,
+  "without asked_price, percent stays the market comparison",
+);
+assert(
+  withoutAskedAdvantage?.marketReference === 5000000,
+  "without asked_price, market reference stays",
+);
+assert(
+  withoutAskedAdvantage?.savingsPercent !== 99,
+  "without asked_price, a stored discount does not replace the market comparison",
+);
+
 const anunt = readFileSync("app/[locale]/anunt/[id]/AnuntClient.tsx", "utf8");
 assert(anunt.includes("publicAskedPrice"), "listing page reads asked_price");
+assert(anunt.includes("publicListingPriceAdvantage"), "listing page uses the shared savings calculation");
 assert(anunt.includes('t("pricing.askedPrice")'), "listing page labels the original price");
-assert(anunt.includes("ListingPriceAdvantage"), "market reference block stays on the listing page");
+assert(anunt.includes("ListingPriceAdvantage"), "savings block stays on the listing page");
+assert(
+  anunt.includes("showDiscount && !priceAdvantage && askedPrice == null"),
+  "stored discount badge stays only when there is no asked price",
+);
 assert(
   anunt.includes("Math.round(Number(adData.discount))"),
-  "listing page discount stays the stored market comparison",
+  "listing page discount stays the stored market comparison without asked_price",
 );
 assert(anunt.includes('t("detailV2.priceAdvantage.marketReference")'), "market reference label stays");
+assert(anunt.includes('t("detailV2.priceAdvantage.versusOriginalPrice")'), "asked savings name the original price");
 assert(anunt.includes('t("detailV2.priceAdvantage.savingsLabel")'), "savings label stays");
+const advantageUi = readFileSync("app/[locale]/anunt/[id]/ListingPriceAdvantage.tsx", "utf8");
+assert(advantageUi.includes("data.marketReference != null"), "market reference row renders only for the market comparison");
+assert(advantageUi.includes("labels.versusOriginalPrice"), "asked savings use the original-price line");
+assert(!advantageUi.includes("data.marketPrice"), "asked savings do not keep a required market reference");
+const priceLib = readFileSync("lib/listingPrice.ts", "utf8");
+const advantageFn = priceLib.slice(priceLib.indexOf("export function publicListingPriceAdvantage"));
+assert(advantageFn.includes("discountVersusAskedPrice(asked, listing.exit_price)"), "asked savings reuse discountVersusAskedPrice");
+assert(advantageFn.includes("getListingPriceAdvantage(listing)"), "missing asked price keeps the market comparison");
+assert(advantageFn.includes("marketReference: null"), "asked savings omit the market reference");
 const cardSource = readFileSync("app/components/AdCard.tsx", "utf8");
 assert(
   cardSource.includes('t(struckPriceKind === "asked" ? "askedPrice" : "marketPrice")'),
@@ -322,11 +387,17 @@ assert(
 
 const ro = JSON.parse(readFileSync("messages/ro.json", "utf8")) as {
   AdCard: { askedPrice: string; marketPrice: string };
-  ListingDetail: { pricing: { askedPrice: string; marketPrice: string } };
+  ListingDetail: {
+    pricing: { askedPrice: string; marketPrice: string };
+    detailV2: { priceAdvantage: { versusOriginalPrice: string } };
+  };
 };
 const en = JSON.parse(readFileSync("messages/en.json", "utf8")) as {
   AdCard: { askedPrice: string; marketPrice: string };
-  ListingDetail: { pricing: { askedPrice: string; marketPrice: string } };
+  ListingDetail: {
+    pricing: { askedPrice: string; marketPrice: string };
+    detailV2: { priceAdvantage: { versusOriginalPrice: string } };
+  };
 };
 assert(ro.AdCard.askedPrice === "Preț inițial", "RO card label");
 assert(en.AdCard.askedPrice === "Original price", "EN card label");
@@ -336,5 +407,13 @@ assert(ro.AdCard.marketPrice === "Preț piață", "RO market label unchanged");
 assert(en.AdCard.marketPrice === "Market price", "EN market label unchanged");
 assert(ro.ListingDetail.pricing.marketPrice === "Preț estimat de piață", "RO market reference label unchanged");
 assert(en.ListingDetail.pricing.marketPrice === "Estimated market price", "EN market reference label unchanged");
+assert(
+  ro.ListingDetail.detailV2.priceAdvantage.versusOriginalPrice === "față de prețul inițial",
+  "RO asked savings say față de prețul inițial",
+);
+assert(
+  en.ListingDetail.detailV2.priceAdvantage.versusOriginalPrice === "vs original price",
+  "EN asked savings say vs original price",
+);
 
 console.log("assert-public-market-price: PASS");
