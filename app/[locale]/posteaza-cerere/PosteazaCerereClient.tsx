@@ -10,6 +10,7 @@ import {
   DEMAND_STANDARD_DURATION_DAYS,
   DEMAND_STANDARD_PRICE_RON,
 } from "@/lib/demandLifecycle";
+import { resolveCheckoutAttribution } from "@/lib/offerAttribution";
 
 const labelBase =
   "block text-[10px] font-black uppercase tracking-widest text-neutral-500";
@@ -171,6 +172,7 @@ export default function PosteazaCerereClient() {
         return;
       }
 
+      const attribution = resolveCheckoutAttribution();
       const stripeRes = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -180,6 +182,7 @@ export default function PosteazaCerereClient() {
         body: JSON.stringify({
           demandId: insertedData.id,
           type: "demand",
+          ...(attribution ? { attribution } : {}),
         }),
       });
 

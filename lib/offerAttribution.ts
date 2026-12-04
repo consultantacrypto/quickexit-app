@@ -62,6 +62,18 @@ export function resolveViewingAttribution(): ViewingAttribution {
   };
 }
 
+/**
+ * Attribution attached to Stripe checkout. Same sources as a listing view.
+ * Storage or URL failures return null so payment still starts.
+ */
+export function resolveCheckoutAttribution(): ViewingAttribution | null {
+  try {
+    return resolveViewingAttribution();
+  } catch {
+    return null;
+  }
+}
+
 /** Self-reported answers to "Cum ai aflat de QuickExit?". Stored in listing_offers.heard_from. */
 export const OFFER_HEARD_FROM_OPTIONS = [
   "youtube",

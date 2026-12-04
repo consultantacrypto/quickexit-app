@@ -32,6 +32,7 @@ import {
   persistMediaCheckoutSessionId,
   preparePendingMediaOrder,
 } from "@/lib/mediaCheckout";
+import { checkoutAttributionMetadata } from "@/lib/checkoutAttribution";
 import {
   captureException,
   captureMessage,
@@ -147,10 +148,19 @@ export async function POST(req: Request) {
         ? null
         : Number(body.expectedMediaAmountRon);
 
+    // Optional. A missing or hostile attribution payload must never fail checkout.
+    let attributionMetadata: Record<string, string> = {};
+    try {
+      attributionMetadata = checkoutAttributionMetadata(body?.attribution);
+    } catch {
+      attributionMetadata = {};
+    }
+
     let priceId = "";
     let objectId = "";
     const checkoutMetadata: Record<string, string> = withCorrelationMetadata(
       {
+        ...attributionMetadata,
         type,
         listingId: "",
         demandId: "",

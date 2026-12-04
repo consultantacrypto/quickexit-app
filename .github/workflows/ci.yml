@@ -96,6 +96,9 @@ jobs:
       - name: Listing traffic UTM visits
         run: npx tsx scripts/assert-listing-traffic.ts
 
+      - name: Offer and checkout attribution
+        run: npm run assert:offer-attribution
+
       - name: Hardware wallet catalog
         run: npm run assert:wallets
 
