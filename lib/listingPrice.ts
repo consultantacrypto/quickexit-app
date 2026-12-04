@@ -1,5 +1,5 @@
 import { getNumberLocale } from "@/lib/i18n/format";
-import { getPricingMode } from "@/lib/pricingMode";
+import { getPricingMode, isEvaluatedPricing } from "@/lib/pricingMode";
 
 /** True when value is a finite number strictly greater than zero. */
 export function isValidPrice(value: unknown): value is number {
@@ -34,6 +34,22 @@ export function hasValidMarketComparison(
   return Number(marketPrice) > Number(exitPrice);
 }
 
+/**
+ * Public pages may receive market_price only when the UI shows that number:
+ * struck-through «Preț piață» for evaluated pricing, or a market reference
+ * when market_price is above exit_price.
+ */
+export function hasPublicMarketComparison(listing: {
+  details?: unknown;
+  market_price?: unknown;
+  exit_price?: unknown;
+}): boolean {
+  if (isEvaluatedPricing(listing.details) && isValidPrice(listing.market_price)) {
+    return true;
+  }
+  return hasValidMarketComparison(listing.market_price, listing.exit_price);
+}
+
 export function discountStringForCard(discount: unknown): string {
   const n = Number(discount);
   if (!Number.isFinite(n) || n <= 0) return "0";
@@ -62,7 +78,10 @@ export function adCardPricingProps(
   const isPriceOnRequest = pricingMode === "price_on_request";
   const onRequestLabel = numberLocale === "en-GB" ? "Price on request" : "Preț la cerere";
   return {
-    marketPrice: isEvaluated ? (formatPriceOrNull(item.market_price, numberLocale) ?? "") : "",
+    marketPrice:
+      isEvaluated && hasPublicMarketComparison(item)
+        ? (formatPriceOrNull(item.market_price, numberLocale) ?? "")
+        : "",
     exitPrice: isPriceOnRequest
       ? onRequestLabel
       : (formatPriceOrNull(item.exit_price, numberLocale) ?? ""),

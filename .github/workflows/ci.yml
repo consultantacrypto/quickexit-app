@@ -87,6 +87,9 @@ jobs:
       - name: Public listing payload unit
         run: npx tsx scripts/assert-public-listing-payload.ts
 
+      - name: Public market price comparison
+        run: npx tsx scripts/assert-public-market-price.ts
+
       - name: Viewing request form
         run: npx tsx scripts/assert-viewing-request.ts
 

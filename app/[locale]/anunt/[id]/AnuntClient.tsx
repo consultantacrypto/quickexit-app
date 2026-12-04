@@ -34,6 +34,7 @@ import { getListingPriceAdvantage } from "@/lib/listingPriceAdvantage";
 import { getListingCtaMode, isOfferFirstListingCta } from "@/lib/listingCta";
 import {
   adCardPricingProps,
+  hasPublicMarketComparison,
   isValidPrice,
 } from "@/lib/listingPrice";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
@@ -1153,7 +1154,7 @@ export default function AnuntClient({
         {!priceAdvantage &&
         !isFmOrderLike &&
         isEvaluatedPricing &&
-        isValidPrice(adData.market_price) ? (
+        hasPublicMarketComparison(adData) ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
             <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
               {t("pricing.marketPrice")}
