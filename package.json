@@ -34,6 +34,7 @@
     "assert:public-media-locale": "tsx scripts/assert-public-media-locale.ts",
     "assert:public-listing-payload": "tsx scripts/assert-public-listing-payload.ts",
     "assert:viewing-request": "tsx scripts/assert-viewing-request.ts",
+    "assert:lead-sla": "tsx scripts/assert-lead-sla.ts",
     "e2e:listing-publication-security-staging": "tsx scripts/e2e-listing-publication-security-staging.ts",
     "assert:all-listings-link": "tsx scripts/assert-all-listings-link.ts",
     "audit:auth-profiles": "tsx scripts/audit-auth-profiles.ts",
