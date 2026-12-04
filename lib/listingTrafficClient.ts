@@ -46,13 +46,33 @@ function mergedUtm(store: Storage, search: string): ListingTrafficUtm {
   return utm;
 }
 
-function sendListingTraffic(body: Record<string, string | null>): void {
+function queueUnloadBeacon(payload: string): boolean {
+  try {
+    const beacon = globalThis.navigator?.sendBeacon;
+    if (typeof beacon !== "function" || typeof Blob === "undefined") return false;
+    return beacon(
+      "/api/traffic/listing-visit",
+      new Blob([payload], { type: "application/json" }),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function sendListingTraffic(
+  body: Record<string, string | null>,
+  transport: "fetch" | "unload" = "fetch",
+): void {
+  const payload = JSON.stringify(body);
+  // tel: moves the page to the dialer. sendBeacon is queued for that unload;
+  // fetch with keepalive remains the path for every other event.
+  if (transport === "unload" && queueUnloadBeacon(payload)) return;
   void fetch("/api/traffic/listing-visit", {
     method: "POST",
     credentials: "same-origin",
     keepalive: true,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: payload,
   }).catch(() => {
     // measurement must never surface to the page
   });
@@ -70,10 +90,9 @@ export function reportListingPageview(): void {
     const store = browserStore();
     if (!store || typeof window === "undefined") return;
     const utm = utmFromSearch(window.location.search || "");
-    if (!hasListingUtm(utm)) return;
     const listing = parseListingPath(window.location.pathname);
     if (!listing) return;
-    rememberVisitUtm(store, utm);
+    if (hasListingUtm(utm)) rememberVisitUtm(store, utm);
     const sessionId = readOrCreateVisitSessionId(store, createSessionId);
     if (!sessionId) return;
     const now = Date.now();
@@ -161,7 +180,7 @@ export function reportListingTrafficClick(
       utm_content: utm.utm_content ?? null,
       utm_term: utm.utm_term ?? null,
       referrer: null,
-    });
+    }, type === "phone_click" ? "unload" : "fetch");
   } catch {
     // never block navigation or opening a modal
   }
