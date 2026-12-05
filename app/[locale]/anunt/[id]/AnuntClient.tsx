@@ -19,6 +19,7 @@ import { trackEvent } from "@/lib/analytics";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
 import { resolveOfferSubmitAttribution, resolveViewingAttribution } from "@/lib/offerAttribution";
 import { reportListingTrafficClick, reportListingTrafficLead } from "@/lib/listingTrafficClient";
+import { readOrCreateVisitSessionId } from "@/lib/listingTrafficSession";
 import { isListingOfferDeepLink } from "@/lib/offerDeepLink";
 import { insertListingOfferRow } from "@/lib/listingOfferInsert";
 import { categoryLabelToTrackingKey } from "@/lib/evaluationTracking";
@@ -320,6 +321,7 @@ export default function AnuntClient({
     [adData.category, adData.sale_strategy, locale],
   );
   const listingViewOnceRef = useRef(false);
+  const whatsappLock = useRef(false);
 
   const fm = useMemo(
     () => getFutureMobilityDetails(adData.details),
@@ -782,23 +784,23 @@ export default function AnuntClient({
   });
   const scheduleViewingCta = adData.scheduleViewingCta === true;
   const primaryOfferLabel = scheduleViewingCta
-    ? t("detailV2.cta.primaryScheduleViewing")
+    ? t("detailV2.cta.primaryScheduleViewingWhatsApp")
     : t("detailV2.cta.primaryMakeOffer");
   const offerAriaLabel = scheduleViewingCta
-    ? t("mobileCta.scheduleViewingAria")
+    ? t("mobileCta.scheduleViewingWhatsAppAria")
     : t("mobileCta.offerAria");
   const showMobileCta = isListingMobileCtaEligible(adData);
 
   const onMobileMakeOffer = () => {
+    if (scheduleViewingCta) {
+      void scheduleViewingOnWhatsApp("mobile_sticky_bar");
+      return;
+    }
     trackEvent("click_listing_offer_sticky", {
       listing_id: adData.id,
       category: adData.category || "unknown",
       interaction_source: "mobile_sticky_bar",
     });
-    if (scheduleViewingCta) {
-      openScheduleViewing();
-      return;
-    }
     if (canUseClassicOfferFlow) {
       openOfferModal();
       return;
@@ -997,6 +999,54 @@ export default function AnuntClient({
     if (errorCode === "listing_unavailable") return t("errors.inquiryListingUnavailable");
     if (errorCode === "origin_rejected") return t("errors.inquiryOriginRejected");
     return t("errors.inquirySubmitFailed");
+  };
+
+  const scheduleViewingOnWhatsApp = async (source: "listing_detail" | "mobile_sticky_bar") => {
+    if (whatsappLock.current) return;
+    whatsappLock.current = true;
+    trackEvent("click_schedule_viewing_whatsapp", {
+      listing_id: adData.id,
+      category: adData.category || "unknown",
+      interaction_source: source,
+    });
+    const showForm = () => {
+      openScheduleViewing();
+      setViewingActionMessage({ type: "error", text: t("errors.viewingWhatsAppFailed") });
+    };
+    try {
+      let sessionId: string | null = null;
+      try {
+        sessionId = readOrCreateVisitSessionId(window.sessionStorage, () => crypto.randomUUID());
+      } catch {
+        sessionId = null;
+      }
+      const attribution = resolveViewingAttribution();
+      const response = await fetch(`/api/listings/${adData.id}/viewing-whatsapp`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locale: locale === "en" ? "en" : "ro",
+          session_id: sessionId,
+          path: window.location.pathname,
+          utm: attribution.utm,
+          attribution_first: attribution.attribution_first,
+          attribution_last: attribution.attribution_last,
+          heard_from: attribution.heard_from,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as { href?: unknown } | null;
+      if (!response.ok || typeof payload?.href !== "string" || !payload.href.startsWith("https://wa.me/")) {
+        showForm();
+        return;
+      }
+      const opened = window.open(payload.href, "_blank", "noopener,noreferrer");
+      if (!opened) window.location.assign(payload.href);
+    } catch {
+      showForm();
+    } finally {
+      whatsappLock.current = false;
+    }
   };
 
   const submitViewingRequest = async () => {
@@ -1253,12 +1303,7 @@ export default function AnuntClient({
           type="button"
           onClick={() => {
             if (scheduleViewingCta) {
-              trackEvent("click_schedule_viewing", {
-                listing_id: adData.id,
-                category: adData.category || "unknown",
-                interaction_source: "listing_detail",
-              });
-              openScheduleViewing();
+              void scheduleViewingOnWhatsApp("listing_detail");
               return;
             }
             if (offerFirstCta) {
@@ -1305,7 +1350,7 @@ export default function AnuntClient({
           className="w-full rounded-2xl border-[3px] border-black bg-black py-3.5 font-black uppercase tracking-wider text-[#FFD100] shadow-[5px_5px_0_0_#000] transition duration-150 hover:brightness-110 motion-reduce:transition-none md:py-4 md:text-sm"
         >
           {scheduleViewingCta
-            ? t("detailV2.cta.primaryScheduleViewing")
+            ? primaryOfferLabel
             : offerFirstCta
             ? primaryOfferLabel
             : ctaMode === "catalog_offer"
@@ -1316,6 +1361,22 @@ export default function AnuntClient({
               ? t("detailV2.cta.primaryOnOrder")
               : t("detailV2.cta.primaryRequestDetails")}
         </button>
+        {scheduleViewingCta ? (
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent("click_schedule_viewing", {
+                listing_id: adData.id,
+                category: adData.category || "unknown",
+                interaction_source: "listing_detail",
+              });
+              openScheduleViewing();
+            }}
+            className="block w-full py-1 text-center text-sm font-bold text-neutral-800 underline decoration-black/40 underline-offset-4 transition hover:text-black"
+          >
+            {t("detailV2.cta.secondaryLeaveNumber")}
+          </button>
+        ) : null}
         {scheduleViewingCta && canUseClassicOfferFlow ? (
           <button
             type="button"

@@ -189,7 +189,7 @@ assert(listing.includes("isListingMobileCtaEligible"), "detail page gates the mo
 assert(listing.includes("StickyContactBar"), "listing page renders the mobile bar");
 assert(listing.includes("primaryOfferLabel"), "page and sticky share one primary label");
 assert(listing.includes('offerLabel={primaryOfferLabel}'), "sticky label reuses the computed primary copy");
-assert(listing.includes('t("detailV2.cta.primaryScheduleViewing")'), "schedule-viewing copy is wired");
+assert(listing.includes('t("detailV2.cta.primaryScheduleViewingWhatsApp")'), "schedule-viewing copy is wired");
 assert(
   listing.includes('interaction_source: "listing_detail"'),
   "page offer button keeps its listing_detail click",

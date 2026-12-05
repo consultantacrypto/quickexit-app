@@ -1229,6 +1229,8 @@
       "cta": {
         "primaryMakeOffer": "Make an offer",
         "primaryScheduleViewing": "Schedule a viewing",
+        "primaryScheduleViewingWhatsApp": "Schedule a viewing on WhatsApp",
+        "secondaryLeaveNumber": "or leave us a number",
         "secondaryMakeOffer": "or make an offer",
         "primaryRequestDetails": "Request details",
         "primaryCatalogOffer": "Request price and availability",
@@ -1271,7 +1273,8 @@
       "inquiryDuplicate": "You already sent a recent request for this listing.",
       "inquiryListingUnavailable": "This listing is not available.",
       "inquiryOriginRejected": "The request could not be validated.",
-      "inquiryConsentRequired": "Contact consent is required."
+      "inquiryConsentRequired": "Contact consent is required.",
+      "viewingWhatsAppFailed": "We couldn't open WhatsApp. Leave us a number and we'll contact you."
     },
     "safety": {
       "warning": "Do not send money in advance and do not enter card details via links from other users. Verify the asset and details directly with the seller.",
@@ -1306,6 +1309,7 @@
       "label": "Actions for this listing",
       "offerAria": "Make an offer on this listing",
       "scheduleViewingAria": "Schedule a viewing for this listing",
+      "scheduleViewingWhatsAppAria": "Schedule a viewing on WhatsApp for this listing",
       "whatsappAria": "Open WhatsApp with this listing title and link"
     },
     "financing": {

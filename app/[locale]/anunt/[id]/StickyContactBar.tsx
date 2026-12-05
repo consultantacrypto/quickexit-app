@@ -78,7 +78,7 @@ export default function StickyContactBar({
               type="button"
               onClick={onMakeOffer}
               aria-label={offerAriaLabel}
-              className="flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-[3px] border-black bg-black px-3 py-2 text-center text-[11px] font-black uppercase leading-tight tracking-wide text-[#FFD100] transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD100]"
+              className="flex min-h-12 flex-1 items-center justify-center whitespace-normal rounded-xl border-[3px] border-black bg-black px-3 py-2 text-center text-[11px] font-black uppercase leading-tight tracking-wide text-[#FFD100] transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD100]"
             >
               {offerLabel}
             </button>

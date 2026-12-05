@@ -1229,6 +1229,8 @@
       "cta": {
         "primaryMakeOffer": "Fă o ofertă",
         "primaryScheduleViewing": "Programează o vizionare",
+        "primaryScheduleViewingWhatsApp": "Programează vizionarea pe WhatsApp",
+        "secondaryLeaveNumber": "sau lasă-ne un număr",
         "secondaryMakeOffer": "sau fă o ofertă",
         "primaryRequestDetails": "Solicită detalii",
         "primaryCatalogOffer": "Solicită prețul și disponibilitatea",
@@ -1271,7 +1273,8 @@
       "inquiryDuplicate": "Ai trimis deja o solicitare recentă pentru acest anunț.",
       "inquiryListingUnavailable": "Anunțul nu este disponibil.",
       "inquiryOriginRejected": "Cererea nu a putut fi validată.",
-      "inquiryConsentRequired": "Este necesar acordul pentru contact."
+      "inquiryConsentRequired": "Este necesar acordul pentru contact.",
+      "viewingWhatsAppFailed": "Nu am putut deschide WhatsApp. Lasă-ne un număr și te contactăm noi."
     },
     "safety": {
       "warning": "Nu trimite bani în avans și nu introduce datele cardului în linkuri primite de la alți utilizatori. Verifică activul și detaliile direct cu vânzătorul.",
@@ -1306,6 +1309,7 @@
       "label": "Acțiuni pentru acest anunț",
       "offerAria": "Fă o ofertă pentru acest anunț",
       "scheduleViewingAria": "Programează o vizionare pentru acest anunț",
+      "scheduleViewingWhatsAppAria": "Programează vizionarea pe WhatsApp pentru acest anunț",
       "whatsappAria": "Deschide WhatsApp cu titlul și linkul anunțului"
     },
     "financing": {
