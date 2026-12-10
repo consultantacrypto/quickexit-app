@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseAnonKey, getSupabaseProjectUrl } from "@/lib/supabase/config";
 import { publicationLocationFromDetails } from "@/lib/listingLocation";
+import { revalidatePublicListing } from "@/lib/revalidatePublicListing";
 
 function extractBearerToken(req: Request): string | null {
   const header = req.headers.get("authorization") || req.headers.get("Authorization");
@@ -155,6 +156,7 @@ export async function POST(
       return NextResponse.json({ error: "Eroare la actualizare." }, { status: 500 });
     }
 
+    revalidatePublicListing(listingId);
     return NextResponse.json({ ok: true, status: updated.status });
   } catch {
     return NextResponse.json({ error: "Eroare la actualizare." }, { status: 500 });
