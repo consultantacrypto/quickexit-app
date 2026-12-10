@@ -11,12 +11,28 @@ import {
   fetchListingSellerContext,
   fetchSimilarListings,
   type ListingSeoRow,
+  type PublicListingReadCache,
 } from "@/lib/listingSeo";
 import { getFutureMobilityDetails, getJsonLdAvailability } from "@/lib/futureMobility";
 import { catalogOfferJsonLdAvailability, isCatalogOffer } from "@/lib/listingInventory";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-export const dynamic = "force-dynamic";
+/**
+ * Same 60s ISR window as the homepage and the public listing index.
+ * The value must be a literal: Next.js rejects an imported segment config.
+ * `cache: "no-store"` on these reads was what forced every request dynamic.
+ * Editor saves, pause/resume, payment activation and GET /api/revalidate drop
+ * this cache. A seller marking the listing sold in the dashboard, and a new
+ * bid, can lag until the window.
+ */
+export const revalidate = 60;
+
+/** No paths at build time. The first request caches the listing, then ISR applies. */
+export function generateStaticParams() {
+  return [];
+}
+
+const LISTING_PAGE_CACHE: PublicListingReadCache = { revalidate: 60 };
 
 type PageProps = {
   params: Promise<{ locale: string; id: string }>;
@@ -77,7 +93,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonicalAbs = `${siteUrl}${canonicalPath}`;
   const ogLocale = locale === "en" ? "en_GB" : "ro_RO";
 
-  const listing = listingId ? await fetchPublicListingSeoRow(listingId) : null;
+  const listing = listingId
+    ? await fetchPublicListingSeoRow(listingId, LISTING_PAGE_CACHE)
+    : null;
   if (!listing) {
     return {
       metadataBase: new URL(siteUrl),
@@ -135,7 +153,9 @@ export default async function ListingPage({ params }: PageProps) {
   const canonicalPath = listingId ? `/${locale}/anunt/${listingId}` : `/${locale}/anunt`;
   const canonicalAbs = `${siteUrl}${canonicalPath}`;
 
-  const listing = listingId ? await fetchPublicListingDetail(listingId) : null;
+  const listing = listingId
+    ? await fetchPublicListingDetail(listingId, LISTING_PAGE_CACHE)
+    : null;
   if (!listing) notFound();
 
   const userId = typeof listing.user_id === "string" ? listing.user_id : null;
@@ -143,10 +163,10 @@ export default async function ListingPage({ params }: PageProps) {
 
   const [initialSeller, initialSimilar] = await Promise.all([
     userId
-      ? fetchListingSellerContext(userId, listingId!)
+      ? fetchListingSellerContext(userId, listingId!, LISTING_PAGE_CACHE)
       : Promise.resolve({ profile: null, otherListings: [], activeCount: null }),
     category
-      ? fetchSimilarListings(category, listingId!)
+      ? fetchSimilarListings(category, listingId!, LISTING_PAGE_CACHE)
       : Promise.resolve([]),
   ]);
 

@@ -128,6 +128,9 @@ function PreferencesDialog({
   );
 }
 
+const bannerButtonClass =
+  "rounded-2xl border-[3px] border-black bg-white px-1.5 py-2 text-[10px] font-black uppercase leading-tight tracking-wide text-black shadow-[4px_4px_0_0_#000] md:px-4 md:py-3 md:text-[11px] md:leading-normal md:tracking-widest";
+
 export default function ConsentBanner() {
   const t = useTranslations("Consent");
   const {
@@ -147,29 +150,29 @@ export default function ConsentBanner() {
         <div
           role="region"
           aria-labelledby={titleId}
-          className="fixed inset-x-0 bottom-0 z-[70] border-t-[3px] border-black bg-white p-4 shadow-[0_-8px_0_0_#FFD100] md:p-5"
+          className="fixed inset-x-0 bottom-0 z-[70] border-t-[3px] border-black bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_0_0_#FFD100] md:p-5 md:shadow-[0_-8px_0_0_#FFD100]"
         >
-          <div className="mx-auto flex max-w-5xl flex-col gap-4">
+          <div className="mx-auto flex max-w-5xl flex-col gap-2 md:gap-4">
             <div>
-              <h2 id={titleId} className="text-base font-black uppercase italic text-black md:text-lg">
+              <h2 id={titleId} className="text-xs font-black uppercase italic text-black md:text-lg">
                 {t("bannerTitle")}
               </h2>
-              <p className="mt-2 max-w-3xl text-sm font-medium leading-relaxed text-neutral-700">
+              <p className="mt-1 line-clamp-2 max-w-3xl text-[11px] font-medium leading-snug text-neutral-700 md:mt-2 md:line-clamp-none md:text-sm md:leading-relaxed">
                 {t("bannerBody")}
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-1.5 md:gap-2">
               <button
                 type="button"
                 onClick={acceptAll}
-                className="rounded-2xl border-[3px] border-black bg-white px-4 py-3 text-[11px] font-black uppercase tracking-widest text-black shadow-[4px_4px_0_0_#000]"
+                className={bannerButtonClass}
               >
                 {t("acceptAll")}
               </button>
               <button
                 type="button"
                 onClick={rejectOptional}
-                className="rounded-2xl border-[3px] border-black bg-white px-4 py-3 text-[11px] font-black uppercase tracking-widest text-black shadow-[4px_4px_0_0_#000]"
+                className={bannerButtonClass}
               >
                 {t("rejectOptional")}
               </button>
@@ -196,7 +199,7 @@ function CustomizeButton() {
     <button
       type="button"
       onClick={openPreferences}
-      className="rounded-2xl border-[3px] border-black bg-white px-4 py-3 text-[11px] font-black uppercase tracking-widest text-black shadow-[4px_4px_0_0_#000]"
+      className={bannerButtonClass}
     >
       {t("customize")}
     </button>
