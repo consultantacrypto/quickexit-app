@@ -205,7 +205,7 @@ export default function AdCard({
       <div
         className={
           compactMobile
-            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 p-2.5 md:gap-5 md:p-7"
+            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 px-2 py-2.5 md:gap-5 md:px-5 md:py-7 lg:p-7"
             : "pointer-events-none relative z-[1] flex flex-1 flex-col gap-5 p-7"
         }
       >
@@ -231,7 +231,7 @@ export default function AdCard({
           <h3
             className={
               compactMobile
-                ? "line-clamp-3 min-h-[4.05em] text-[12.5px] font-semibold leading-[1.35] tracking-tight text-ink md:line-clamp-2 md:min-h-0 md:text-lg md:leading-snug"
+                ? "line-clamp-4 min-h-[5.4em] text-[12px] font-semibold leading-[1.35] tracking-tight text-ink md:line-clamp-3 md:min-h-[4.125em] md:text-base md:leading-snug lg:line-clamp-2 lg:min-h-0 lg:text-lg lg:text-pretty"
                 : "line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink"
             }
           >
@@ -240,7 +240,7 @@ export default function AdCard({
           <p
             className={
               compactMobile
-                ? "mt-1 flex min-h-[1rem] items-center gap-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted md:mt-2 md:min-h-[1.25rem] md:gap-1.5 md:text-[11px] md:tracking-[0.14em]"
+                ? "mt-1 flex min-h-[1rem] items-start gap-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted md:mt-2 md:min-h-[1.25rem] md:items-center md:gap-1.5 md:text-[11px] md:tracking-[0.14em]"
                 : "mt-2 flex min-h-[1.25rem] items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted"
             }
           >
@@ -266,7 +266,15 @@ export default function AdCard({
                     d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"
                   />
                 </svg>
-                <span className="truncate normal-case tracking-normal">{locationLabel}</span>
+                <span
+                  className={
+                    compactMobile
+                      ? "line-clamp-2 whitespace-normal normal-case tracking-normal lg:line-clamp-1 lg:truncate"
+                      : "truncate normal-case tracking-normal"
+                  }
+                >
+                  {locationLabel}
+                </span>
               </>
             ) : (
               <span className="invisible select-none">&nbsp;</span>
@@ -290,7 +298,7 @@ export default function AdCard({
         <div
           className={
             compactMobile
-              ? "mt-auto flex min-w-0 flex-col items-start gap-1 border-t border-line/60 pt-2 md:flex-row md:items-end md:justify-between md:gap-0 md:pt-5"
+              ? "mt-auto flex min-w-0 flex-row items-end justify-between gap-1.5 border-t border-line/60 pt-2 md:gap-2 md:pt-5"
               : "mt-auto flex items-end justify-between border-t border-line/60 pt-5"
           }
         >
@@ -311,7 +319,7 @@ export default function AdCard({
               <p
                 className={
                   compactMobile
-                    ? `text-[15px] font-bold leading-tight tracking-tight text-ink md:text-[28px] md:leading-none ${showMarketPrice ? "mt-1" : ""}`
+                    ? `shrink-0 whitespace-nowrap text-[15px] font-bold leading-tight tracking-tight text-ink md:text-[28px] md:leading-none ${showMarketPrice ? "mt-1" : ""}`
                     : `text-[28px] font-bold leading-none tracking-tight text-ink ${showMarketPrice ? "mt-1" : ""}`
                 }
               >
@@ -322,7 +330,7 @@ export default function AdCard({
           <span
             className={
               compactMobile
-                ? "inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-ink transition-colors group-hover:text-gold-deep md:text-[11px] md:tracking-[0.2em]"
+                ? "inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.08em] text-ink transition-colors group-hover:text-gold-deep md:text-[11px] md:tracking-[0.2em]"
                 : "inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink transition-colors group-hover:text-gold-deep"
             }
           >
