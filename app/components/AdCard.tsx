@@ -14,6 +14,15 @@ import {
 } from "@/utils/auctionListingUi";
 import VerifiedQeBadge from "@/app/components/VerifiedQeBadge";
 
+/** Keep a comma-separated place on two lines: break after the comma, not inside either part. */
+function locationBreakAfterComma(label: string): string[] {
+  const comma = label.indexOf(",");
+  if (comma === -1) return [label];
+  const head = label.slice(0, comma + 1);
+  const tail = label.slice(comma + 1).trim();
+  return tail ? [head, tail] : [head];
+}
+
 interface AdCardProps {
   id: string;
   title: string;
@@ -231,7 +240,7 @@ export default function AdCard({
           <h3
             className={
               compactMobile
-                ? "line-clamp-4 min-h-[5.4em] text-[12px] font-semibold leading-[1.35] tracking-tight text-ink md:line-clamp-3 md:min-h-[4.125em] md:text-base md:leading-snug lg:line-clamp-2 lg:min-h-0 lg:text-lg lg:text-pretty"
+                ? "line-clamp-4 min-h-[5.4em] text-[12px] font-semibold leading-[1.35] tracking-tight text-ink md:line-clamp-3 md:min-h-[4.125em] md:text-base md:leading-snug lg:line-clamp-3 lg:min-h-[4.125em] lg:text-[18px] lg:leading-[1.375] lg:text-pretty"
                 : "line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink"
             }
           >
@@ -269,11 +278,18 @@ export default function AdCard({
                 <span
                   className={
                     compactMobile
-                      ? "line-clamp-2 whitespace-normal normal-case tracking-normal lg:line-clamp-1 lg:truncate"
+                      ? "min-w-0 flex-1 line-clamp-2 min-h-[2.5em] whitespace-normal normal-case tracking-normal md:min-h-0 lg:line-clamp-1 lg:truncate"
                       : "truncate normal-case tracking-normal"
                   }
                 >
-                  {locationLabel}
+                  {compactMobile
+                    ? locationBreakAfterComma(locationLabel).map((piece, index) => (
+                        <span key={`${piece}-${index}`} className="inline-block whitespace-nowrap">
+                          {index > 0 ? " " : ""}
+                          {piece}
+                        </span>
+                      ))
+                    : locationLabel}
                 </span>
               </>
             ) : (
