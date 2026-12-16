@@ -146,12 +146,18 @@ export default function AdCard({
           <div
             className={
               compactMobile
-                ? "absolute bottom-2 left-2 z-[2] flex max-w-[calc(100%-2.75rem)] flex-wrap gap-1 md:bottom-4 md:left-4 md:max-w-[70%] md:gap-1.5"
+                ? "absolute bottom-2 left-2 z-[2] flex max-w-[calc(100%-2.15rem)] flex-nowrap gap-1 md:bottom-4 md:left-4 md:max-w-[70%] md:flex-wrap md:gap-1.5"
                 : "absolute bottom-4 left-4 z-[2] flex max-w-[70%] flex-wrap gap-1.5"
             }
           >
             {cryptoAccepted ? (
-              <span className="rounded-full border border-black/20 bg-[#FFD100]/95 px-2 py-0.5 text-[8px] font-black uppercase tracking-wide text-black">
+              <span
+                className={
+                  compactMobile
+                    ? "whitespace-nowrap rounded-full border border-black/20 bg-[#FFD100]/95 px-1 py-0.5 text-[7px] font-black uppercase leading-none tracking-normal text-black md:px-2 md:py-0.5 md:text-[8px] md:leading-normal md:tracking-wide"
+                    : "rounded-full border border-black/20 bg-[#FFD100]/95 px-2 py-0.5 text-[8px] font-black uppercase tracking-wide text-black"
+                }
+              >
                 {t("cryptoAccepted")}
               </span>
             ) : null}
