@@ -97,7 +97,7 @@ export default function AdCard({
     <article
       className={
         compactMobile
-          ? "group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)] md:h-auto md:rounded-3xl"
+          ? "group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)] md:rounded-3xl"
           : "group relative flex flex-col overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)]"
       }
     >
@@ -205,7 +205,7 @@ export default function AdCard({
       <div
         className={
           compactMobile
-            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 p-3 md:gap-5 md:p-7"
+            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 p-2.5 md:gap-5 md:p-7"
             : "pointer-events-none relative z-[1] flex flex-1 flex-col gap-5 p-7"
         }
       >
@@ -231,7 +231,7 @@ export default function AdCard({
           <h3
             className={
               compactMobile
-                ? "line-clamp-3 min-h-[3.9em] text-[13px] font-semibold leading-[1.3] tracking-tight text-ink md:line-clamp-2 md:min-h-0 md:text-lg md:leading-snug"
+                ? "line-clamp-3 min-h-[4.05em] text-[12.5px] font-semibold leading-[1.35] tracking-tight text-ink md:line-clamp-2 md:min-h-0 md:text-lg md:leading-snug"
                 : "line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink"
             }
           >

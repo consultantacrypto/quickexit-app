@@ -317,25 +317,25 @@ export default async function Home({ params }: HomePageProps) {
       >
         <div className="mx-auto max-w-[1440px] px-4 md:px-8">
           <div className="mb-5 flex flex-col items-start justify-between gap-3.5 md:mb-4 md:flex-row md:items-end md:gap-5">
-            <h2 className="font-black uppercase italic tracking-tight text-black max-md:text-[1.65rem] max-md:leading-[0.92] min-[400px]:max-md:text-[1.8rem] md:text-4xl">
+            <h2 className="font-black uppercase italic tracking-tight text-black max-md:text-[1.65rem] max-md:leading-[0.92] min-[400px]:max-md:text-[1.8rem] md:text-[2rem] md:leading-tight lg:text-4xl lg:leading-10">
               <span className="max-md:block">{listingsTitle.before}</span>
-              <span className="text-[#FFD100] max-md:mt-0.5 max-md:block max-md:whitespace-nowrap">
+              <span className="whitespace-nowrap text-[#FFD100] max-md:mt-0.5 max-md:block">
                 {listingsTitle.highlight}
               </span>
               {listingsTitle.after}
             </h2>
-            <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 md:w-auto md:gap-5">
+            <div className="flex w-full flex-nowrap items-center gap-x-2.5 md:w-auto md:gap-5">
               <TrackedLink
                 href="/pune-anunt"
                 eventName="click_post_listing"
                 eventParams={{ interaction_source: "home_listings_section" }}
-                className="inline-flex items-center justify-center rounded-2xl border-[3px] border-black bg-[#FDFCF8] px-4 py-2.5 text-[11px] font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:bg-white hover:shadow-[6px_6px_0_0_#FFD100] sm:px-6 sm:py-3 md:text-xs"
+                className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl border-[3px] border-black bg-[#FDFCF8] px-4 py-2.5 text-[11px] font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:bg-white hover:shadow-[6px_6px_0_0_#FFD100] sm:px-6 sm:py-3 md:text-xs"
               >
                 {tHome("listings.postListing")}
               </TrackedLink>
               <Link
                 href={listingsIndexPath()}
-                className="border-b-2 border-transparent text-[11px] font-black uppercase tracking-[0.14em] text-neutral-600 underline-offset-4 transition hover:border-black hover:text-black sm:tracking-widest md:text-xs"
+                className="shrink-0 whitespace-nowrap border-b-2 border-transparent text-[11px] font-black uppercase tracking-[0.06em] text-neutral-600 underline-offset-4 transition hover:border-black hover:text-black md:tracking-widest md:text-xs"
               >
                 {tHome("listings.viewAll")}
               </Link>
