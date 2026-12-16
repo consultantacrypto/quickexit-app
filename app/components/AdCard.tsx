@@ -31,6 +31,8 @@ interface AdCardProps {
   score?: number | null;
   type: "urgent" | "extreme" | "standard" | "auction";
   priority?: boolean;
+  /** Set on the homepage grid so covers are not left lazy below the fold. */
+  imageLoading?: "eager" | "lazy";
   offerCount?: number | null;
   highestOffer?: number | string | null;
   expiresAt?: string | null;
@@ -52,6 +54,7 @@ export default function AdCard({
   discount,
   type,
   priority = false,
+  imageLoading,
   offerCount,
   highestOffer,
   expiresAt,
@@ -94,7 +97,7 @@ export default function AdCard({
     <article
       className={
         compactMobile
-          ? "group relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)] md:rounded-3xl"
+          ? "group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)] md:h-auto md:rounded-3xl"
           : "group relative flex flex-col overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)]"
       }
     >
@@ -111,6 +114,7 @@ export default function AdCard({
               : "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           }
           priority={priority}
+          loading={imageLoading}
           forceCover
           className="absolute inset-0"
           imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
@@ -133,7 +137,7 @@ export default function AdCard({
           <div
             className={
               compactMobile
-                ? "absolute bottom-2 left-2 z-[2] flex max-w-[62%] flex-wrap gap-1 md:bottom-4 md:left-4 md:max-w-[70%] md:gap-1.5"
+                ? "absolute bottom-2 left-2 z-[2] flex max-w-[calc(100%-2.75rem)] flex-wrap gap-1 md:bottom-4 md:left-4 md:max-w-[70%] md:gap-1.5"
                 : "absolute bottom-4 left-4 z-[2] flex max-w-[70%] flex-wrap gap-1.5"
             }
           >
@@ -201,7 +205,7 @@ export default function AdCard({
       <div
         className={
           compactMobile
-            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 p-2.5 md:gap-5 md:p-7"
+            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 p-3 md:gap-5 md:p-7"
             : "pointer-events-none relative z-[1] flex flex-1 flex-col gap-5 p-7"
         }
       >
@@ -227,7 +231,7 @@ export default function AdCard({
           <h3
             className={
               compactMobile
-                ? "line-clamp-2 text-[13px] font-semibold leading-snug tracking-tight text-ink md:text-lg"
+                ? "line-clamp-3 min-h-[3.9em] text-[13px] font-semibold leading-[1.3] tracking-tight text-ink md:line-clamp-2 md:min-h-0 md:text-lg md:leading-snug"
                 : "line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink"
             }
           >
@@ -248,7 +252,7 @@ export default function AdCard({
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2}
-                  className="h-3.5 w-3.5 shrink-0"
+                  className={compactMobile ? "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5" : "h-3.5 w-3.5 shrink-0"}
                   aria-hidden
                 >
                   <path
@@ -295,7 +299,7 @@ export default function AdCard({
               <p
                 className={
                   compactMobile
-                    ? "text-[9px] font-medium uppercase tracking-wide text-muted md:text-[11px] md:tracking-wider"
+                    ? "text-[9px] font-medium uppercase leading-tight tracking-wide text-muted md:text-[11px] md:leading-normal md:tracking-wider"
                     : "text-[11px] font-medium uppercase tracking-wider text-muted"
                 }
               >
