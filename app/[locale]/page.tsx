@@ -316,15 +316,15 @@ export default async function Home({ params }: HomePageProps) {
         className="scroll-mt-20 border-t border-gray-100 bg-white pt-16 pb-16 md:scroll-mt-32 md:pt-20 md:pb-24"
       >
         <div className="mx-auto max-w-[1440px] px-4 md:px-8">
-          <div className="mb-5 flex flex-col items-start justify-between gap-3.5 md:mb-4 md:flex-row md:items-end md:gap-6 lg:gap-8">
-            <h2 className="text-[1.65rem] font-black uppercase italic leading-[0.92] tracking-tight text-black min-[400px]:text-[1.8rem] sm:text-3xl sm:leading-none md:text-4xl">
-              <span className="block sm:inline">{listingsTitle.before.trim()}</span>
-              <span className="mt-0.5 block whitespace-nowrap text-[#FFD100] sm:ml-[0.28em] sm:mt-0 sm:inline">
+          <div className="mb-5 flex flex-col items-start justify-between gap-3.5 md:mb-4 md:flex-row md:items-end md:gap-5">
+            <h2 className="font-black uppercase italic tracking-tight text-black max-md:text-[1.65rem] max-md:leading-[0.92] min-[400px]:max-md:text-[1.8rem] md:text-4xl">
+              <span className="max-md:block">{listingsTitle.before}</span>
+              <span className="text-[#FFD100] max-md:mt-0.5 max-md:block max-md:whitespace-nowrap">
                 {listingsTitle.highlight}
               </span>
               {listingsTitle.after}
             </h2>
-            <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:w-auto sm:gap-5">
+            <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 md:w-auto md:gap-5">
               <TrackedLink
                 href="/pune-anunt"
                 eventName="click_post_listing"
