@@ -22,6 +22,7 @@ import {
 } from "@/lib/publicDemands";
 import { isPublicAuctionOpen } from "@/lib/auctionOpen";
 import HeroSearchBar from "@/app/components/HeroSearchBar";
+import HomeHolidayAccent from "@/app/components/HomeHolidayAccent";
 import HomeWalletShelf from "@/app/components/HomeWalletShelf";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { listingRows, queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
@@ -248,6 +249,7 @@ export default async function Home({ params }: HomePageProps) {
       )}
 
       <section className="relative overflow-hidden bg-white pb-8 pt-6 text-center md:pb-10 md:pt-8 lg:pb-10 lg:pt-7 xl:pt-6">
+        <HomeHolidayAccent />
         <div className="mx-auto max-w-[1440px] px-4 md:px-8">
           <div className="mx-auto w-full">
             <h1 className="mb-6 pb-2 font-black italic tracking-tighter text-black md:mb-8 md:pb-3">
