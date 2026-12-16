@@ -18,6 +18,11 @@ interface AdCardProps {
   id: string;
   title: string;
   image: string;
+  /**
+   * Phone-width density for a two-per-row grid. From the `md` breakpoint up,
+   * the card uses the same spacing and type as every other AdCard.
+   */
+  compactMobile?: boolean;
   marketPrice: string;
   /** Which caption sits on the struck-through price. Defaults to the market price. */
   struckPriceKind?: "market" | "asked";
@@ -40,6 +45,7 @@ export default function AdCard({
   id,
   title,
   image,
+  compactMobile = false,
   marketPrice,
   struckPriceKind = "market",
   exitPrice,
@@ -85,7 +91,13 @@ export default function AdCard({
   const locationLabel = typeof location === "string" ? location.trim() : "";
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)]">
+    <article
+      className={
+        compactMobile
+          ? "group relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)] md:rounded-3xl"
+          : "group relative flex flex-col overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-500 ease-out hover:-translate-y-1 hover:border-neutral-300/80 hover:shadow-[0_28px_50px_-16px_rgba(0,0,0,0.22)]"
+      }
+    >
       <Link href={listingHref} aria-label={title} className="absolute inset-0 z-[1]" />
 
       {/* IMAGINEA — eroul cardului */}
@@ -93,7 +105,11 @@ export default function AdCard({
         <ListingMedia
           src={image}
           alt={title}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes={
+            compactMobile
+              ? "(max-width: 768px) 50vw, (max-width: 1200px) 50vw, 33vw"
+              : "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          }
           priority={priority}
           forceCover
           className="absolute inset-0"
@@ -102,13 +118,25 @@ export default function AdCard({
         <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/10" />
 
         {showAuctionBadge ? (
-          <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/55 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md">
+          <span
+            className={
+              compactMobile
+                ? "absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-md md:left-4 md:top-4 md:px-3 md:py-1 md:text-[10px] md:tracking-[0.18em]"
+                : "absolute left-4 top-4 rounded-full border border-white/20 bg-black/55 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md"
+            }
+          >
             {t("type.auction")}
           </span>
         ) : null}
 
         {showExtraBadges || cryptoAccepted ? (
-          <div className="absolute bottom-4 left-4 z-[2] flex max-w-[70%] flex-wrap gap-1.5">
+          <div
+            className={
+              compactMobile
+                ? "absolute bottom-2 left-2 z-[2] flex max-w-[62%] flex-wrap gap-1 md:bottom-4 md:left-4 md:max-w-[70%] md:gap-1.5"
+                : "absolute bottom-4 left-4 z-[2] flex max-w-[70%] flex-wrap gap-1.5"
+            }
+          >
             {cryptoAccepted ? (
               <span className="rounded-full border border-black/20 bg-[#FFD100]/95 px-2 py-0.5 text-[8px] font-black uppercase tracking-wide text-black">
                 {t("cryptoAccepted")}
@@ -126,7 +154,13 @@ export default function AdCard({
         ) : null}
 
         {showDiscountBadge ? (
-          <span className="absolute right-4 top-4 rounded-full bg-gold px-3.5 py-1.5 text-sm font-bold tracking-tight text-ink shadow-[0_4px_14px_rgba(0,0,0,0.18)]">
+          <span
+            className={
+              compactMobile
+                ? "absolute right-2 top-2 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold tracking-tight text-ink shadow-[0_4px_14px_rgba(0,0,0,0.18)] md:right-4 md:top-4 md:px-3.5 md:py-1.5 md:text-sm"
+                : "absolute right-4 top-4 rounded-full bg-gold px-3.5 py-1.5 text-sm font-bold tracking-tight text-ink shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
+            }
+          >
             −{discountNum}%
           </span>
         ) : null}
@@ -139,7 +173,11 @@ export default function AdCard({
             isFavorite ? t("favoriteRemove", { title }) : t("favoriteAdd", { title })
           }
           aria-pressed={isFavorite}
-          className="pointer-events-auto absolute bottom-4 right-4 z-[2] flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/70"
+          className={
+            compactMobile
+              ? "pointer-events-auto absolute bottom-1.5 right-1.5 z-[2] flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/70 md:bottom-4 md:right-4 md:h-10 md:w-10"
+              : "pointer-events-auto absolute bottom-4 right-4 z-[2] flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md transition hover:bg-black/70"
+          }
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -147,7 +185,7 @@ export default function AdCard({
             viewBox="0 0 24 24"
             strokeWidth={2}
             stroke="currentColor"
-            className="h-5 w-5"
+            className={compactMobile ? "h-3.5 w-3.5 md:h-5 md:w-5" : "h-5 w-5"}
             aria-hidden
           >
             <path
@@ -160,24 +198,48 @@ export default function AdCard({
       </div>
 
       {/* CONȚINUT */}
-      <div className="pointer-events-none relative z-[1] flex flex-1 flex-col gap-5 p-7">
-        <div>
+      <div
+        className={
+          compactMobile
+            ? "pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 p-2.5 md:gap-5 md:p-7"
+            : "pointer-events-none relative z-[1] flex flex-1 flex-col gap-5 p-7"
+        }
+      >
+        <div className={compactMobile ? "min-w-0" : undefined}>
           {catalogOffer ? (
-            <p className="mb-2">
-              <span className="inline-block rounded-md border-2 border-black bg-[#FFD100] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-black">
+            <p className={compactMobile ? "mb-1.5 md:mb-2" : "mb-2"}>
+              <span
+                className={
+                  compactMobile
+                    ? "inline-block rounded-md border-2 border-black bg-[#FFD100] px-1.5 py-0.5 text-[8px] font-black uppercase tracking-[0.08em] text-black md:px-2 md:text-[10px] md:tracking-[0.14em]"
+                    : "inline-block rounded-md border-2 border-black bg-[#FFD100] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-black"
+                }
+              >
                 {t("catalogOffer")}
               </span>
             </p>
           ) : null}
           {verifiedQe ? (
-            <p className="mb-2">
+            <p className={compactMobile ? "mb-1.5 md:mb-2" : "mb-2"}>
               <VerifiedQeBadge />
             </p>
           ) : null}
-          <h3 className="line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink">
+          <h3
+            className={
+              compactMobile
+                ? "line-clamp-2 text-[13px] font-semibold leading-snug tracking-tight text-ink md:text-lg"
+                : "line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink"
+            }
+          >
             {title}
           </h3>
-          <p className="mt-2 flex min-h-[1.25rem] items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+          <p
+            className={
+              compactMobile
+                ? "mt-1 flex min-h-[1rem] items-center gap-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted md:mt-2 md:min-h-[1.25rem] md:gap-1.5 md:text-[11px] md:tracking-[0.14em]"
+                : "mt-2 flex min-h-[1.25rem] items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted"
+            }
+          >
             {locationLabel ? (
               <>
                 <svg
@@ -221,23 +283,45 @@ export default function AdCard({
         )}
 
         {/* PREȚ — bloc curat, mult aer */}
-        <div className="mt-auto flex items-end justify-between border-t border-line/60 pt-5">
-          <div>
+        <div
+          className={
+            compactMobile
+              ? "mt-auto flex min-w-0 flex-col items-start gap-1 border-t border-line/60 pt-2 md:flex-row md:items-end md:justify-between md:gap-0 md:pt-5"
+              : "mt-auto flex items-end justify-between border-t border-line/60 pt-5"
+          }
+        >
+          <div className={compactMobile ? "min-w-0" : undefined}>
             {showMarketPrice ? (
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+              <p
+                className={
+                  compactMobile
+                    ? "text-[9px] font-medium uppercase tracking-wide text-muted md:text-[11px] md:tracking-wider"
+                    : "text-[11px] font-medium uppercase tracking-wider text-muted"
+                }
+              >
                 {t(struckPriceKind === "asked" ? "askedPrice" : "marketPrice")}:{" "}
                 <span className="line-through decoration-neutral-300">{marketPrice}</span>
               </p>
             ) : null}
             {showExitPrice ? (
               <p
-                className={`text-[28px] font-bold leading-none tracking-tight text-ink ${showMarketPrice ? "mt-1" : ""}`}
+                className={
+                  compactMobile
+                    ? `text-[15px] font-bold leading-tight tracking-tight text-ink md:text-[28px] md:leading-none ${showMarketPrice ? "mt-1" : ""}`
+                    : `text-[28px] font-bold leading-none tracking-tight text-ink ${showMarketPrice ? "mt-1" : ""}`
+                }
               >
                 {exitPrice}
               </p>
             ) : null}
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink transition-colors group-hover:text-gold-deep">
+          <span
+            className={
+              compactMobile
+                ? "inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-ink transition-colors group-hover:text-gold-deep md:text-[11px] md:tracking-[0.2em]"
+                : "inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink transition-colors group-hover:text-gold-deep"
+            }
+          >
             {t("details")}
             <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
           </span>

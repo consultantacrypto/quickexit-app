@@ -30,6 +30,9 @@ import { toPublicListingPayloads } from "@/lib/publicListingPayload";
 /** ISR: public listings/demands refresh at most every 60 seconds. */
 export const revalidate = 60;
 
+/** Cards in the homepage "Anunțuri vânzări active" grid. */
+const HOME_STANDARD_LISTINGS_LIMIT = 12;
+
 const CATEGORY_DEFS = [
   {
     slug: "auto",
@@ -210,7 +213,7 @@ export default async function Home({ params }: HomePageProps) {
   const auctionsHome = homeAuctions.filter((item) => isPublicAuctionOpen(item)).slice(0, 4);
   const standardListings = homeListings
     .filter((item) => normalizeSaleType(item.sale_strategy) !== "auction")
-    .slice(0, 9);
+    .slice(0, HOME_STANDARD_LISTINGS_LIMIT);
   const itemListElements = standardListings
     .filter((item) => {
       const id = typeof item?.id === "string" ? item.id.trim() : "";
@@ -337,11 +340,12 @@ export default async function Home({ params }: HomePageProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3 lg:gap-10">
+          <div className="grid min-w-0 grid-cols-2 gap-2 md:gap-8 xl:grid-cols-3 lg:gap-10">
             {standardListings && standardListings.length > 0 ? (
-              standardListings.slice(0, 9).map((item) => (
+              standardListings.slice(0, HOME_STANDARD_LISTINGS_LIMIT).map((item) => (
                 <AdCard
                   key={item.id}
+                  compactMobile
                   cryptoAccepted={listingAcceptsCrypto(item)}
                   catalogOffer={isCatalogOffer(item.listing_kind)}
                   verifiedQe={readVerifiedQe(item)}
