@@ -146,7 +146,91 @@
   }
 }
 
+/* Homepage winter accent. Lights and a hat on the black headline only.
+   Switch off with HOME_HOLIDAY_ENABLED in lib/homeHoliday.ts. */
+.qe-holiday-word {
+  position: relative;
+}
+
+.qe-holiday-i {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.qe-holiday-hat {
+  position: absolute;
+  z-index: 2;
+  left: 18%;
+  top: 0.02em;
+  width: 0.62em;
+  height: 0.52em;
+  transform: translate(-8%, -18%) rotate(-18deg);
+  pointer-events: none;
+}
+
+.qe-holiday-lights {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: -0.01em;
+  height: 0.24em;
+  pointer-events: none;
+}
+
+.qe-holiday-wire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.07em;
+  height: 0.035em;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.55);
+}
+
+.qe-holiday-bulb {
+  position: absolute;
+  width: 0.15em;
+  height: 0.15em;
+  margin-left: -0.075em;
+  border-radius: 999px;
+}
+
+.qe-holiday-bulb-red {
+  background: radial-gradient(circle at 35% 32%, #ff6a55 0%, #e10600 46%, #8e0400 100%);
+  box-shadow:
+    0 0 0 0.012em rgba(90, 0, 0, 0.45),
+    0 0 0.07em rgba(225, 6, 0, 0.7);
+}
+
+.qe-holiday-bulb-green {
+  background: radial-gradient(circle at 35% 32%, #6ed888 0%, #0c8a3c 48%, #065424 100%);
+  box-shadow:
+    0 0 0 0.012em rgba(0, 50, 16, 0.4),
+    0 0 0.07em rgba(12, 138, 60, 0.65);
+}
+
+@keyframes qe-holiday-twinkle {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.qe-holiday-bulb-breathe {
+  animation: qe-holiday-twinkle 2.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .qe-holiday-bulb-breathe {
+    animation: none;
+    opacity: 1;
+  }
+
   .wallet-hero-mesh,
   .wallet-glow,
   .wallet-float,
