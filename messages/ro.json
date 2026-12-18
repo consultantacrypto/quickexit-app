@@ -1239,7 +1239,9 @@
         "secondarySendOffer": "Trimite ofertă",
         "secondaryAuctionTerms": "Vezi condițiile licitației",
         "secondaryFinancing": "Calculează rata",
-        "otherOptions": "Alte opțiuni"
+        "otherOptions": "Alte opțiuni",
+        "scheduleViewingTestDrive": "sau test drive",
+        "scheduleViewingHint": "Alegi ziua și ora · te sunăm pentru confirmare"
       },
       "trust": {
         "title": "Încredere",
@@ -1268,6 +1270,8 @@
       "inquiryInvalidPhone": "Introdu un număr de telefon valid.",
       "viewingNameRequired": "Introdu numele.",
       "viewingSlotRequired": "Alege când vrei vizionarea.",
+      "viewingDateInvalid": "Alege o zi validă.",
+      "viewingTimeInvalid": "Alege o oră validă.",
       "inquiryMessageTooLong": "Mesajul este prea lung.",
       "inquiryRateLimited": "Prea multe solicitări. Încearcă mai târziu.",
       "inquiryDuplicate": "Ai trimis deja o solicitare recentă pentru acest anunț.",
@@ -1522,6 +1526,10 @@
         "phoneLabel": "Telefon",
         "phonePlaceholder": "Număr de telefon",
         "slotLabel": "Interval preferat",
+        "dateLabel": "Zi preferată",
+        "timeLabel": "Oră preferată",
+        "exactHint": "Poți alege o zi și o oră, sau un interval rapid.",
+        "successRefLabel": "Referință",
         "slots": {
           "today": "Azi",
           "tomorrow": "Mâine",

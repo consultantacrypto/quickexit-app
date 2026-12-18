@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { bucharestISODate, VIEWING_SCHEDULE_HORIZON_DAYS } from "@/lib/viewingSchedule";
 import { inputBase, labelBase, type ListingOfferActionMessage } from "./listingModalShared";
 
 export const VIEWING_SLOT_VALUES = ["today", "tomorrow", "this_week"] as const;
@@ -25,6 +26,13 @@ type ViewingRequestModalProps = {
   onSubmit: () => void;
   onClose: () => void;
   onSuccessClose: () => void;
+  /** Exact day and time for the schedule-viewing button. Omitted on the classic form. */
+  showExactSchedule?: boolean;
+  exactDate?: string;
+  exactTime?: string;
+  onExactDateChange?: (value: string) => void;
+  onExactTimeChange?: (value: string) => void;
+  reference?: string | null;
 };
 
 export default function ViewingRequestModal({
@@ -45,10 +53,22 @@ export default function ViewingRequestModal({
   onSubmit,
   onClose,
   onSuccessClose,
+  showExactSchedule = false,
+  exactDate = "",
+  exactTime = "",
+  onExactDateChange,
+  onExactTimeChange,
+  reference = null,
 }: ViewingRequestModalProps) {
   const t = useTranslations("ListingDetail");
   const nameRef = useRef<HTMLInputElement | null>(null);
-  const canSubmit = Boolean(name.trim() && phone.trim() && slot && consent);
+  const canSubmit = Boolean(
+    name.trim() && phone.trim() && consent && (showExactSchedule ? slot || exactDate : slot),
+  );
+  const minDate = showExactSchedule ? bucharestISODate() : undefined;
+  const maxDate = showExactSchedule
+    ? bucharestISODate(new Date(), VIEWING_SCHEDULE_HORIZON_DAYS)
+    : undefined;
 
   useEffect(() => {
     if (!success) nameRef.current?.focus();
@@ -101,6 +121,14 @@ export default function ViewingRequestModal({
               <p className="text-[11px] font-bold uppercase leading-relaxed tracking-wide text-neutral-900">
                 {t("modals.viewing.successBody")}
               </p>
+              {reference ? (
+                <div className="mt-4">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-black">
+                    {t("modals.viewing.successRefLabel")}
+                  </p>
+                  <p className="text-2xl font-black tracking-[0.18em] text-black">{reference}</p>
+                </div>
+              ) : null}
               <button
                 type="button"
                 onClick={onSuccessClose}
@@ -158,6 +186,41 @@ export default function ViewingRequestModal({
                   required
                 />
               </div>
+              {showExactSchedule ? (
+                <>
+                  <p className="text-xs font-semibold leading-relaxed text-neutral-600">
+                    {t("modals.viewing.exactHint")}
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <label className={labelBase} htmlFor="viewing-date">
+                        {t("modals.viewing.dateLabel")}
+                      </label>
+                      <input
+                        id="viewing-date"
+                        type="date"
+                        value={exactDate}
+                        min={minDate}
+                        max={maxDate}
+                        onChange={(event) => onExactDateChange?.(event.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className={labelBase} htmlFor="viewing-time">
+                        {t("modals.viewing.timeLabel")}
+                      </label>
+                      <input
+                        id="viewing-time"
+                        type="time"
+                        value={exactTime}
+                        onChange={(event) => onExactTimeChange?.(event.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : null}
               <fieldset className="space-y-2">
                 <legend className={labelBase}>{t("modals.viewing.slotLabel")}</legend>
                 <div className="space-y-2">
@@ -173,7 +236,7 @@ export default function ViewingRequestModal({
                         checked={slot === value}
                         onChange={() => onSlotChange(value)}
                         className="h-4 w-4 accent-black"
-                        required
+                        required={!showExactSchedule || !exactDate}
                       />
                       {t(`modals.viewing.slots.${value}`)}
                     </label>

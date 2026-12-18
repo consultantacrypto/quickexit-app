@@ -27,6 +27,9 @@
   body:has([data-listing-mobile-cta]) {
     padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
+  body:has([data-listing-mobile-cta="schedule"]) {
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Wallets hero. Decorative only: the headline and device photo paint without these. */

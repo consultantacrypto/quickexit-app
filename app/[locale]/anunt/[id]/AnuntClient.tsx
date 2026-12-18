@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations, useLocale } from "next-intl";
 import { Link, useRouter } from "@/src/i18n/navigation";
-import { MessagesSquare, Loader2 } from "lucide-react";
+import { Calendar, MessagesSquare, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import AuthModal from "@/app/components/AuthModal";
 import AdCard from "@/app/components/AdCard";
@@ -80,6 +80,11 @@ import { isListingMobileCtaEligible } from "@/lib/listingWhatsApp";
 import PremiumSellerCard from "./PremiumSellerCard";
 import StickyContactBar from "./StickyContactBar";
 import ViewingRequestModal, { type ViewingSlotValue } from "./ViewingRequestModal";
+import {
+  bucharestISODate,
+  listingCategoryIsAuto,
+  slotForPreferredDate,
+} from "@/lib/viewingSchedule";
 
 const ListingModals = dynamic(() => import("./ListingModals"), {
   ssr: false,
@@ -407,6 +412,21 @@ export default function AnuntClient({
   const [isSubmittingViewing, setIsSubmittingViewing] = useState(false);
   const [viewingSuccess, setViewingSuccess] = useState(false);
   const [viewingActionMessage, setViewingActionMessage] = useState<{ type: "error"; text: string } | null>(null);
+  const [scheduleLeadOpen, setScheduleLeadOpen] = useState(false);
+  const [scheduleName, setScheduleName] = useState("");
+  const [schedulePhone, setSchedulePhone] = useState("");
+  const [scheduleSlot, setScheduleSlot] = useState<ViewingSlotValue | "">("");
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [scheduleTime, setScheduleTime] = useState("");
+  const [scheduleMessage, setScheduleMessage] = useState("");
+  const [scheduleConsent, setScheduleConsent] = useState(false);
+  const [isSubmittingScheduleLead, setIsSubmittingScheduleLead] = useState(false);
+  const [scheduleLeadSuccess, setScheduleLeadSuccess] = useState(false);
+  const [scheduleLeadRef, setScheduleLeadRef] = useState<string | null>(null);
+  const [scheduleLeadActionMessage, setScheduleLeadActionMessage] = useState<{
+    type: "error";
+    text: string;
+  } | null>(null);
 
   const router = useRouter();
   const [isOpeningRoom, setIsOpeningRoom] = useState(false);
@@ -783,6 +803,7 @@ export default function AnuntClient({
     canUseClassicOfferFlow,
   });
   const scheduleViewingCta = adData.scheduleViewingCta === true;
+  const scheduleTestDrive = listingCategoryIsAuto(adData.category);
   const primaryOfferLabel = scheduleViewingCta
     ? t("detailV2.cta.primaryScheduleViewingWhatsApp")
     : t("detailV2.cta.primaryMakeOffer");
@@ -991,6 +1012,8 @@ export default function AnuntClient({
     if (errorCode === "invalid_phone") return t("errors.inquiryInvalidPhone");
     if (errorCode === "name_required") return t("errors.viewingNameRequired");
     if (errorCode === "invalid_slot") return t("errors.viewingSlotRequired");
+    if (errorCode === "invalid_date") return t("errors.viewingDateInvalid");
+    if (errorCode === "invalid_time") return t("errors.viewingTimeInvalid");
     if (errorCode === "consent_required") return t("errors.inquiryConsentRequired");
     if (errorCode === "message_too_long") return t("errors.inquiryMessageTooLong");
     if (errorCode === "rate_limited") return t("errors.inquiryRateLimited");
@@ -1200,6 +1223,116 @@ export default function AnuntClient({
     }
   };
 
+  const openScheduleLeadModal = () => {
+    setScheduleLeadOpen(true);
+    setScheduleLeadSuccess(false);
+    setScheduleLeadRef(null);
+    setScheduleLeadActionMessage(null);
+  };
+
+  const onScheduleSlotChange = (value: ViewingSlotValue) => {
+    setScheduleSlot(value);
+    if (value === "today") setScheduleDate(bucharestISODate());
+    else if (value === "tomorrow") setScheduleDate(bucharestISODate(new Date(), 1));
+    else setScheduleDate("");
+  };
+
+  const onScheduleDateChange = (value: string) => {
+    setScheduleDate(value);
+    const derived = value ? slotForPreferredDate(value) : null;
+    if (derived) setScheduleSlot(derived);
+  };
+
+  const submitScheduleLead = async () => {
+    if (!scheduleName.trim()) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.viewingNameRequired") });
+      return;
+    }
+    if (!schedulePhone.trim()) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.inquiryInvalidPhone") });
+      return;
+    }
+    if (!scheduleSlot && !scheduleDate) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.viewingSlotRequired") });
+      return;
+    }
+    if (!scheduleConsent) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.inquiryConsentRequired") });
+      return;
+    }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const attribution = resolveViewingAttribution();
+    setIsSubmittingScheduleLead(true);
+    setScheduleLeadActionMessage(null);
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+    const slot =
+      scheduleSlot ||
+      (scheduleDate ? slotForPreferredDate(scheduleDate) : null) ||
+      "this_week";
+    try {
+      const response = await fetch(`/api/listings/${adData.id}/viewing-request`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers,
+        body: JSON.stringify({
+          kind: "viewing",
+          name: scheduleName,
+          phone: schedulePhone,
+          preferred_slot: slot,
+          preferred_date: scheduleDate || null,
+          preferred_time: scheduleTime || null,
+          message: scheduleMessage,
+          consent: scheduleConsent,
+          locale: locale === "en" ? "en" : "ro",
+          utm: attribution.utm,
+          attribution_first: attribution.attribution_first,
+          attribution_last: attribution.attribution_last,
+          heard_from: attribution.heard_from,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error_code?: unknown;
+        ref?: unknown;
+      } | null;
+      if (!response.ok) {
+        throw Object.assign(new Error("schedule_lead_failed"), {
+          errorCode: payload?.error_code,
+        });
+      }
+      setScheduleLeadRef(typeof payload?.ref === "string" ? payload.ref : null);
+      setScheduleLeadSuccess(true);
+      reportListingTrafficLead("inquiry");
+      setScheduleName("");
+      setSchedulePhone("");
+      setScheduleSlot("");
+      setScheduleDate("");
+      setScheduleTime("");
+      setScheduleMessage("");
+      setScheduleConsent(false);
+      trackEvent("submit_schedule_viewing_lead", {
+        listing_id: adData.id,
+        category: adData.category || "unknown",
+        status: "recorded",
+      });
+    } catch (err) {
+      const errorCode =
+        err && typeof err === "object" && "errorCode" in err
+          ? (err as { errorCode?: unknown }).errorCode
+          : null;
+      setScheduleLeadActionMessage({
+        type: "error",
+        text: viewingErrorCopy(errorCode),
+      });
+    } finally {
+      setIsSubmittingScheduleLead(false);
+    }
+  };
+
   const cryptoNotice = readListingCryptoPayment(adData);
   const renderConversionPanel = () => (
     <div className="rounded-[2rem] border-[3px] border-black bg-white p-5 shadow-[10px_10px_0_0_rgba(0,0,0,0.95)] md:p-6 md:shadow-[12px_12px_0_0_#FFD100]">
@@ -1299,6 +1432,32 @@ export default function AnuntClient({
       />
 
       <div className="space-y-2.5">
+        <button
+          type="button"
+          data-schedule-viewing-lead=""
+          onClick={() => {
+            trackEvent("click_schedule_viewing_lead", {
+              listing_id: adData.id,
+              category: adData.category || "unknown",
+              interaction_source: "listing_detail",
+            });
+            openScheduleLeadModal();
+          }}
+          className="w-full rounded-2xl border-[3px] border-black bg-[#FFD100] px-4 py-3.5 text-black shadow-[4px_4px_0_0_#000] transition duration-150 hover:brightness-105 motion-reduce:transition-none"
+        >
+          <span className="flex items-center justify-center gap-2 text-sm font-black uppercase tracking-wider">
+            <Calendar className="h-4 w-4 shrink-0" aria-hidden />
+            {t("detailV2.cta.primaryScheduleViewing")}
+          </span>
+          {scheduleTestDrive ? (
+            <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide">
+              {t("detailV2.cta.scheduleViewingTestDrive")}
+            </span>
+          ) : null}
+        </button>
+        <p className="text-center text-[11px] font-semibold leading-relaxed text-neutral-700">
+          {t("detailV2.cta.scheduleViewingHint")}
+        </p>
         <button
           type="button"
           onClick={() => {
@@ -2001,6 +2160,37 @@ export default function AnuntClient({
             }}
           />
         ) : null}
+        {scheduleLeadOpen ? (
+          <ViewingRequestModal
+            title={listingTitle.trim() || t("meta.listingFallback")}
+            name={scheduleName}
+            phone={schedulePhone}
+            slot={scheduleSlot}
+            message={scheduleMessage}
+            consent={scheduleConsent}
+            success={scheduleLeadSuccess}
+            submitting={isSubmittingScheduleLead}
+            actionMessage={scheduleLeadActionMessage}
+            showExactSchedule
+            exactDate={scheduleDate}
+            exactTime={scheduleTime}
+            reference={scheduleLeadRef}
+            onNameChange={setScheduleName}
+            onPhoneChange={setSchedulePhone}
+            onSlotChange={onScheduleSlotChange}
+            onExactDateChange={onScheduleDateChange}
+            onExactTimeChange={setScheduleTime}
+            onMessageChange={setScheduleMessage}
+            onConsentChange={setScheduleConsent}
+            onSubmit={() => void submitScheduleLead()}
+            onClose={() => setScheduleLeadOpen(false)}
+            onSuccessClose={() => {
+              setScheduleLeadOpen(false);
+              setScheduleLeadSuccess(false);
+              setScheduleLeadRef(null);
+            }}
+          />
+        ) : null}
       </div>
 
       {showMobileCta ? (
@@ -2014,9 +2204,23 @@ export default function AnuntClient({
           whatsappLabel={t("premiumSeller.whatsapp")}
           whatsappAriaLabel={t("mobileCta.whatsappAria")}
           barLabel={t("mobileCta.label")}
+          scheduleLabel={t("detailV2.cta.primaryScheduleViewing")}
+          scheduleSubtitle={
+            scheduleTestDrive ? t("detailV2.cta.scheduleViewingTestDrive") : undefined
+          }
+          scheduleAriaLabel={t("mobileCta.scheduleViewingAria")}
+          onScheduleViewing={() => {
+            trackEvent("click_schedule_viewing_lead", {
+              listing_id: adData.id,
+              category: adData.category || "unknown",
+              interaction_source: "mobile_sticky_bar",
+            });
+            openScheduleLeadModal();
+          }}
           suspended={
             Boolean(activeModal) ||
             viewingOpen ||
+            scheduleLeadOpen ||
             financingModalOpen ||
             imageLightboxOpen ||
             showAuthModal
