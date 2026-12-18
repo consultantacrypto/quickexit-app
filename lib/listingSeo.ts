@@ -90,28 +90,54 @@ function getEnv(name: string): string | null {
   return v.trim();
 }
 
-function createServerSupabase(): SupabaseClient | null {
+/** Same public ISR window as the homepage, /anunturi, /cauta and /licitatii. */
+export const PUBLIC_LISTING_PAGE_REVALIDATE_SECONDS = 60;
+
+export type PublicListingReadCache = { revalidate: number };
+
+function createServerSupabase(cache?: PublicListingReadCache): SupabaseClient | null {
   const supabaseUrl = getEnv("NEXT_PUBLIC_SUPABASE_URL");
   const supabaseAnonKey = getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   if (!supabaseUrl || !supabaseAnonKey) return null;
+  const revalidate =
+    cache && Number.isFinite(cache.revalidate) && cache.revalidate > 0
+      ? cache.revalidate
+      : null;
 
   return createClient(supabaseUrl, supabaseAnonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
-      fetch: (url, options) =>
-        fetch(url, {
-          ...options,
-          cache: "no-store",
-        }),
+      fetch: (url, options) => {
+        // cache: "no-store" forces the route dynamic. Listing detail opts into
+        // the route revalidate window instead. Other callers stay uncached.
+        if (revalidate == null) {
+          return fetch(url, {
+            ...options,
+            cache: "no-store",
+          });
+        }
+        const rest = { ...(options ?? {}) };
+        delete (rest as { cache?: RequestCache }).cache;
+        // force-cache is required for fetches that send an apikey header.
+        // The route revalidate window still refreshes them.
+        return fetch(url, {
+          ...rest,
+          cache: "force-cache",
+          next: { revalidate },
+        });
+      },
     },
   });
 }
 
-export async function fetchPublicListingSeoRow(id: string): Promise<ListingSeoRow | null> {
+export async function fetchPublicListingSeoRow(
+  id: string,
+  cache?: PublicListingReadCache,
+): Promise<ListingSeoRow | null> {
   const listingId = typeof id === "string" ? id.trim() : "";
   if (!listingId) return null;
 
-  const supabase = createServerSupabase();
+  const supabase = createServerSupabase(cache);
   if (!supabase) {
     console.warn("listingSeo.fetchPublicListingSeoRow missing env");
     return null;
@@ -150,11 +176,14 @@ export async function fetchPublicListingSeoRow(id: string): Promise<ListingSeoRo
   return toPublicListingPayload(data as unknown as ListingSeoRow);
 }
 
-export async function fetchPublicListingDetail(id: string): Promise<PublicListingRow | null> {
+export async function fetchPublicListingDetail(
+  id: string,
+  cache?: PublicListingReadCache,
+): Promise<PublicListingRow | null> {
   const listingId = typeof id === "string" ? id.trim() : "";
   if (!listingId) return null;
 
-  const supabase = createServerSupabase();
+  const supabase = createServerSupabase(cache);
   if (!supabase) return null;
 
   const { data, error } = await queryToleratingMissingVerifiedQe(
@@ -179,9 +208,10 @@ export async function fetchPublicListingDetail(id: string): Promise<PublicListin
 
 export async function fetchListingSellerContext(
   userId: string,
-  listingId: string
+  listingId: string,
+  cache?: PublicListingReadCache,
 ): Promise<ListingSellerContext> {
-  const supabase = createServerSupabase();
+  const supabase = createServerSupabase(cache);
   if (!supabase) {
     return { profile: null, otherListings: [], activeCount: null };
   }
@@ -224,9 +254,10 @@ export async function fetchListingSellerContext(
 
 export async function fetchSimilarListings(
   category: string,
-  listingId: string
+  listingId: string,
+  cache?: PublicListingReadCache,
 ): Promise<PublicListingRow[]> {
-  const supabase = createServerSupabase();
+  const supabase = createServerSupabase(cache);
   if (!supabase) return [];
 
   const { data } = await queryToleratingMissingVerifiedQe(

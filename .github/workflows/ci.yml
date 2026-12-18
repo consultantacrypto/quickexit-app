@@ -99,6 +99,9 @@ jobs:
       - name: Listing traffic UTM visits
         run: npx tsx scripts/assert-listing-traffic.ts
 
+      - name: Server listing visits
+        run: npx tsx scripts/assert-server-listing-visits.ts
+
       - name: Offer and checkout attribution
         run: npm run assert:offer-attribution
 

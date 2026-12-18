@@ -7,6 +7,7 @@ import {
   applyListingLocationToDetails,
   locationFromFormData,
 } from "@/lib/listingLocation";
+import { revalidatePublicListing } from "@/lib/revalidatePublicListing";
 
 function extractBearerToken(req: Request): string | null {
   const header = req.headers.get("authorization") || req.headers.get("Authorization");
@@ -133,6 +134,7 @@ export async function POST(
       return NextResponse.json({ error: "Eroare la salvare." }, { status: 500 });
     }
 
+    revalidatePublicListing(listingId);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Eroare la salvare." }, { status: 500 });

@@ -21,6 +21,7 @@ import {
   storedCheckoutSessionId,
 } from '@/lib/stripeListingFulfillment';
 import { resolveListingPackageIdFromRow } from '@/lib/listingSaleStrategy';
+import { revalidatePublicListing } from '@/lib/revalidatePublicListing';
 import { getPriceIdForPackageId } from '@/lib/stripePackages';
 
 export async function POST(req: Request) {
@@ -237,6 +238,7 @@ export async function POST(req: Request) {
               activation,
               paidAmount,
             });
+            revalidatePublicListing(listingId);
             return NextResponse.json({ received: true, type: 'listing' });
           }
         }
@@ -347,6 +349,7 @@ export async function POST(req: Request) {
           return new NextResponse('Eroare activare listing', { status: 500 });
         }
         console.log('[webhook] listing activat', { sessionId: session.id, listingId, packageId, paidAmount });
+        revalidatePublicListing(listingId);
         return NextResponse.json({ received: true, type: 'listing' });
       }
 

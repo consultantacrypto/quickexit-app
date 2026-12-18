@@ -1,5 +1,5 @@
 import createMiddleware from "next-intl/middleware";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import {
   canonicalRedirectUrl,
   isPublicListingMediaPath,
@@ -8,6 +8,7 @@ import {
 } from "./lib/seoRedirects";
 import { routing } from "./src/i18n/routing";
 import { refreshSupabaseSession } from "./lib/supabase/middleware";
+import { scheduleListingServerVisit } from "./lib/listingServerVisitSchedule";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -23,7 +24,12 @@ function currentUrl(request: NextRequest): URL {
   });
 }
 
-export async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
+  const response = await routeRequest(request);
+  return scheduleListingServerVisit(request, response, event);
+}
+
+async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   // Before the canonical 308 and next-intl's default 307. Listing images have
   // no locale page; either redirect would send /media/listings/... to
