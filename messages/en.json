@@ -345,7 +345,7 @@
     "publishListing": "Publish listing",
     "backHome": "← Back to home",
     "sellerPackagesTitle": "Seller listing packages",
-    "socialPromoPromise": "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X",
+    "socialPromoPromise": "Your listing appears on YouTube, TikTok, Instagram and X within one hour of payment (between 08:00 and 22:00). If you pay at night, it appears by 09:00 in the morning.",
     "auctionSectionTitle": "Open auction — 30 days",
     "extendedVisibility": "Extended visibility",
     "auctionListingFee": "Auction listing fee",
@@ -808,7 +808,7 @@
       "setWatchBox": "Watch + box"
     },
     "packages": {
-      "socialPromoPromise": "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X",
+      "socialPromoPromise": "Your listing appears on YouTube, TikTok, Instagram and X within one hour of payment (between 08:00 and 22:00). If you pay at night, it appears by 09:00 in the morning.",
       "economy": {
         "title": "Maximum exposure",
         "duration": "30 days",
@@ -1061,7 +1061,8 @@
     }
   },
   "ListingDetail": {
-    "socialPromoPromise": "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X",
+    "socialPromoBadge": "Promoted on YouTube, TikTok, Instagram and X",
+    "socialPromoSellerCta": "Want your listing promoted too? List it on quickexit.ro",
     "meta": {
       "unavailableTitle": "Listing unavailable | Quick Exit",
       "unavailableDescription": "This listing is not publicly available at the moment.",

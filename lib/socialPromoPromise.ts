@@ -1,6 +1,8 @@
 /**
- * Public promise shown next to paid listing packages and on paid or promoted listings.
- * Copy lives in messages/{ro,en}.json. This helper only decides where the line is relevant.
+ * Seller timing promise for package selection and checkout.
+ * Public listing pages use the short buyer badge plus a discreet seller CTA.
+ * Copy lives in messages/{ro,en}.json. listingShowsSocialPromo decides
+ * whether a public listing shows that buyer badge.
  */
 
 import { isCatalogOffer } from "@/lib/listingInventory";
@@ -9,11 +11,21 @@ import {
   parseListingSalePackageId,
 } from "@/lib/listingSaleStrategy";
 
+export const SOCIAL_PROMO_BADGE_RO = "Promovat pe YouTube, TikTok, Instagram și X";
+
+export const SOCIAL_PROMO_BADGE_EN = "Promoted on YouTube, TikTok, Instagram and X";
+
+export const SOCIAL_PROMO_SELLER_CTA_RO =
+  "Vrei și tu anunțul promovat? Listează pe quickexit.ro";
+
+export const SOCIAL_PROMO_SELLER_CTA_EN =
+  "Want your listing promoted too? List it on quickexit.ro";
+
 export const SOCIAL_PROMO_PROMISE_RO =
-  "Promovat în max. 1 oră de la plată, pentru plăți între 08:00 și 22:00. Înainte de 08:00 sau după 22:00, până la 09:00 (ora Bucureștiului): clip pe YouTube, TikTok, Instagram + post pe X";
+  "Anunțul tău apare pe YouTube, TikTok, Instagram și X în cel mult o oră de la plată (între 08:00 și 22:00). Dacă plătești noaptea, apare până la 09:00 dimineața.";
 
 export const SOCIAL_PROMO_PROMISE_EN =
-  "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X";
+  "Your listing appears on YouTube, TikTok, Instagram and X within one hour of payment (between 08:00 and 22:00). If you pay at night, it appears by 09:00 in the morning.";
 
 function detailsRecord(details: unknown): Record<string, unknown> | null {
   if (!details || typeof details !== "object" || Array.isArray(details)) return null;
