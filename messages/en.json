@@ -1239,7 +1239,9 @@
         "secondarySendOffer": "Send offer",
         "secondaryAuctionTerms": "View auction terms",
         "secondaryFinancing": "Calculate financing",
-        "otherOptions": "Other options"
+        "otherOptions": "Other options",
+        "scheduleViewingTestDrive": "or a test drive",
+        "scheduleViewingHint": "Pick a day and time · we'll call to confirm"
       },
       "trust": {
         "title": "Trust",
@@ -1268,6 +1270,8 @@
       "inquiryInvalidPhone": "Enter a valid phone number.",
       "viewingNameRequired": "Enter your name.",
       "viewingSlotRequired": "Choose when you want the viewing.",
+      "viewingDateInvalid": "Choose a valid day.",
+      "viewingTimeInvalid": "Choose a valid time.",
       "inquiryMessageTooLong": "The message is too long.",
       "inquiryRateLimited": "Too many requests. Please try again later.",
       "inquiryDuplicate": "You already sent a recent request for this listing.",
@@ -1522,6 +1526,10 @@
         "phoneLabel": "Phone",
         "phonePlaceholder": "Phone number",
         "slotLabel": "Preferred time",
+        "dateLabel": "Preferred day",
+        "timeLabel": "Preferred time of day",
+        "exactHint": "Pick a day and a time, or a quick window.",
+        "successRefLabel": "Reference",
         "slots": {
           "today": "Today",
           "tomorrow": "Tomorrow",
