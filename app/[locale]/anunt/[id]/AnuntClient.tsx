@@ -1794,7 +1794,15 @@ export default function AnuntClient({
                 {renderTitle(listingTitle)}
               </h1>
               {showSocialPromo ? (
-                <SocialPromoPromise text={t("socialPromoPromise")} className="mt-3" />
+                <div className="mt-3 space-y-2">
+                  <SocialPromoPromise text={t("socialPromoBadge")} />
+                  <Link
+                    href="/pune-anunt"
+                    className="inline-block max-w-full py-1 text-xs font-semibold leading-snug text-neutral-600 underline decoration-neutral-400 underline-offset-2 transition-colors hover:text-black hover:decoration-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  >
+                    {t("socialPromoSellerCta")}
+                  </Link>
+                </div>
               ) : null}
               {fm ? <FutureMobilityAvailabilityLine fm={fm} /> : null}
             </div>
