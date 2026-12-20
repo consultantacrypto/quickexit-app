@@ -24,16 +24,28 @@ export const MEDIA_SERVICE_PAGE_PATH = "/servicii-media";
 export const MEDIA_SERVICE_SEO = {
   title: "Servicii media pentru vânzare rapidă | Quick Exit",
   description:
-    "Clipuri verticale pentru vânzare rapidă: pachete Esențial, Accelerare și Custom. Trimite anunțul și te contactăm în cel mult 24h.",
+    "Producție video de vânzare, nu doar clipuri AI: voce în română, hook, preț și distribuție pe 6 canale. Pachete Esențial, Accelerare și Custom.",
 } as const;
+
+export const MEDIA_SERVICE_PLATFORMS = [
+  "YouTube Shorts",
+  "TikTok",
+  "Instagram",
+  "Facebook",
+  "X",
+  "LinkedIn",
+] as const;
 
 export type MediaServicePackage = {
   id: MediaServicePackageId;
   name: string;
   priceRon: number | null;
   priceLabel: string;
+  clipLabel: string;
   audience: string;
   includes: string[];
+  platforms: readonly string[];
+  popular?: boolean;
 };
 
 export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServicePackage> = {
@@ -42,31 +54,38 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     name: "Esențial",
     priceRon: 1000,
     priceLabel: "1.000 RON",
+    clipLabel: "5 clipuri",
     audience: "Mașini și apartamente standard",
     includes: [
-      "5 clipuri verticale orientate pe vânzare (YouTube Shorts, TikTok, Instagram, Facebook Reels)",
-      "Text optimizat",
-      "Listare și distribuție pe canalele QuickExit",
+      "5 clipuri verticale orientate pe vânzare",
+      "Voce în română, hook, preț și CTA",
+      "Text optimizat pentru anunț",
+      "Distribuție pe canalele QuickExit",
     ],
+    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook"],
   },
   accelerare: {
     id: "accelerare",
     name: "Accelerare",
     priceRon: 2000,
     priceLabel: "2.000 RON",
+    clipLabel: "10 clipuri + strategie & raport",
     audience: "Proprietăți 180.000–500.000 € și mașini premium",
     includes: [
       "10 clipuri din unghiuri diferite",
       "Strategie de vânzare și optimizare anunț",
-      "Distribuție completă (inclusiv X și LinkedIn unde e relevant)",
+      "Distribuție completă pe 6 canale",
       "Raport de rezultate",
     ],
+    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    popular: true,
   },
   custom: {
     id: "custom",
     name: "Custom / Portofoliu",
     priceRon: null,
     priceLabel: "La cerere",
+    clipLabel: "Clipuri la cerere",
     audience:
       "Vile peste 500.000 €, hoteluri, comercial, terenuri mari, dezvoltatori, dealeri multi-activ",
     includes: [
@@ -75,8 +94,59 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       "Strategie completă de vânzare",
       "Conexiune cu rețeaua de cumpărători",
     ],
+    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
   },
 };
+
+export const MEDIA_SERVICE_SHOWCASE = [
+  {
+    id: "imobiliare",
+    format: "Imobiliare Premium",
+    hook: "Apartament gata de mutat. Preț clar. Vizionare rapidă.",
+    priceTag: "185.000 €",
+    poster: null,
+    youtubeUrl: "https://youtube.com/shorts/b2wJ04bEJJs",
+  },
+  {
+    id: "auto",
+    format: "Auto",
+    hook: "Mașină verificată. Istoric clar. Programare azi.",
+    priceTag: "42.900 €",
+    poster: null,
+    youtubeUrl: "https://youtube.com/shorts/KH__KGaZui0",
+  },
+  {
+    id: "vila",
+    format: "Vilă / Investiție",
+    hook: "Randament și locație. Pentru cumpărători de investiție.",
+    priceTag: "La cerere",
+    poster: null,
+    youtubeUrl: "https://youtube.com/shorts/VpioLWUOnHI",
+  },
+] as const;
+
+export const MEDIA_SERVICE_SHOOTING_GUIDE = [
+  {
+    title: "Șterge lentila",
+    body: "O lentilă curată face diferența dintre un clip clar și unul cețos.",
+  },
+  {
+    title: "Lumină naturală",
+    body: "Filmează ziua, lângă fereastră sau afară. Evită contre-jour puternic.",
+  },
+  {
+    title: "Unghiuri cheie",
+    body: "Interior și exterior: față, lateral, living, bucătărie, dormitor sau habitaclu.",
+  },
+  {
+    title: "Detalii care vând",
+    body: "Finisaje, kilometraj, view, parcare, avarii — ce întreabă cumpărătorul primul.",
+  },
+  {
+    title: "Trimite din telefon",
+    body: "Pozele și clipurile scurte ajung. Noi facem scriptul, vocea, editarea și distribuția.",
+  },
+] as const;
 
 export const MEDIA_SERVICE_ASSET_OPTIONS: Array<{
   id: MediaServiceAssetType;
@@ -112,7 +182,7 @@ export const MEDIA_SERVICE_HOW_STEPS = [
   },
   {
     title: "Filmăm și edităm",
-    body: "Pregătim clipuri verticale orientate pe vânzare, cu text optimizat pentru cumpărători.",
+    body: "Facem script, voce în română, editare, hook, preț și CTA.",
   },
   {
     title: "Distribuim + raport",

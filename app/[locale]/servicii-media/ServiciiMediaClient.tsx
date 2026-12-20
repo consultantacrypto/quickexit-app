@@ -9,11 +9,13 @@ import {
   MEDIA_SERVICE_HOW_STEPS,
   MEDIA_SERVICE_PACKAGE_IDS,
   MEDIA_SERVICE_PACKAGES,
+  MEDIA_SERVICE_SHOOTING_GUIDE,
   mediaServicePackageCta,
   recommendMediaServicePackage,
   type MediaServiceAssetType,
   type MediaServicePackageId,
 } from "@/lib/media-packages";
+import MediaPhoneShowcase, { PhoneFrame } from "./MediaPhoneShowcase";
 
 const LISTING_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -163,8 +165,8 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F4EC] px-4 pb-28 pt-20 font-sans text-neutral-900 antialiased selection:bg-[#FFD100]/40 md:px-8">
-      <div className="mx-auto max-w-7xl space-y-14 md:space-y-20">
+    <div className="min-h-screen bg-[#F7F4EC] px-4 pb-28 pt-8 font-sans text-neutral-900 antialiased selection:bg-[#FFD100]/40 md:px-8 md:pt-16">
+      <div className="mx-auto max-w-7xl space-y-10 md:space-y-16">
         <nav
           aria-label="Breadcrumb"
           className="text-[11px] font-bold uppercase tracking-widest text-neutral-500"
@@ -180,34 +182,59 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
           </ol>
         </nav>
 
-        <header className="rounded-[2rem] border-[3px] border-black bg-black p-8 text-white shadow-[10px_10px_0_0_#FFD100] md:p-12 lg:p-14">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#FFD100]/90 md:text-[11px]">
-              QuickExit
-            </p>
-            <h1 className="mt-5 text-3xl font-black uppercase italic leading-[1.05] tracking-tight md:text-5xl lg:text-[3.35rem]">
-              Vinde mai repede cu clipuri care aduc cumpărători
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-sm font-medium leading-relaxed text-neutral-300 md:text-base">
-              Pachete media pentru anunțuri Auto, Apartament, Vilă și portofoliu. Preț la vedere
-              pentru Esențial și Accelerare; Custom, la cerere.
-            </p>
-          </div>
-          <div className="mx-auto mt-10 flex max-w-xl flex-col gap-3 sm:flex-row sm:justify-center sm:gap-4">
-            <a
-              href="#pachete"
-              className="inline-flex flex-1 items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD100] px-6 py-4 text-center text-xs font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_#000] transition hover:brightness-105 sm:flex-initial"
-            >
-              Vezi pachetele
-            </a>
-            <a
-              href="#formular"
-              className="inline-flex flex-1 items-center justify-center rounded-2xl border-[3px] border-white bg-transparent px-6 py-4 text-center text-xs font-black uppercase tracking-widest text-white transition hover:bg-white hover:text-black sm:flex-initial"
-            >
-              Trimite cererea
-            </a>
+        <header className="overflow-hidden rounded-[2rem] border-[3px] border-black bg-black text-white shadow-[10px_10px_0_0_#FFD100]">
+          <div className="grid gap-6 p-5 md:grid-cols-[1.15fr_0.85fr] md:items-center md:gap-8 md:p-10 lg:p-12">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#FFD100]/90 md:text-[11px]">
+                QuickExit Media
+              </p>
+              <h1 className="mt-3 text-[1.7rem] font-black uppercase italic leading-[1.02] tracking-tight md:mt-4 md:text-5xl lg:text-[3.2rem]">
+                Vinde mai repede cu clipuri care aduc cumpărători
+              </h1>
+              <p className="mt-4 max-w-xl text-sm font-medium leading-relaxed text-neutral-300 md:mt-5 md:text-base">
+                Producție de vânzare: voce în română, hook, preț și CTA. Distribuim pe 6 canale și
+                către audiența QuickExit. Pachete independente de checkout-ul de publicare.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2 md:mt-5">
+                {["Voce RO", "Hook + preț", "6 canale", "Audiență QE"].map((chip) => (
+                  <span
+                    key={chip}
+                    className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFD100]"
+                  >
+                    {chip}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row md:mt-8">
+                <a
+                  href="#pachete"
+                  className="inline-flex items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD100] px-6 py-3.5 text-center text-xs font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_#000] transition hover:brightness-105 md:py-4"
+                >
+                  Vezi pachetele
+                </a>
+                <a
+                  href="#showcase"
+                  className="inline-flex items-center justify-center rounded-2xl border-[3px] border-white bg-transparent px-6 py-3.5 text-center text-xs font-black uppercase tracking-widest text-white transition hover:bg-white hover:text-black md:py-4"
+                >
+                  Vezi clipurile
+                </a>
+              </div>
+            </div>
+            <div className="hidden justify-center md:flex md:justify-end">
+              <div className="origin-center scale-[0.92] md:rotate-3 md:scale-100">
+                <PhoneFrame
+                  kind="imobiliare"
+                  format="Imobiliare"
+                  hook="Hook. Preț. CTA."
+                  priceTag="9:16"
+                  compact
+                />
+              </div>
+            </div>
           </div>
         </header>
+
+        <MediaPhoneShowcase />
 
         <section aria-labelledby="asset-selector-heading" className="scroll-mt-28">
           <h2
@@ -275,59 +302,79 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
             id="packages-heading"
             className="text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
           >
-            Pachete
+            Pachete media
           </h2>
-          <div className="mt-8 grid gap-5 lg:grid-cols-3 lg:gap-6">
+          <p className="mt-3 max-w-2xl text-sm font-medium leading-relaxed text-neutral-600 md:text-base">
+            Pachete independente de checkout-ul de publicare. Alegi aici producția video; publicarea
+            anunțului rămâne neschimbată.
+          </p>
+          <div className="mt-8 grid gap-4 lg:grid-cols-3 lg:gap-6">
             {MEDIA_SERVICE_PACKAGE_IDS.map((id) => {
               const item = MEDIA_SERVICE_PACKAGES[id];
-              const featured = id === recommended;
+              const recommendedHere = id === recommended;
+              const popular = Boolean(item.popular);
+              const dark = popular;
               return (
                 <article
                   key={id}
-                  className={`flex h-full flex-col rounded-[2rem] border-[3px] border-black p-6 shadow-[8px_8px_0_0_rgba(0,0,0,0.08)] md:p-8 ${
-                    featured ? "bg-black text-white shadow-[8px_8px_0_0_#FFD100]" : "bg-white text-black"
+                  className={`flex h-full flex-col rounded-[1.75rem] border-[3px] border-black p-5 md:p-7 ${
+                      dark
+                      ? "bg-black text-white shadow-[8px_8px_0_0_#FFD100]"
+                      : recommendedHere
+                        ? "bg-white text-black shadow-[8px_8px_0_0_#FFD100] ring-2 ring-[#FFD100]"
+                        : "bg-white text-black shadow-[8px_8px_0_0_rgba(0,0,0,0.08)]"
                   }`}
                 >
+                  <div className="flex min-h-[1.75rem] flex-wrap gap-2">
+                    {popular ? (
+                      <span className="rounded-full bg-[#FFD100] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-black">
+                        Cel mai ales
+                      </span>
+                    ) : null}
+                    {recommendedHere ? (
+                      <span className="rounded-full bg-black px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFD100]">
+                        Recomandat
+                      </span>
+                    ) : null}
+                  </div>
                   <p
-                    className={`mb-3 inline-flex min-h-[1.5rem] w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${
-                      featured ? "bg-[#FFD100] text-black" : "invisible"
-                    }`}
-                  >
-                    Recomandat pentru tine
-                  </p>
-                  <p
-                    className={`text-[10px] font-black uppercase tracking-[0.22em] ${
-                      featured ? "text-[#FFD100]" : "text-neutral-500"
+                    className={`mt-4 text-[11px] font-black uppercase tracking-[0.22em] ${
+                      dark ? "text-[#FFD100]" : "text-neutral-500"
                     }`}
                   >
                     {item.name}
                   </p>
-                  <p
-                    className={`mt-3 min-h-[3.25rem] text-sm font-medium leading-relaxed ${
-                      featured ? "text-neutral-300" : "text-neutral-600"
-                    }`}
-                  >
-                    {item.audience}
-                  </p>
-                  <p
-                    className={`mt-6 text-2xl font-black italic tracking-tight ${
-                      featured ? "text-[#FFD100]" : "text-black"
-                    }`}
-                  >
+                  <p className={`mt-3 text-3xl font-black italic tracking-tight ${dark ? "text-[#FFD100]" : "text-black"}`}>
                     {item.priceLabel}
                   </p>
-                  <ul className="mt-6 flex-1 space-y-3">
+                  <p className={`mt-2 text-sm font-black ${dark ? "text-white" : "text-black"}`}>
+                    {item.clipLabel}
+                  </p>
+                  <p className={`mt-3 text-sm font-medium leading-relaxed ${dark ? "text-neutral-300" : "text-neutral-600"}`}>
+                    {item.audience}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {item.platforms.map((platform) => (
+                      <span
+                        key={platform}
+                        className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wide ${
+                          dark ? "bg-white/10 text-white" : "bg-[#F7F4EC] text-neutral-800"
+                        }`}
+                      >
+                        {platform}
+                      </span>
+                    ))}
+                  </div>
+                  <ul className="mt-5 flex-1 space-y-2.5">
                     {item.includes.map((feature) => (
                       <li key={feature} className="flex gap-3 text-sm font-medium leading-relaxed">
                         <span
                           aria-hidden
-                          className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${
-                            featured ? "bg-[#FFD100]" : "bg-black"
+                          className={`mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full ${
+                            dark ? "bg-[#FFD100]" : "bg-black"
                           }`}
                         />
-                        <span className={featured ? "text-neutral-200" : "text-neutral-700"}>
-                          {feature}
-                        </span>
+                        <span className={dark ? "text-neutral-200" : "text-neutral-700"}>{feature}</span>
                       </li>
                     ))}
                   </ul>
@@ -337,8 +384,8 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                       setPackageOverride(id);
                       document.getElementById("formular")?.scrollIntoView({ behavior: "smooth" });
                     }}
-                    className={`mt-8 inline-flex items-center justify-center rounded-2xl border-[3px] px-5 py-3.5 text-center text-[11px] font-black uppercase tracking-widest transition ${
-                      featured
+                    className={`mt-6 inline-flex w-full items-center justify-center rounded-2xl border-[3px] px-5 py-3.5 text-center text-[11px] font-black uppercase tracking-widest transition ${
+                      dark
                         ? "border-black bg-[#FFD100] text-black shadow-[4px_4px_0_0_#000] hover:brightness-105"
                         : "border-black bg-black text-[#FFD100] hover:bg-[#FFD100] hover:text-black"
                     }`}
@@ -349,6 +396,42 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
               );
             })}
           </div>
+        </section>
+
+        <section
+          id="poze-telefon"
+          aria-labelledby="phone-guide-heading"
+          className="scroll-mt-28 rounded-[2rem] border-[3px] border-black bg-white p-6 shadow-[10px_10px_0_0_rgba(0,0,0,0.06)] md:p-10"
+        >
+          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-neutral-500">
+            Pentru Auto și orice activ
+          </p>
+          <h2
+            id="phone-guide-heading"
+            className="mt-2 text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
+          >
+            Nu ai filmări? Îți ajung pozele făcute cu telefonul
+          </h2>
+          <p className="mt-3 max-w-3xl text-sm font-medium leading-relaxed text-neutral-600 md:text-base">
+            Trimite poze sau clipuri din telefon după ghidul de mai jos. Noi ne ocupăm de script,
+            voce, editare și distribuție pe toate canalele.
+          </p>
+          <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {MEDIA_SERVICE_SHOOTING_GUIDE.map((step, index) => (
+              <li
+                key={step.title}
+                className="rounded-[1.25rem] border-[3px] border-black bg-[#F7F4EC] p-4"
+              >
+                <span className="text-2xl font-black italic leading-none text-[#FFD100]">
+                  {index + 1}
+                </span>
+                <p className="mt-3 text-sm font-black uppercase italic tracking-tight text-black">
+                  {step.title}
+                </p>
+                <p className="mt-2 text-xs font-medium leading-relaxed text-neutral-600">{step.body}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section id="cum-functioneaza" aria-labelledby="how-heading" className="scroll-mt-28">
