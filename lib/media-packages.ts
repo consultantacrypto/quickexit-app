@@ -36,6 +36,17 @@ export const MEDIA_SERVICE_PLATFORMS = [
   "LinkedIn",
 ] as const;
 
+export type MediaServicePackageScope = {
+  distinctAssets: string;
+  creativeConcepts: string;
+  videoVariants: string;
+  publications: string;
+  distributionDuration: string;
+  revisionPolicy: string;
+  deliveryTime: string;
+  usageRights: string;
+};
+
 export type MediaServicePackage = {
   id: MediaServicePackageId;
   name: string;
@@ -45,8 +56,23 @@ export type MediaServicePackage = {
   audience: string;
   includes: string[];
   platforms: readonly string[];
+  scope: MediaServicePackageScope;
   popular?: boolean;
 };
+
+export const MEDIA_SERVICE_SCOPE_LABELS: Array<{
+  key: keyof MediaServicePackageScope;
+  label: string;
+}> = [
+  { key: "distinctAssets", label: "Active distincte" },
+  { key: "creativeConcepts", label: "Concepte creative" },
+  { key: "videoVariants", label: "Variante video" },
+  { key: "publications", label: "Publicări" },
+  { key: "distributionDuration", label: "Durată distribuție" },
+  { key: "revisionPolicy", label: "Revizii" },
+  { key: "deliveryTime", label: "Termen de livrare" },
+  { key: "usageRights", label: "Drepturi de utilizare" },
+];
 
 export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServicePackage> = {
   esential: {
@@ -63,6 +89,17 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       "Distribuție pe canalele QuickExit",
     ],
     platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook"],
+    scope: {
+      distinctAssets: "1 activ",
+      creativeConcepts: "1 concept creativ",
+      videoVariants: "5 variante video",
+      publications: "4 publicări (Shorts, TikTok, Instagram, Facebook)",
+      distributionDuration: "7 zile",
+      revisionPolicy: "1 rundă de revizii după prima livrare",
+      deliveryTime: "5 zile lucrătoare după materiale complete",
+      usageRights:
+        "Folosești clipurile pe canalele tale. QuickExit le poate publica pe canalele proprii pe durata pachetului.",
+    },
   },
   accelerare: {
     id: "accelerare",
@@ -78,6 +115,17 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       "Raport de rezultate",
     ],
     platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    scope: {
+      distinctAssets: "1 activ",
+      creativeConcepts: "2 concepte creative",
+      videoVariants: "10 variante video",
+      publications: "6 publicări (toate canalele pachetului)",
+      distributionDuration: "14 zile",
+      revisionPolicy: "2 runde de revizii după prima livrare",
+      deliveryTime: "7 zile lucrătoare după materiale complete",
+      usageRights:
+        "Folosești clipurile pe canalele tale. QuickExit le poate publica pe canalele proprii pe durata pachetului.",
+    },
     popular: true,
   },
   custom: {
@@ -95,6 +143,16 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       "Conexiune cu rețeaua de cumpărători",
     ],
     platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    scope: {
+      distinctAssets: "Portofoliu, la cerere",
+      creativeConcepts: "La cerere",
+      videoVariants: "La cerere",
+      publications: "La cerere",
+      distributionDuration: "La cerere",
+      revisionPolicy: "Stabilită în ofertă",
+      deliveryTime: "Stabilită în ofertă",
+      usageRights: "Stabilite în ofertă, înainte de producție",
+    },
   },
 };
 
@@ -178,7 +236,7 @@ export const MEDIA_SERVICE_ASSET_OPTIONS: Array<{
 export const MEDIA_SERVICE_HOW_STEPS = [
   {
     title: "Trimiți anunțul",
-    body: "Ne lași linkul QuickExit sau de pe imobiliare.ro, olx.ro, anuntul.ro — sau alt link public.",
+    body: "Ne lași linkul QuickExit sau de pe imobiliare.ro, olx.ro, anuntul.ro. Dacă nu ai link public, folosești fallback-ul manual din formular.",
   },
   {
     title: "Filmăm și edităm",
@@ -201,7 +259,11 @@ export const MEDIA_SERVICE_FAQ = [
   },
   {
     q: "Când plătesc pachetul?",
-    a: "Momentan înregistrăm cererea și te contactăm. Plata online se activează separat, după confirmare.",
+    a: "Momentan înregistrăm cererea și te contactăm. Plata online se activează separat, după confirmare. Poți alege și ordin de plată; producția începe numai după confirmarea încasării.",
+  },
+  {
+    q: "Ce se întâmplă dacă nu am un link public?",
+    a: "Bifează fallback-ul manual și descrie activul: tip, locație, preț și ce trebuie filmat. Revenim cu pașii pentru poze sau clipuri.",
   },
   {
     q: "Ce pachet mi se potrivește?",

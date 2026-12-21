@@ -215,6 +215,26 @@ export default async function MediaPage({ params, searchParams }: PageProps) {
           </ol>
         </nav>
 
+        <p className="rounded-2xl border-[3px] border-black bg-white px-4 py-3 text-sm font-medium text-neutral-700">
+          {loc === "en" ? (
+            <>
+              Standalone sales-video packages are on{" "}
+              <Link href="/servicii-media" className="font-black underline">
+                Media Services
+              </Link>
+              . This page remains the listing-combined QuickExit Media offer.
+            </>
+          ) : (
+            <>
+              Pachetele independente de clipuri de vânzare sunt pe{" "}
+              <Link href="/servicii-media" className="font-black underline">
+                Servicii Media
+              </Link>
+              . Pagina aceasta rămâne oferta QuickExit Media combinată cu anunțul.
+            </>
+          )}
+        </p>
+
         <header className="rounded-[2rem] border-[3px] border-black bg-black p-8 text-white shadow-[10px_10px_0_0_#FFD100] md:p-12 lg:p-14">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#FFD100]/90 md:text-[11px]">

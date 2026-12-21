@@ -147,5 +147,7 @@ assert(gallery.includes("ArrowRight"), "tab keyboard nav");
 assert(gallery.includes('rel="noopener noreferrer"'), "external rel");
 assert(page.includes("pricing.note"), "pricing note");
 assert(page.includes("requestMediaOffer"), "final media offer cta");
+assert(page.includes("/servicii-media"), "legacy media page points to canonical servicii-media");
+assert(page.includes("QuickExit Media"), "legacy media brand remains");
 
 console.log("OK media-page");

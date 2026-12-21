@@ -61,6 +61,15 @@ import {
   DEALER_CHECKOUT_TYPE,
   classifyDealerWebhookSession,
 } from "@/lib/dealerSubscription";
+import {
+  handleMediaServiceStripeEvent,
+  isMediaServiceCheckoutSession,
+} from "@/lib/mediaServiceWebhook";
+import {
+  createSupabaseMediaServiceStore,
+  resolveMediaServiceStore,
+  type MediaServiceStore,
+} from "@/lib/mediaServiceStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +77,7 @@ export const dynamic = "force-dynamic";
 export type StripeWebhookDeps = {
   supabase?: SupabaseClient;
   fetchImpl?: typeof fetch;
+  mediaServiceStore?: MediaServiceStore;
 };
 
 export async function POST(req: Request) {
@@ -219,6 +229,16 @@ export async function handleStripeWebhookRequest(req: Request, deps?: StripeWebh
       createClient(supabaseUrl, serviceRoleKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       })) as SupabaseClient;
+
+    const maybeSession = event.data?.object as Stripe.Checkout.Session | undefined;
+    if (maybeSession && isMediaServiceCheckoutSession(maybeSession)) {
+      const store =
+        deps?.mediaServiceStore ??
+        resolveMediaServiceStore() ??
+        createSupabaseMediaServiceStore(supabase);
+      const result = await handleMediaServiceStripeEvent({ event, store });
+      return NextResponse.json(result.body, { status: result.httpStatus });
+    }
 
     // --- async payment failed: never activate; maybe mark Media failed ---
     if (isAsyncPaymentFailedEvent(event.type)) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/src/i18n/navigation";
 import {
@@ -9,12 +9,18 @@ import {
   MEDIA_SERVICE_HOW_STEPS,
   MEDIA_SERVICE_PACKAGE_IDS,
   MEDIA_SERVICE_PACKAGES,
+  MEDIA_SERVICE_SCOPE_LABELS,
   MEDIA_SERVICE_SHOOTING_GUIDE,
   mediaServicePackageCta,
   recommendMediaServicePackage,
   type MediaServiceAssetType,
   type MediaServicePackageId,
 } from "@/lib/media-packages";
+import { MEDIA_SERVICE_BANK_TRANSFER } from "@/lib/mediaServiceCommercial";
+import {
+  persistMediaServiceUtm,
+  trackMediaServiceFunnelEvent,
+} from "@/lib/mediaServiceFunnel";
 import MediaPhoneShowcase, { PhoneFrame } from "./MediaPhoneShowcase";
 
 const LISTING_ID_RE =
@@ -47,6 +53,9 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   const [message, setMessage] = useState("");
   const [gdpr, setGdpr] = useState(false);
   const [website, setWebsite] = useState("");
+  const [manualFallback, setManualFallback] = useState(false);
+  const [assetNotes, setAssetNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"lead" | "bank_transfer">("lead");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +72,14 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   const selectedNote = MEDIA_SERVICE_ASSET_OPTIONS.find((item) => item.id === assetType)?.note;
   const ctaKind = mediaServicePackageCta(packageId);
 
+  useEffect(() => {
+    persistMediaServiceUtm(searchParams.toString());
+    trackMediaServiceFunnelEvent("view_service", { locale: "ro" });
+    if (searchParams.get("checkout") === "success") {
+      trackMediaServiceFunnelEvent("payment_confirmed", { locale: "ro" });
+    }
+  }, [searchParams]);
+
   const validateClient = (): string | null => {
     if (name.trim().length < 2) return "Introdu numele.";
     const phoneDigits = phone.replace(/[\s\-().]/g, "");
@@ -78,13 +95,19 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return "Email invalid.";
     }
-    try {
-      const parsed = new URL(listingUrl);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    if (manualFallback) {
+      if (assetNotes.trim().length < 20) {
+        return "Descrie activul în cel puțin 20 de caractere pentru fallback-ul manual.";
+      }
+    } else {
+      try {
+        const parsed = new URL(listingUrl);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          return "Introdu un link valid către anunț.";
+        }
+      } catch {
         return "Introdu un link valid către anunț.";
       }
-    } catch {
-      return "Introdu un link valid către anunț.";
     }
     if (!gdpr) return "Trebuie să accepți prelucrarea datelor.";
     return null;
@@ -99,6 +122,14 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
       return;
     }
     setSubmitting(true);
+    const utm = persistMediaServiceUtm(searchParams.toString());
+    if (intent === "order") {
+      trackMediaServiceFunnelEvent(
+        "begin_checkout",
+        { package_id: packageId, payment_method: paymentMethod, locale: "ro" },
+        { onceKey: `${packageId}:${paymentMethod}` },
+      );
+    }
 
     try {
       const response = await fetch("/api/media-service/request", {
@@ -120,17 +151,20 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                 : packageId,
           assetType,
           estimatedValueEur: estimatedValue,
-          listingUrl,
+          listingUrl: manualFallback ? undefined : listingUrl,
           listingId: listingId || undefined,
           message,
           gdprConsent: gdpr,
           intent,
           website,
-          utmSource: searchParams.get("utm_source"),
-          utmMedium: searchParams.get("utm_medium"),
-          utmCampaign: searchParams.get("utm_campaign"),
-          utmContent: searchParams.get("utm_content"),
-          utmTerm: searchParams.get("utm_term"),
+          paymentMethod,
+          manualFallback,
+          assetNotes: manualFallback ? assetNotes : undefined,
+          utmSource: utm.utm_source || searchParams.get("utm_source"),
+          utmMedium: utm.utm_medium || searchParams.get("utm_medium"),
+          utmCampaign: utm.utm_campaign || searchParams.get("utm_campaign"),
+          utmContent: utm.utm_content || searchParams.get("utm_content"),
+          utmTerm: utm.utm_term || searchParams.get("utm_term"),
         }),
       });
 
@@ -151,6 +185,11 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
         return;
       }
 
+      trackMediaServiceFunnelEvent(
+        "generate_lead",
+        { package_id: packageId, locale: "ro" },
+        { onceKey: packageId },
+      );
       setSuccess(data.message || "Te contactăm în cel mult 24h");
     } catch {
       setError("Cererea nu a putut fi trimisă. Încearcă din nou.");
@@ -378,10 +417,31 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                       </li>
                     ))}
                   </ul>
+                  <dl className={`mt-5 space-y-2 border-t pt-4 ${dark ? "border-white/15" : "border-black/10"}`}>
+                    {MEDIA_SERVICE_SCOPE_LABELS.map((entry) => (
+                      <div key={entry.key}>
+                        <dt
+                          className={`text-[10px] font-black uppercase tracking-widest ${
+                            dark ? "text-[#FFD100]" : "text-neutral-500"
+                          }`}
+                        >
+                          {entry.label}
+                        </dt>
+                        <dd className={`text-xs font-medium leading-relaxed ${dark ? "text-neutral-200" : "text-neutral-700"}`}>
+                          {item.scope[entry.key]}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                   <button
                     type="button"
                     onClick={() => {
                       setPackageOverride(id);
+                      trackMediaServiceFunnelEvent(
+                        "select_package",
+                        { package_id: id, locale: "ro" },
+                        { onceKey: id },
+                      );
                       document.getElementById("formular")?.scrollIntoView({ behavior: "smooth" });
                     }}
                     className={`mt-6 inline-flex w-full items-center justify-center rounded-2xl border-[3px] px-5 py-3.5 text-center text-[11px] font-black uppercase tracking-widest transition ${
@@ -497,7 +557,8 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
           </h2>
           <p className="mt-3 max-w-2xl text-sm font-medium text-neutral-600">
             Completează datele. Te contactăm în cel mult 24h. Plata online rămâne oprită până la
-            activarea checkout-ului.
+            activarea checkout-ului. Poți alege ordin de plată; producția începe numai după
+            confirmarea încasării.
           </p>
 
           {success ? (
@@ -617,19 +678,73 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                   className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
                 />
               </label>
-              <label className="block md:col-span-2">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Link anunț
-                </span>
+              <label className="flex items-center gap-3 md:col-span-2">
                 <input
-                  required
-                  type="url"
-                  value={listingUrl}
-                  onChange={(event) => setListingUrlOverride(event.target.value)}
-                  placeholder="https://www.quickexit.ro/ro/anunt/... sau imobiliare.ro / olx.ro / anuntul.ro"
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
+                  type="checkbox"
+                  checked={manualFallback}
+                  onChange={(event) => setManualFallback(event.target.checked)}
+                  className="h-4 w-4 accent-black"
                 />
+                <span className="text-sm font-bold">Nu am link public — folosesc fallback-ul manual</span>
               </label>
+              {manualFallback ? (
+                <label className="block md:col-span-2">
+                  <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
+                    Descriere activ (tip, locație, preț, ce filmăm)
+                  </span>
+                  <textarea
+                    required
+                    value={assetNotes}
+                    onChange={(event) => setAssetNotes(event.target.value)}
+                    rows={4}
+                    className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
+                  />
+                </label>
+              ) : (
+                <label className="block md:col-span-2">
+                  <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
+                    Link anunț
+                  </span>
+                  <input
+                    required
+                    type="url"
+                    value={listingUrl}
+                    onChange={(event) => setListingUrlOverride(event.target.value)}
+                    placeholder="https://www.quickexit.ro/ro/anunt/... sau imobiliare.ro / olx.ro / anuntul.ro"
+                    className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
+                  />
+                </label>
+              )}
+              <fieldset className="md:col-span-2">
+                <legend className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
+                  Plată
+                </legend>
+                <label className="mt-2 flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === "lead"}
+                    onChange={() => setPaymentMethod("lead")}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="text-sm font-bold">Cerere — vă contactăm pentru plată</span>
+                </label>
+                <label className="mt-2 flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === "bank_transfer"}
+                    onChange={() => setPaymentMethod("bank_transfer")}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="text-sm font-bold">Ordin de plată (OP)</span>
+                </label>
+                {paymentMethod === "bank_transfer" ? (
+                  <p className="mt-2 text-xs font-medium leading-relaxed text-neutral-600">
+                    {MEDIA_SERVICE_BANK_TRANSFER.instructions} {MEDIA_SERVICE_BANK_TRANSFER.confirmation}
+                  </p>
+                ) : null}
+              </fieldset>
               <label className="block md:col-span-2">
                 <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
                   Mesaj (opțional)

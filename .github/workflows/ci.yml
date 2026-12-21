@@ -120,6 +120,9 @@ jobs:
       - name: Lead follow-up SLA
         run: npm run assert:lead-sla
 
+      - name: Servicii Media WP1 commercial readiness
+        run: npm run assert:media-service-wp1
+
   wallet-click-daily:
     runs-on: ubuntu-latest
     timeout-minutes: 10
