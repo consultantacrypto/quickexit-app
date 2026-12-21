@@ -7,8 +7,11 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import Stripe from "stripe";
 
-const DB = process.env.MEDIA_SERVICE_DATABASE_URL ??
-  "postgresql://qe_staging:qe_staging_local@127.0.0.1:5432/qe_media_staging";
+const DB = process.env.MEDIA_SERVICE_DATABASE_URL?.trim() ?? "";
+if (!DB) {
+  console.error("FAIL MEDIA_SERVICE_DATABASE_URL is required for isolated staging");
+  process.exit(1);
+}
 const APP = process.env.MEDIA_SERVICE_STAGING_APP_URL ?? "http://127.0.0.1:3010";
 const CRON_SECRET = process.env.CRON_SECRET ?? "staging_cron_secret";
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "whsec_staging_media";
@@ -32,8 +35,15 @@ function assert(condition: unknown, message: string) {
   if (!condition) fail(message);
 }
 
+let requestSeq = 0;
+
 async function http(path: string, init?: RequestInit) {
-  const response = await fetch(`${APP}${path}`, init);
+  requestSeq += 1;
+  const headers = new Headers(init?.headers);
+  if (!headers.has("x-forwarded-for")) {
+    headers.set("x-forwarded-for", `203.0.113.${(requestSeq % 200) + 1}`);
+  }
+  const response = await fetch(`${APP}${path}`, { ...init, headers });
   const text = await response.text();
   let json: Record<string, unknown> | null = null;
   try {
