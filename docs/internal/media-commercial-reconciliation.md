@@ -34,6 +34,32 @@ După insert: alertă owner (Resend) + confirmare client dacă există email. E�
 - Dedup în `sessionStorage`.
 - Fără PII către platformele de advertising.
 
+## Conversii
+
+`payment_confirmed` nu se declanșează din `?checkout=success`. Clientul cere starea server-side cu `requestId` + `conversionToken`. Un URL arbitrar nu poate confirma plata.
+
+## Notificări retry
+
+Cron autentificat: `GET /api/cron/media-service-notify-retry` (`CRON_SECRET`), programat la 5 minute. Backoff: 5 / 15 / 60 minute. Owner și customer se reîncearcă independent. HQ vede eșecurile la `GET /api/hq/media-service-requests`.
+
+## Canale de distribuție
+
+Config structurat în `MEDIA_SERVICE_CHANNEL_CAPABILITIES`:
+- garantate: YouTube, Instagram, Facebook — doar conturi corporate QuickExit
+- opționale / pending verification: TikTok, LinkedIn, X corporate
+- contul personal X al lui Daniel nu se folosește niciodată
+
+Copy-ul public și prețurile rămân neschimbate până la decizia CEO (Option B/C = flip de config).
+
+## SLA operațional (documentar)
+
+Pe zilele cu maximum 5 comenzi, livrarea se face în maximum 24 de ore din momentul în care toate materialele clientului și confirmarea plății au fost primite. Această notă nu modifică prețurile și nu schimbă scope-ul publicat al pachetelor.
+
 ## Migrare
 
-`supabase/migrations/20261221143000_media_service_commercial_readiness.sql` este aditivă și **NOT APPLIED**.
+Aplicare staging, în ordine:
+1. `20261220160000_media_service_requests.sql`
+2. `20261221143000_media_service_commercial_readiness.sql`
+3. `20261221160000_media_service_rc_v21.sql`
+
+Toate sunt aditive și **NOT APPLIED** pe producție. Rollback staging: `docs/internal/sql/media-service-rc-v21.ROLLBACK.sql` (nu atinge `media_orders`).

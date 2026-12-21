@@ -8,11 +8,21 @@ import {
   markMediaServiceDelivered,
   startMediaServiceProduction,
 } from "@/lib/mediaServiceCommercial";
-import { resolveMediaServiceStore } from "@/lib/mediaServiceStore";
+import { recordServerConversionEvent } from "@/lib/mediaServiceConversion";
+import {
+  publicNotifyRecoveryView,
+  retryFailedMediaServiceNotifications,
+} from "@/lib/mediaServiceNotify";
+import { resolveMediaServiceStore, type MediaServiceStore } from "@/lib/mediaServiceStore";
 
 export const runtime = "nodejs";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+
+export type HqMediaServiceDeps = {
+  store?: MediaServiceStore | null;
+  auth?: { ok: true; userEmail: string } | { ok: false; status: number; error: string };
+};
 
 function jsonError(status: number, error: string, error_code = "server_error") {
   return NextResponse.json(
@@ -21,13 +31,43 @@ function jsonError(status: number, error: string, error_code = "server_error") {
   );
 }
 
+async function resolveAuth(req: NextRequest, deps?: HqMediaServiceDeps) {
+  if (deps?.auth) return deps.auth;
+  return assertHqAdminFromBearer(extractBearerToken(req));
+}
+
+export async function GET(req: NextRequest) {
+  return handleHqMediaServiceRequests(req);
+}
+
 export async function PATCH(req: NextRequest) {
-  const auth = await assertHqAdminFromBearer(extractBearerToken(req));
+  return handleHqMediaServiceRequests(req);
+}
+
+export async function handleHqMediaServiceRequests(
+  req: NextRequest,
+  deps?: HqMediaServiceDeps,
+) {
+  const auth = await resolveAuth(req, deps);
   if (!auth.ok) {
     return jsonError(
       auth.status,
       auth.error,
       auth.status === 403 ? "forbidden" : "auth_required",
+    );
+  }
+
+  const store = resolveMediaServiceStore(deps?.store);
+  if (!store) return jsonError(500, "Store indisponibil.");
+
+  if (req.method === "GET") {
+    const queue = await store.listNotifyRecoveryQueue();
+    return NextResponse.json(
+      {
+        success: true,
+        failed_notifications: queue.map(publicNotifyRecoveryView),
+      },
+      { headers: NO_STORE },
     );
   }
 
@@ -38,14 +78,16 @@ export async function PATCH(req: NextRequest) {
     return jsonError(400, "Body JSON invalid.", "validation_error");
   }
 
-  const id = typeof body.id === "string" ? body.id.trim() : "";
   const action = typeof body.action === "string" ? body.action.trim() : "";
+  if (action === "retry_notifications") {
+    const result = await retryFailedMediaServiceNotifications(store);
+    return NextResponse.json({ success: true, ...result }, { headers: NO_STORE });
+  }
+
+  const id = typeof body.id === "string" ? body.id.trim() : "";
   if (!id || !action) {
     return jsonError(400, "id și action sunt obligatorii.", "validation_error");
   }
-
-  const store = resolveMediaServiceStore();
-  if (!store) return jsonError(500, "Store indisponibil.");
 
   const row = await store.findById(id);
   if (!row) return jsonError(404, "Cererea nu există.", "not_found");
@@ -86,7 +128,15 @@ export async function PATCH(req: NextRequest) {
       op_confirmed_by: confirmed.row.op_confirmed_by,
       status: "platit",
     });
-    return NextResponse.json({ success: true, request: updated }, { headers: NO_STORE });
+    const conversion = await recordServerConversionEvent({
+      store,
+      requestId: id,
+      eventName: "payment_confirmed",
+    });
+    return NextResponse.json(
+      { success: true, request: updated, conversion },
+      { headers: NO_STORE },
+    );
   }
 
   if (action === "start_production") {
@@ -101,13 +151,45 @@ export async function PATCH(req: NextRequest) {
 
   if (action === "mark_delivered") {
     const delivered = markMediaServiceDelivered({ row: lifecycle, nowIso });
-    if (!delivered.ok) return jsonError(409, delivered.code, delivered.code);
+    if (!delivered.ok) {
+      if (delivered.code === "already_delivered") {
+        const conversion = await recordServerConversionEvent({
+          store,
+          requestId: id,
+          eventName: "order_delivered",
+        });
+        return NextResponse.json(
+          {
+            success: true,
+            idempotent: true,
+            request: row,
+            conversion,
+            order_delivered: true,
+          },
+          { headers: NO_STORE },
+        );
+      }
+      return jsonError(409, delivered.code, delivered.code);
+    }
     const updated = await store.update(id, {
       fulfillment_status: delivered.row.fulfillment_status,
       delivered_at: delivered.row.delivered_at,
       status: delivered.row.status,
     });
-    return NextResponse.json({ success: true, request: updated }, { headers: NO_STORE });
+    const conversion = await recordServerConversionEvent({
+      store,
+      requestId: id,
+      eventName: "order_delivered",
+    });
+    return NextResponse.json(
+      {
+        success: true,
+        request: updated,
+        conversion,
+        order_delivered: conversion.recorded,
+      },
+      { headers: NO_STORE },
+    );
   }
 
   return jsonError(400, "Acțiune necunoscută.", "validation_error");

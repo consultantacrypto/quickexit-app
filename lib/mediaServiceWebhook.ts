@@ -7,6 +7,7 @@ import {
   classifyMediaServicePaidAmount,
 } from "@/lib/mediaServiceCommercial";
 import type { MediaServiceRequestRow, MediaServiceStore } from "@/lib/mediaServiceStore";
+import { recordServerConversionEvent } from "@/lib/mediaServiceConversion";
 
 export const MEDIA_SERVICE_CHECKOUT_TYPE = "media_service";
 
@@ -211,6 +212,13 @@ export async function handleMediaServiceStripeEvent(params: {
     paid_at: paid.row.paid_at,
     status: paid.alreadyPaid ? row.status : "platit",
   });
+  if (!paid.alreadyPaid) {
+    await recordServerConversionEvent({
+      store,
+      requestId: row.id,
+      eventName: "payment_confirmed",
+    });
+  }
   await store.markEventProcessed(event.id, row.id);
 
   return {

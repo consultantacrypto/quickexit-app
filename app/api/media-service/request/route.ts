@@ -19,6 +19,10 @@ import {
   resolveMediaServiceStore,
   type MediaServiceStore,
 } from "@/lib/mediaServiceStore";
+import {
+  createMediaServiceConversionToken,
+  hashMediaServiceConversionToken,
+} from "@/lib/mediaServiceConversion";
 
 export const runtime = "nodejs";
 
@@ -98,9 +102,13 @@ export async function handleMediaServiceRequest(
     });
   }
 
+  const conversionToken = createMediaServiceConversionToken();
   let inserted;
   try {
-    inserted = await store.insert(buildMediaServiceInsertRow(validated.data));
+    inserted = await store.insert({
+      ...buildMediaServiceInsertRow(validated.data),
+      conversion_token_hash: hashMediaServiceConversionToken(conversionToken),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "insert_failed";
     console.error("[media-service/request] insert failed", message);
@@ -165,6 +173,7 @@ export async function handleMediaServiceRequest(
           checkout: true,
           checkoutUrl: checkout.url,
           requestId: inserted.id,
+          conversionToken,
           message: MEDIA_SERVICE_LEAD_SUCCESS_MESSAGE,
         });
       }
@@ -178,6 +187,7 @@ export async function handleMediaServiceRequest(
     success: true,
     checkout: false,
     requestId: inserted.id,
+    conversionToken,
     paymentStatus: inserted.payment_status,
     message: MEDIA_SERVICE_LEAD_SUCCESS_MESSAGE,
   });

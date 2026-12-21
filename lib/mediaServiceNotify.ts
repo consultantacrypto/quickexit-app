@@ -2,6 +2,7 @@
  * Owner alert + customer confirmation for Servicii Media leads.
  * Never throws into the request path. Failures are persisted for retry.
  * Customer mail is sent only when the lead included an email.
+ * Retries skip any recipient side that already succeeded.
  */
 
 import {
@@ -18,9 +19,16 @@ import {
 import type { MediaServiceRequestRow, MediaServiceStore } from "@/lib/mediaServiceStore";
 import { MEDIA_SERVICE_PACKAGES } from "@/lib/media-packages";
 
+export const MEDIA_SERVICE_NOTIFY_RETRY_DELAYS_MS = [
+  5 * 60 * 1000,
+  15 * 60 * 1000,
+  60 * 60 * 1000,
+] as const;
+
 export type MediaServiceNotifyDeps = {
   fetchImpl?: typeof fetch;
   env?: Record<string, string | undefined>;
+  nowMs?: number;
 };
 
 export type MediaServiceNotifyOutcome = {
@@ -28,6 +36,12 @@ export type MediaServiceNotifyOutcome = {
   customer: MediaServiceNotifyStatus;
   attempts: number;
   lastError: string | null;
+  ownerAttempts: number;
+  customerAttempts: number;
+  ownerLastAttemptAt: string | null;
+  customerLastAttemptAt: string | null;
+  nextRetryAt: string | null;
+  exhausted: boolean;
 };
 
 function readEnv(deps: MediaServiceNotifyDeps | undefined, key: string): string {
@@ -39,6 +53,16 @@ function ownerRecipients(deps?: MediaServiceNotifyDeps): string[] {
   const dedicated = parseMediaHqAlertEmails(readEnv(deps, "MEDIA_SERVICE_ALERT_EMAILS"));
   if (dedicated.length) return dedicated;
   return parseMediaHqAlertEmails(readEnv(deps, "MEDIA_HQ_ALERT_EMAILS"));
+}
+
+function nowIso(deps?: MediaServiceNotifyDeps): string {
+  return new Date(deps?.nowMs ?? Date.now()).toISOString();
+}
+
+export function nextNotifyRetryAt(failedRetryCount: number, fromMs: number): string | null {
+  const delay = MEDIA_SERVICE_NOTIFY_RETRY_DELAYS_MS[failedRetryCount];
+  if (delay == null) return null;
+  return new Date(fromMs + delay).toISOString();
 }
 
 async function sendResendEmail(
@@ -121,46 +145,74 @@ export function buildMediaServiceCustomerEmail(row: MediaServiceRequestRow): {
   };
 }
 
+function sideAlreadyDelivered(status: MediaServiceNotifyStatus): boolean {
+  return status === "sent" || status === "skipped_no_email";
+}
+
 export async function notifyMediaServiceLead(
   row: MediaServiceRequestRow,
   deps?: MediaServiceNotifyDeps,
 ): Promise<MediaServiceNotifyOutcome> {
-  const attempts = (row.notify_attempts ?? 0) + 1;
+  const stamp = nowIso(deps);
+  const fromMs = deps?.nowMs ?? Date.now();
   const from = resolveTransactionalFromAddress({ env: deps?.env });
   const apiKey = readEnv(deps, "RESEND_API_KEY");
   const recipients = ownerRecipients(deps);
 
-  let owner: MediaServiceNotifyStatus = "pending";
-  let customer: MediaServiceNotifyStatus = row.email ? "pending" : "skipped_no_email";
-  let lastError: string | null = null;
+  let owner: MediaServiceNotifyStatus = row.owner_notify_status;
+  let customer: MediaServiceNotifyStatus = row.email
+    ? row.customer_notify_status
+    : "skipped_no_email";
+  let lastError: string | null = row.last_notify_error;
+  let ownerAttempts = row.owner_notify_attempts ?? 0;
+  let customerAttempts = row.customer_notify_attempts ?? 0;
+  let ownerLast = row.owner_notify_last_attempt_at;
+  let customerLast = row.customer_notify_last_attempt_at;
 
   if (!apiKey || !from) {
-    owner = "skipped_no_provider";
-    if (row.email) customer = "skipped_no_provider";
-    return { owner, customer, attempts, lastError: "no_provider" };
+    if (!sideAlreadyDelivered(owner)) owner = "skipped_no_provider";
+    if (row.email && !sideAlreadyDelivered(customer)) customer = "skipped_no_provider";
+    return {
+      owner,
+      customer,
+      attempts: (row.notify_attempts ?? 0) + 1,
+      lastError: "no_provider",
+      ownerAttempts,
+      customerAttempts,
+      ownerLastAttemptAt: ownerLast,
+      customerLastAttemptAt: customerLast,
+      nextRetryAt: null,
+      exhausted: false,
+    };
   }
 
-  if (recipients.length === 0) {
-    owner = "skipped_missing_recipient";
-  } else {
-    const ownerMail = buildMediaServiceOwnerEmail(row);
-    const sent = await sendResendEmail(
-      { from, to: recipients, subject: ownerMail.subject, text: ownerMail.text },
-      deps,
-    );
-    if (sent.ok) {
-      owner = "sent";
+  if (!sideAlreadyDelivered(owner)) {
+    ownerAttempts += 1;
+    ownerLast = stamp;
+    if (recipients.length === 0) {
+      owner = "skipped_missing_recipient";
     } else {
-      owner = "failed";
-      lastError = sent.error;
-      console.warn("[media-service/notify] owner send failed", {
-        requestId: row.id,
-        error: sent.error,
-      });
+      const ownerMail = buildMediaServiceOwnerEmail(row);
+      const sent = await sendResendEmail(
+        { from, to: recipients, subject: ownerMail.subject, text: ownerMail.text },
+        deps,
+      );
+      if (sent.ok) {
+        owner = "sent";
+      } else {
+        owner = "failed";
+        lastError = sent.error;
+        console.warn("[media-service/notify] owner send failed", {
+          requestId: row.id,
+          error: sent.error,
+        });
+      }
     }
   }
 
-  if (row.email) {
+  if (row.email && !sideAlreadyDelivered(customer)) {
+    customerAttempts += 1;
+    customerLast = stamp;
     const customerMail = buildMediaServiceCustomerEmail(row);
     const sent = await sendResendEmail(
       { from, to: [row.email], subject: customerMail.subject, text: customerMail.text },
@@ -178,7 +230,23 @@ export async function notifyMediaServiceLead(
     }
   }
 
-  return { owner, customer, attempts, lastError };
+  const stillFailed = owner === "failed" || customer === "failed";
+  const failedRetryCount = Math.max(ownerAttempts, customerAttempts, 1) - 1;
+  const nextRetryAt = stillFailed ? nextNotifyRetryAt(failedRetryCount, fromMs) : null;
+  const exhausted = stillFailed && nextRetryAt == null;
+
+  return {
+    owner,
+    customer,
+    attempts: (row.notify_attempts ?? 0) + 1,
+    lastError: stillFailed ? lastError : null,
+    ownerAttempts,
+    customerAttempts,
+    ownerLastAttemptAt: ownerLast,
+    customerLastAttemptAt: customerLast,
+    nextRetryAt,
+    exhausted,
+  };
 }
 
 export async function persistMediaServiceNotifyOutcome(
@@ -191,19 +259,44 @@ export async function persistMediaServiceNotifyOutcome(
     customer_notify_status: outcome.customer,
     notify_attempts: outcome.attempts,
     last_notify_error: outcome.lastError,
+    owner_notify_attempts: outcome.ownerAttempts,
+    customer_notify_attempts: outcome.customerAttempts,
+    owner_notify_last_attempt_at: outcome.ownerLastAttemptAt,
+    customer_notify_last_attempt_at: outcome.customerLastAttemptAt,
+    notify_next_retry_at: outcome.nextRetryAt,
+    notify_exhausted: outcome.exhausted,
   });
 }
 
 export async function retryFailedMediaServiceNotifications(
   store: MediaServiceStore,
   deps?: MediaServiceNotifyDeps,
-): Promise<{ retried: number; recovered: number }> {
-  const failed = await store.listFailedNotifications();
+): Promise<{ retried: number; recovered: number; exhausted: number }> {
+  const failed = await store.listFailedNotifications(nowIso(deps));
   let recovered = 0;
+  let exhausted = 0;
   for (const row of failed) {
     const outcome = await notifyMediaServiceLead(row, deps);
     await persistMediaServiceNotifyOutcome(store, row, outcome);
     if (outcome.owner !== "failed" && outcome.customer !== "failed") recovered += 1;
+    if (outcome.exhausted) exhausted += 1;
   }
-  return { retried: failed.length, recovered };
+  return { retried: failed.length, recovered, exhausted };
+}
+
+export function publicNotifyRecoveryView(row: MediaServiceRequestRow) {
+  return {
+    id: row.id,
+    package: row.package,
+    owner_notify_status: row.owner_notify_status,
+    customer_notify_status: row.customer_notify_status,
+    owner_notify_attempts: row.owner_notify_attempts,
+    customer_notify_attempts: row.customer_notify_attempts,
+    notify_attempts: row.notify_attempts,
+    last_notify_error: row.last_notify_error,
+    notify_next_retry_at: row.notify_next_retry_at,
+    notify_exhausted: row.notify_exhausted,
+    owner_notify_last_attempt_at: row.owner_notify_last_attempt_at,
+    customer_notify_last_attempt_at: row.customer_notify_last_attempt_at,
+  };
 }

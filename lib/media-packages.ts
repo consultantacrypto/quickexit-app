@@ -36,6 +36,87 @@ export const MEDIA_SERVICE_PLATFORMS = [
   "LinkedIn",
 ] as const;
 
+export const MEDIA_SERVICE_CHANNEL_IDS = [
+  "youtube",
+  "instagram",
+  "facebook",
+  "tiktok",
+  "linkedin",
+  "x_corporate",
+] as const;
+export type MediaServiceChannelId = (typeof MEDIA_SERVICE_CHANNEL_IDS)[number];
+
+export type MediaServiceChannelCapability = {
+  id: MediaServiceChannelId;
+  label: string;
+  account: "quickexit_corporate";
+  guaranteed: boolean;
+  pendingVerification: boolean;
+  personalAccountForbidden: boolean;
+};
+
+/**
+ * Structured channel capability. Public package copy stays unchanged until CEO
+ * chooses Option B/C. Guaranteed today: YouTube, Instagram, Facebook on
+ * QuickExit corporate accounts only. TikTok / LinkedIn / X corporate remain
+ * optional pending verification. Daniel's personal X account is never used.
+ */
+export const MEDIA_SERVICE_CHANNEL_CAPABILITIES: Record<
+  MediaServiceChannelId,
+  MediaServiceChannelCapability
+> = {
+  youtube: {
+    id: "youtube",
+    label: "YouTube Shorts",
+    account: "quickexit_corporate",
+    guaranteed: true,
+    pendingVerification: false,
+    personalAccountForbidden: true,
+  },
+  instagram: {
+    id: "instagram",
+    label: "Instagram",
+    account: "quickexit_corporate",
+    guaranteed: true,
+    pendingVerification: false,
+    personalAccountForbidden: true,
+  },
+  facebook: {
+    id: "facebook",
+    label: "Facebook",
+    account: "quickexit_corporate",
+    guaranteed: true,
+    pendingVerification: false,
+    personalAccountForbidden: true,
+  },
+  tiktok: {
+    id: "tiktok",
+    label: "TikTok",
+    account: "quickexit_corporate",
+    guaranteed: false,
+    pendingVerification: true,
+    personalAccountForbidden: true,
+  },
+  linkedin: {
+    id: "linkedin",
+    label: "LinkedIn",
+    account: "quickexit_corporate",
+    guaranteed: false,
+    pendingVerification: true,
+    personalAccountForbidden: true,
+  },
+  x_corporate: {
+    id: "x_corporate",
+    label: "X",
+    account: "quickexit_corporate",
+    guaranteed: false,
+    pendingVerification: true,
+    personalAccountForbidden: true,
+  },
+};
+
+export const MEDIA_SERVICE_DISTRIBUTION_OPTION = "baseline_copy_pending_ceo" as const;
+
 export type MediaServicePackageScope = {
   distinctAssets: string;
   creativeConcepts: string;

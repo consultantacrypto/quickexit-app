@@ -18,7 +18,9 @@ import {
 } from "@/lib/media-packages";
 import { MEDIA_SERVICE_BANK_TRANSFER } from "@/lib/mediaServiceCommercial";
 import {
+  persistMediaServiceConversionClaim,
   persistMediaServiceUtm,
+  syncServerVerifiedMediaServiceConversions,
   trackMediaServiceFunnelEvent,
 } from "@/lib/mediaServiceFunnel";
 import MediaPhoneShowcase, { PhoneFrame } from "./MediaPhoneShowcase";
@@ -75,9 +77,7 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   useEffect(() => {
     persistMediaServiceUtm(searchParams.toString());
     trackMediaServiceFunnelEvent("view_service", { locale: "ro" });
-    if (searchParams.get("checkout") === "success") {
-      trackMediaServiceFunnelEvent("payment_confirmed", { locale: "ro" });
-    }
+    void syncServerVerifiedMediaServiceConversions();
   }, [searchParams]);
 
   const validateClient = (): string | null => {
@@ -173,6 +173,8 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
         error?: string;
         message?: string;
         checkoutUrl?: string;
+        requestId?: string;
+        conversionToken?: string;
       } | null;
 
       if (!response.ok || !data?.success) {
@@ -180,10 +182,19 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
         return;
       }
 
+      if (data.requestId && data.conversionToken) {
+        persistMediaServiceConversionClaim({
+          requestId: data.requestId,
+          conversionToken: data.conversionToken,
+        });
+      }
+
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
         return;
       }
+
+      void syncServerVerifiedMediaServiceConversions();
 
       trackMediaServiceFunnelEvent(
         "generate_lead",

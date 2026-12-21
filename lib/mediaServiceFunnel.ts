@@ -16,7 +16,7 @@ export const MEDIA_SERVICE_FUNNEL_EVENTS = [
 
 export type MediaServiceFunnelEvent = (typeof MEDIA_SERVICE_FUNNEL_EVENTS)[number];
 
-const ALLOWED_PARAM_KEYS = new Set(["package_id", "locale", "payment_method"]);
+const ALLOWED_PARAM_KEYS = new Set(["package_id", "locale", "payment_method", "order_ref"]);
 const DEDUP_PREFIX = "qe_media_service_funnel:";
 
 export function isMediaServiceFunnelEvent(
@@ -87,6 +87,93 @@ export function trackMediaServiceFunnelEvent(
     return true;
   } catch {
     return false;
+  }
+}
+
+export const MEDIA_SERVICE_CONVERSION_STORAGE_KEY = "qe_media_service_conversion";
+
+export function persistMediaServiceConversionClaim(claim: {
+  requestId: string;
+  conversionToken: string;
+}): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      MEDIA_SERVICE_CONVERSION_STORAGE_KEY,
+      JSON.stringify(claim),
+    );
+  } catch {
+    // ignore
+  }
+}
+
+export function readMediaServiceConversionClaim(): {
+  requestId: string;
+  conversionToken: string;
+} | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(MEDIA_SERVICE_CONVERSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { requestId?: string; conversionToken?: string };
+    if (!parsed.requestId || !parsed.conversionToken) return null;
+    return { requestId: parsed.requestId, conversionToken: parsed.conversionToken };
+  } catch {
+    return null;
+  }
+}
+
+export async function syncServerVerifiedMediaServiceConversions(): Promise<{
+  payment_confirmed: boolean;
+  order_delivered: boolean;
+}> {
+  const claim = readMediaServiceConversionClaim();
+  if (!claim) return { payment_confirmed: false, order_delivered: false };
+  try {
+    const response = await fetch("/api/media-service/conversion-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(claim),
+    });
+    const data = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      paid?: boolean;
+      delivered?: boolean;
+      package_id?: string;
+      payment_method?: string;
+      order_ref?: string;
+    } | null;
+    if (!response.ok || !data?.success) {
+      return { payment_confirmed: false, order_delivered: false };
+    }
+    let payment = false;
+    let delivered = false;
+    if (data.paid) {
+      payment = trackMediaServiceFunnelEvent(
+        "payment_confirmed",
+        {
+          package_id: data.package_id,
+          payment_method: data.payment_method,
+          order_ref: data.order_ref,
+          locale: "ro",
+        },
+        { onceKey: data.order_ref },
+      );
+    }
+    if (data.delivered) {
+      delivered = trackMediaServiceFunnelEvent(
+        "order_delivered",
+        {
+          package_id: data.package_id,
+          order_ref: data.order_ref,
+          locale: "ro",
+        },
+        { onceKey: data.order_ref },
+      );
+    }
+    return { payment_confirmed: payment, order_delivered: delivered };
+  } catch {
+    return { payment_confirmed: false, order_delivered: false };
   }
 }
 

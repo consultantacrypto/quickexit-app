@@ -356,5 +356,6 @@ export function buildMediaServiceInsertRow(data: MediaServiceRequestInput) {
     customer_notify_status: data.email ? ("pending" as const) : ("skipped_no_email" as const),
     asset_intake: data.assetIntake,
     asset_notes: data.assetNotes,
+    conversion_token_hash: null as string | null,
   };
 }

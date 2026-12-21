@@ -309,6 +309,7 @@ async function run() {
     assert(failedRow?.owner_notify_status === "failed", "failure persisted");
     const recovered = await retryFailedMediaServiceNotifications(store, {
       env: notifyEnv,
+      nowMs: Date.now() + 5 * 60 * 1000,
       fetchImpl: async () => new Response("{}", { status: 200 }),
     });
     const recoveredRow = await store.findById(inserted.id);
@@ -561,6 +562,8 @@ async function run() {
     assert(client.includes("lg:grid-cols-3"), "desktop package grid");
     assert(client.includes("pb-28"), "mobile bottom spacing");
     assert(client.includes("Alege pachetul") || client.includes("Comandă pachetul"), "checkout cta");
+    assert(!client.includes('checkout") === "success"'), "no URL payment_confirmed");
+    assert(client.includes("syncServerVerifiedMediaServiceConversions"), "server-verified conversions");
     assert(MEDIA_SERVICE_PACKAGES.esential.priceRon === 1000, "esential price unchanged");
     assert(MEDIA_SERVICE_PACKAGES.accelerare.priceRon === 2000, "accelerare price unchanged");
     for (const entry of MEDIA_SERVICE_SCOPE_LABELS) {
@@ -820,6 +823,236 @@ async function run() {
       false,
       error instanceof Error ? error.message : String(error),
     );
+  }
+
+  // V2.1 P0/P1 invariants
+  try {
+    const client = readFileSync(resolve("app/[locale]/servicii-media/ServiciiMediaClient.tsx"), "utf8");
+    assert(!client.includes("payment_confirmed\", { locale: \"ro\" }") || client.includes("syncServerVerifiedMediaServiceConversions"), "payment_confirmed not URL-only");
+    assert(!/checkout=success[\s\S]{0,80}payment_confirmed/.test(client), "checkout=success cannot confirm payment");
+    const { urlCannotConfirmPayment } = await import("../lib/mediaServiceConversion");
+    assert(urlCannotConfirmPayment("?checkout=success&session_id=cs_forged&order=forged"), "forged URL rejected");
+    record(18, "Forged checkout=success cannot register payment_confirmed", true);
+  } catch (error) {
+    record(18, "Forged checkout=success cannot register payment_confirmed", false, error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    resetMediaServiceMemoryStore();
+    resetMediaServiceRateLimitForTests();
+    const store = createMemoryMediaServiceStore();
+    const lead = await handleMediaServiceRequest(leadRequest(VALID_LEAD, "203.0.113.40"), {
+      store,
+      skipOriginCheck: true,
+      notify: { env: notifyEnv, fetchImpl: async () => new Response("{}", { status: 200 }) },
+    });
+    const body = await jsonOf(lead);
+    assert(typeof body.requestId === "string" && typeof body.conversionToken === "string", "conversion credentials issued");
+    const { handleMediaServiceConversionStatus } = await import("../app/api/media-service/conversion-status/route");
+    const unpaid = await handleMediaServiceConversionStatus(
+      new NextRequest("http://localhost/api/media-service/conversion-status", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId: body.requestId, conversionToken: body.conversionToken }),
+      }),
+      { store, skipOriginCheck: true },
+    );
+    const unpaidBody = await jsonOf(unpaid);
+    assert(unpaidBody.paid === false && unpaidBody.payment_confirmed === false, "unpaid cannot confirm");
+    const forged = await handleMediaServiceConversionStatus(
+      new NextRequest("http://localhost/api/media-service/conversion-status", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId: body.requestId, conversionToken: "forged" }),
+      }),
+      { store, skipOriginCheck: true },
+    );
+    assert(forged.status === 404, "forged token rejected");
+    await store.update(String(body.requestId), { payment_status: "paid", fulfillment_status: "ready" });
+    const paid = await handleMediaServiceConversionStatus(
+      new NextRequest("http://localhost/api/media-service/conversion-status", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId: body.requestId, conversionToken: body.conversionToken }),
+      }),
+      { store, skipOriginCheck: true },
+    );
+    const paidBody = await jsonOf(paid);
+    assert(paidBody.paid === true && paidBody.payment_confirmed === true, "server paid confirms");
+    const replay = await handleMediaServiceConversionStatus(
+      new NextRequest("http://localhost/api/media-service/conversion-status", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId: body.requestId, conversionToken: body.conversionToken }),
+      }),
+      { store, skipOriginCheck: true },
+    );
+    const replayBody = await jsonOf(replay);
+    assert(replayBody.payment_confirmed === true, "reload still paid");
+    assert(await store.hasConversionEvent(String(body.requestId), "payment_confirmed"), "ledger recorded");
+    record(19, "Server-verified payment_confirmed with token and unpaid/forged rejection", true);
+  } catch (error) {
+    record(19, "Server-verified payment_confirmed with token and unpaid/forged rejection", false, error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    resetMediaServiceMemoryStore();
+    const store = createMemoryMediaServiceStore();
+    const inserted = await store.insert({
+      name: "Ana Popescu",
+      phone: "+40722111222",
+      whatsapp: "+40722111222",
+      email: "ana.popescu@example.com",
+      package: "esential",
+      asset_type: "apartament",
+      estimated_value_eur: null,
+      listing_url: VALID_LEAD.listingUrl,
+      listing_id: null,
+      source: "cold_lead",
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+      utm_content: null,
+      utm_term: null,
+      message: null,
+      gdpr_consent: true,
+      status: "nou",
+      intent: "order",
+      payment_method: "lead",
+      payment_status: "unpaid",
+      fulfillment_status: "blocked",
+      amount_ron: 1000,
+      currency: "ron",
+      owner_notify_status: "pending",
+      customer_notify_status: "pending",
+      asset_intake: "listing_url",
+      asset_notes: null,
+    });
+    const sends: string[] = [];
+    const first = await notifyMediaServiceLead(inserted, {
+      env: notifyEnv,
+      nowMs: 1_000,
+      fetchImpl: async (_url, init) => {
+        const payload = JSON.parse(String(init?.body ?? "{}")) as { to?: string[] };
+        const to = payload.to?.[0] ?? "";
+        sends.push(to);
+        if (to === "ana.popescu@example.com") return new Response("nope", { status: 500 });
+        return new Response("{}", { status: 200 });
+      },
+    });
+    await persistMediaServiceNotifyOutcome(store, inserted, first);
+    const afterFirst = await store.findById(inserted.id);
+    assert(afterFirst?.owner_notify_status === "sent", "owner sent");
+    assert(afterFirst?.customer_notify_status === "failed", "customer failed");
+    assert(afterFirst?.notify_next_retry_at === new Date(1_000 + 5 * 60 * 1000).toISOString(), "5m backoff");
+    const tooSoon = await retryFailedMediaServiceNotifications(store, {
+      env: notifyEnv,
+      nowMs: 1_000 + 60 * 1000,
+      fetchImpl: async () => new Response("{}", { status: 200 }),
+    });
+    assert(tooSoon.retried === 0, "retry waits for backoff");
+    const sendsBeforeRetry = sends.length;
+    const recovered = await retryFailedMediaServiceNotifications(store, {
+      env: notifyEnv,
+      nowMs: 1_000 + 5 * 60 * 1000,
+      fetchImpl: async (_url, init) => {
+        const payload = JSON.parse(String(init?.body ?? "{}")) as { to?: string[] };
+        sends.push(payload.to?.[0] ?? "");
+        return new Response("{}", { status: 200 });
+      },
+    });
+    const afterRetry = await store.findById(inserted.id);
+    assert(recovered.recovered === 1, "customer recovered");
+    assert(afterRetry?.customer_notify_status === "sent", "customer sent on retry");
+    assert(sends.slice(sendsBeforeRetry).every((to) => to === "ana.popescu@example.com"), "owner not duplicated");
+    const queue = await store.listNotifyRecoveryQueue();
+    assert(queue.length === 0, "recovered rows leave failure queue");
+    const vercel = JSON.parse(readFileSync(resolve("vercel.json"), "utf8")) as { crons: Array<{ path: string }> };
+    assert(vercel.crons.some((c) => c.path === "/api/cron/media-service-notify-retry"), "cron scheduled");
+    record(20, "Partial notify failure retries only the failed recipient on 5/15/60 schedule", true);
+  } catch (error) {
+    record(20, "Partial notify failure retries only the failed recipient on 5/15/60 schedule", false, error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    resetMediaServiceMemoryStore();
+    const store = createMemoryMediaServiceStore();
+    const inserted = await store.insert({
+      name: "Ana Popescu",
+      phone: "+40722111222",
+      whatsapp: "+40722111222",
+      email: "ana.popescu@example.com",
+      package: "esential",
+      asset_type: "apartament",
+      estimated_value_eur: null,
+      listing_url: VALID_LEAD.listingUrl,
+      listing_id: null,
+      source: "cold_lead",
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+      utm_content: null,
+      utm_term: null,
+      message: null,
+      gdpr_consent: true,
+      status: "platit",
+      intent: "order",
+      payment_method: "bank_transfer",
+      payment_status: "paid",
+      fulfillment_status: "in_production",
+      amount_ron: 1000,
+      currency: "ron",
+      owner_notify_status: "sent",
+      customer_notify_status: "sent",
+      asset_intake: "listing_url",
+      asset_notes: null,
+    });
+    const { handleHqMediaServiceRequests } = await import("../app/api/hq/media-service-requests/route");
+    const unauth = await handleHqMediaServiceRequests(
+      new NextRequest("http://localhost/api/hq/media-service-requests", { method: "GET" }),
+      { store, auth: { ok: false, status: 401, error: "auth_required" } },
+    );
+    assert(unauth.status === 401, "HQ unauthenticated blocked");
+    const delivered = await handleHqMediaServiceRequests(
+      new NextRequest("http://localhost/api/hq/media-service-requests", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: inserted.id, action: "mark_delivered" }),
+      }),
+      { store, auth: { ok: true, userEmail: "hq@quickexit.ro" } },
+    );
+    const deliveredBody = await jsonOf(delivered);
+    assert(deliveredBody.success === true && deliveredBody.order_delivered === true, "runtime order_delivered");
+    assert(await store.hasConversionEvent(inserted.id, "order_delivered"), "delivery ledger");
+    const replay = await handleHqMediaServiceRequests(
+      new NextRequest("http://localhost/api/hq/media-service-requests", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: inserted.id, action: "mark_delivered" }),
+      }),
+      { store, auth: { ok: true, userEmail: "hq@quickexit.ro" } },
+    );
+    const replayBody = await jsonOf(replay);
+    assert(replayBody.idempotent === true, "delivery replay idempotent");
+    assert((replayBody.conversion as { duplicate?: boolean } | undefined)?.duplicate === true, "no second delivery event");
+    record(21, "HQ mark_delivered emits order_delivered once", true);
+  } catch (error) {
+    record(21, "HQ mark_delivered emits order_delivered once", false, error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const { MEDIA_SERVICE_CHANNEL_CAPABILITIES } = await import("../lib/media-packages");
+    assert(MEDIA_SERVICE_CHANNEL_CAPABILITIES.youtube.guaranteed, "youtube guaranteed");
+    assert(MEDIA_SERVICE_CHANNEL_CAPABILITIES.instagram.guaranteed, "instagram guaranteed");
+    assert(MEDIA_SERVICE_CHANNEL_CAPABILITIES.facebook.guaranteed, "facebook guaranteed");
+    assert(!MEDIA_SERVICE_CHANNEL_CAPABILITIES.tiktok.guaranteed, "tiktok not guaranteed");
+    assert(MEDIA_SERVICE_CHANNEL_CAPABILITIES.x_corporate.personalAccountForbidden, "no personal X");
+    assert(MEDIA_SERVICE_PACKAGES.esential.priceRon === 1000, "price frozen");
+    const docs = readFileSync(resolve("docs/internal/media-commercial-reconciliation.md"), "utf8");
+    assert(docs.includes("maximum 24 de ore"), "SLA documented");
+    record(22, "Channel capability config and SLA docs without price/scope change", true);
+  } catch (error) {
+    record(22, "Channel capability config and SLA docs without price/scope change", false, error instanceof Error ? error.message : String(error));
   }
 
   const failed = results.filter((item) => !item.ok);

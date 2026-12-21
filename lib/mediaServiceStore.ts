@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createMediaServiceClient } from "@/lib/mediaServiceRequest";
 import {
@@ -51,6 +52,13 @@ export type MediaServiceRequestRow = {
   last_notify_error: string | null;
   asset_intake: MediaServiceAssetIntake;
   asset_notes: string | null;
+  conversion_token_hash: string | null;
+  owner_notify_attempts: number;
+  customer_notify_attempts: number;
+  owner_notify_last_attempt_at: string | null;
+  customer_notify_last_attempt_at: string | null;
+  notify_next_retry_at: string | null;
+  notify_exhausted: boolean;
 };
 
 export type MediaServiceInsertInput = Omit<
@@ -66,8 +74,16 @@ export type MediaServiceInsertInput = Omit<
   | "op_confirmed_by"
   | "notify_attempts"
   | "last_notify_error"
+  | "owner_notify_attempts"
+  | "customer_notify_attempts"
+  | "owner_notify_last_attempt_at"
+  | "customer_notify_last_attempt_at"
+  | "notify_next_retry_at"
+  | "notify_exhausted"
+  | "conversion_token_hash"
 > & {
   id?: string;
+  conversion_token_hash?: string | null;
 };
 
 export type MediaServiceStore = {
@@ -84,21 +100,69 @@ export type MediaServiceStore = {
     id: string,
     patch: Partial<MediaServiceRequestRow>,
   ): Promise<MediaServiceRequestRow | null>;
-  listFailedNotifications(): Promise<MediaServiceRequestRow[]>;
+  listFailedNotifications(nowIso?: string): Promise<MediaServiceRequestRow[]>;
+  listNotifyRecoveryQueue(): Promise<MediaServiceRequestRow[]>;
   hasProcessedEvent(eventId: string): Promise<boolean>;
   markEventProcessed(eventId: string, requestId: string | null): Promise<void>;
+  recordConversionEvent(
+    requestId: string,
+    eventName: "payment_confirmed" | "order_delivered",
+  ): Promise<{ recorded: boolean; duplicate: boolean }>;
+  hasConversionEvent(
+    requestId: string,
+    eventName: "payment_confirmed" | "order_delivered",
+  ): Promise<boolean>;
 };
 
 const memoryRows = new Map<string, MediaServiceRequestRow>();
 const memoryEvents = new Map<string, string | null>();
+const memoryConversions = new Set<string>();
 
 export function resetMediaServiceMemoryStore(): void {
   memoryRows.clear();
   memoryEvents.clear();
+  memoryConversions.clear();
 }
 
 function cloneRow(row: MediaServiceRequestRow): MediaServiceRequestRow {
   return { ...row };
+}
+
+function conversionKey(requestId: string, eventName: string): string {
+  return `${requestId}:${eventName}`;
+}
+
+function iso(value: unknown): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return value.toISOString();
+  return String(value);
+}
+
+function normalizePgRow(row: Record<string, unknown> | undefined): MediaServiceRequestRow | null {
+  if (!row || typeof row.id !== "string") return null;
+  return {
+    ...(row as unknown as MediaServiceRequestRow),
+    created_at: iso(row.created_at) ?? new Date().toISOString(),
+    paid_at: iso(row.paid_at),
+    cancelled_at: iso(row.cancelled_at),
+    delivered_at: iso(row.delivered_at),
+    op_confirmed_at: iso(row.op_confirmed_at),
+    owner_notify_last_attempt_at: iso(row.owner_notify_last_attempt_at),
+    customer_notify_last_attempt_at: iso(row.customer_notify_last_attempt_at),
+    notify_next_retry_at: iso(row.notify_next_retry_at),
+    amount_ron: row.amount_ron == null ? null : Number(row.amount_ron),
+    estimated_value_eur:
+      row.estimated_value_eur == null ? null : Number(row.estimated_value_eur),
+    notify_exhausted: Boolean(row.notify_exhausted),
+  };
+}
+
+function isRetryDue(row: MediaServiceRequestRow, nowIso: string): boolean {
+  const failed =
+    row.owner_notify_status === "failed" || row.customer_notify_status === "failed";
+  if (!failed || row.notify_exhausted) return false;
+  if (!row.notify_next_retry_at) return true;
+  return Date.parse(row.notify_next_retry_at) <= Date.parse(nowIso);
 }
 
 export function createMemoryMediaServiceStore(): MediaServiceStore {
@@ -117,6 +181,13 @@ export function createMemoryMediaServiceStore(): MediaServiceStore {
         op_confirmed_by: null,
         notify_attempts: 0,
         last_notify_error: null,
+        conversion_token_hash: input.conversion_token_hash ?? null,
+        owner_notify_attempts: 0,
+        customer_notify_attempts: 0,
+        owner_notify_last_attempt_at: null,
+        customer_notify_last_attempt_at: null,
+        notify_next_retry_at: null,
+        notify_exhausted: false,
       };
       memoryRows.set(row.id, row);
       return cloneRow(row);
@@ -151,12 +222,16 @@ export function createMemoryMediaServiceStore(): MediaServiceStore {
       memoryRows.set(id, next);
       return cloneRow(next);
     },
-    async listFailedNotifications() {
+    async listFailedNotifications(nowIso = new Date().toISOString()) {
+      return [...memoryRows.values()].filter((row) => isRetryDue(row, nowIso)).map(cloneRow);
+    },
+    async listNotifyRecoveryQueue() {
       return [...memoryRows.values()]
         .filter(
           (row) =>
             row.owner_notify_status === "failed" ||
-            row.customer_notify_status === "failed",
+            row.customer_notify_status === "failed" ||
+            row.notify_exhausted,
         )
         .map(cloneRow);
     },
@@ -165,6 +240,15 @@ export function createMemoryMediaServiceStore(): MediaServiceStore {
     },
     async markEventProcessed(eventId, requestId) {
       memoryEvents.set(eventId, requestId);
+    },
+    async recordConversionEvent(requestId, eventName) {
+      const key = conversionKey(requestId, eventName);
+      if (memoryConversions.has(key)) return { recorded: false, duplicate: true };
+      memoryConversions.add(key);
+      return { recorded: true, duplicate: false };
+    },
+    async hasConversionEvent(requestId, eventName) {
+      return memoryConversions.has(conversionKey(requestId, eventName));
     },
   };
 }
@@ -229,12 +313,23 @@ export function createSupabaseMediaServiceStore(
       if (error || !data) return null;
       return data as MediaServiceRequestRow;
     },
-    async listFailedNotifications() {
+    async listFailedNotifications(nowIso = new Date().toISOString()) {
       const { data } = await client
         .from("media_service_requests")
         .select("*")
+        .eq("notify_exhausted", false)
         .or("owner_notify_status.eq.failed,customer_notify_status.eq.failed")
         .limit(50);
+      return ((data ?? []) as MediaServiceRequestRow[]).filter((row) => isRetryDue(row, nowIso));
+    },
+    async listNotifyRecoveryQueue() {
+      const { data } = await client
+        .from("media_service_requests")
+        .select("*")
+        .or(
+          "owner_notify_status.eq.failed,customer_notify_status.eq.failed,notify_exhausted.eq.true",
+        )
+        .limit(100);
       return (data ?? []) as MediaServiceRequestRow[];
     },
     async hasProcessedEvent(eventId) {
@@ -251,6 +346,181 @@ export function createSupabaseMediaServiceStore(
         request_id: requestId,
       });
     },
+    async recordConversionEvent(requestId, eventName) {
+      const { error } = await client.from("media_service_conversion_events").insert({
+        request_id: requestId,
+        event_name: eventName,
+      });
+      if (!error) return { recorded: true, duplicate: false };
+      if (String(error.code) === "23505") return { recorded: false, duplicate: true };
+      throw new Error(error.message);
+    },
+    async hasConversionEvent(requestId, eventName) {
+      const { data } = await client
+        .from("media_service_conversion_events")
+        .select("request_id")
+        .eq("request_id", requestId)
+        .eq("event_name", eventName)
+        .maybeSingle();
+      return Boolean(data?.request_id);
+    },
+  };
+}
+
+let pgPool: Pool | null = null;
+
+function getPgPool(): Pool | null {
+  const url = process.env.MEDIA_SERVICE_DATABASE_URL?.trim();
+  if (!url) return null;
+  if (!pgPool) {
+    pgPool = new Pool({ connectionString: url, max: 4 });
+  }
+  return pgPool;
+}
+
+export function createPostgresMediaServiceStore(pool = getPgPool()): MediaServiceStore | null {
+  if (!pool) return null;
+  return {
+    async insert(input) {
+      const result = await pool.query(
+        `INSERT INTO public.media_service_requests (
+          name, phone, whatsapp, email, package, asset_type, estimated_value_eur,
+          listing_url, listing_id, source, utm_source, utm_medium, utm_campaign,
+          utm_content, utm_term, message, gdpr_consent, status, intent, payment_method,
+          payment_status, fulfillment_status, amount_ron, currency, owner_notify_status,
+          customer_notify_status, asset_intake, asset_notes, conversion_token_hash
+        ) VALUES (
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
+          $21,$22,$23,$24,$25,$26,$27,$28,$29
+        ) RETURNING *`,
+        [
+          input.name,
+          input.phone,
+          input.whatsapp,
+          input.email,
+          input.package,
+          input.asset_type,
+          input.estimated_value_eur,
+          input.listing_url,
+          input.listing_id,
+          input.source,
+          input.utm_source,
+          input.utm_medium,
+          input.utm_campaign,
+          input.utm_content,
+          input.utm_term,
+          input.message,
+          input.gdpr_consent,
+          input.status,
+          input.intent,
+          input.payment_method,
+          input.payment_status,
+          input.fulfillment_status,
+          input.amount_ron,
+          input.currency,
+          input.owner_notify_status,
+          input.customer_notify_status,
+          input.asset_intake,
+          input.asset_notes,
+          input.conversion_token_hash,
+        ],
+      );
+      return normalizePgRow(result.rows[0]) as MediaServiceRequestRow;
+    },
+    async findById(id) {
+      const result = await pool.query(
+        `SELECT * FROM public.media_service_requests WHERE id = $1`,
+        [id],
+      );
+      return normalizePgRow(result.rows[0]);
+    },
+    async findByCheckoutSession(sessionId) {
+      const result = await pool.query(
+        `SELECT * FROM public.media_service_requests WHERE stripe_checkout_session_id = $1`,
+        [sessionId],
+      );
+      return normalizePgRow(result.rows[0]);
+    },
+    async findRecentDuplicate({ phone, packageId, listingUrl, nowMs }) {
+      const cutoff = new Date((nowMs ?? Date.now()) - MEDIA_SERVICE_DEDUP_WINDOW_MS).toISOString();
+      const result = await pool.query(
+        `SELECT * FROM public.media_service_requests
+         WHERE phone = $1 AND package = $2 AND listing_url = $3 AND created_at >= $4
+         ORDER BY created_at DESC LIMIT 1`,
+        [phone, packageId, listingUrl, cutoff],
+      );
+      return normalizePgRow(result.rows[0]);
+    },
+    async update(id, patch) {
+      const entries = Object.entries(patch).filter(([key]) => key !== "id" && key !== "created_at");
+      if (!entries.length) return this.findById(id);
+      const sets = entries.map(([key], index) => `${key} = $${index + 2}`);
+      const values = entries.map(([, value]) => value);
+      const result = await pool.query(
+        `UPDATE public.media_service_requests SET ${sets.join(", ")} WHERE id = $1 RETURNING *`,
+        [id, ...values],
+      );
+      return normalizePgRow(result.rows[0]);
+    },
+    async listFailedNotifications(nowIso = new Date().toISOString()) {
+      const result = await pool.query(
+        `SELECT * FROM public.media_service_requests
+         WHERE notify_exhausted = false
+           AND (owner_notify_status = 'failed' OR customer_notify_status = 'failed')
+           AND (notify_next_retry_at IS NULL OR notify_next_retry_at <= $1)
+         LIMIT 50`,
+        [nowIso],
+      );
+      return result.rows.map((row) => normalizePgRow(row)!).filter(Boolean);
+    },
+    async listNotifyRecoveryQueue() {
+      const result = await pool.query(
+        `SELECT * FROM public.media_service_requests
+         WHERE owner_notify_status = 'failed'
+            OR customer_notify_status = 'failed'
+            OR notify_exhausted = true
+         ORDER BY created_at DESC
+         LIMIT 100`,
+      );
+      return result.rows.map((row) => normalizePgRow(row)!).filter(Boolean);
+    },
+    async hasProcessedEvent(eventId) {
+      const result = await pool.query(
+        `SELECT event_id FROM public.media_service_webhook_events WHERE event_id = $1`,
+        [eventId],
+      );
+      return Boolean(result.rows[0]);
+    },
+    async markEventProcessed(eventId, requestId) {
+      await pool.query(
+        `INSERT INTO public.media_service_webhook_events (event_id, request_id)
+         VALUES ($1, $2)
+         ON CONFLICT (event_id) DO NOTHING`,
+        [eventId, requestId],
+      );
+    },
+    async recordConversionEvent(requestId, eventName) {
+      try {
+        await pool.query(
+          `INSERT INTO public.media_service_conversion_events (request_id, event_name)
+           VALUES ($1, $2)`,
+          [requestId, eventName],
+        );
+        return { recorded: true, duplicate: false };
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "23505") return { recorded: false, duplicate: true };
+        throw error;
+      }
+    },
+    async hasConversionEvent(requestId, eventName) {
+      const result = await pool.query(
+        `SELECT request_id FROM public.media_service_conversion_events
+         WHERE request_id = $1 AND event_name = $2`,
+        [requestId, eventName],
+      );
+      return Boolean(result.rows[0]);
+    },
   };
 }
 
@@ -260,11 +530,17 @@ export function isMediaServiceMemoryStoreEnabled(): boolean {
   return process.env.MEDIA_SERVICE_MEMORY_STORE === "1";
 }
 
+export function isMediaServicePostgresStoreEnabled(): boolean {
+  if (process.env.VERCEL_ENV === "production") return false;
+  return Boolean(process.env.MEDIA_SERVICE_DATABASE_URL?.trim());
+}
+
 export function resolveMediaServiceStore(
   override?: MediaServiceStore | null,
 ): MediaServiceStore | null {
   if (override) return override;
   if (isMediaServiceMemoryStoreEnabled()) return createMemoryMediaServiceStore();
+  if (isMediaServicePostgresStoreEnabled()) return createPostgresMediaServiceStore();
   const client = createMediaServiceClient();
   if (!client) return null;
   return createSupabaseMediaServiceStore(client);
