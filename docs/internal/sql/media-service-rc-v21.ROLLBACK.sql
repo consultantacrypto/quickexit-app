@@ -1,9 +1,11 @@
--- Staging/local rollback for Servicii Media RC.
+-- LOCAL-ONLY destructive rollback for Servicii Media RC.
+-- Drops media_service_requests. NOT FOR PRODUCTION.
+-- Production recovery: docs/internal/media-production-rollback.md
 -- Does NOT drop or alter public.media_orders.
--- NOT FOR PRODUCTION.
 
 BEGIN;
 
+DROP TABLE IF EXISTS public.media_service_listing_entitlements;
 DROP TABLE IF EXISTS public.media_service_conversion_events;
 DROP TABLE IF EXISTS public.media_service_webhook_events;
 

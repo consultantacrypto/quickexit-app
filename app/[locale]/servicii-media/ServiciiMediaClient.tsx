@@ -58,6 +58,7 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   const [manualFallback, setManualFallback] = useState(false);
   const [assetNotes, setAssetNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"lead" | "bank_transfer">("lead");
+  const [listingChoice, setListingChoice] = useState<"authorize" | "decline" | "">("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +110,7 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
         return "Introdu un link valid către anunț.";
       }
     }
+    if (!listingChoice) return "Alege dacă vrei listarea QuickExit inclusă sau o refuzi.";
     if (!gdpr) return "Trebuie să accepți prelucrarea datelor.";
     return null;
   };
@@ -158,6 +160,7 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
           intent,
           website,
           paymentMethod,
+          listingChoice,
           manualFallback,
           assetNotes: manualFallback ? assetNotes : undefined,
           utmSource: utm.utm_source || searchParams.get("utm_source"),
@@ -400,6 +403,14 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                   <p className={`mt-2 text-sm font-black ${dark ? "text-white" : "text-black"}`}>
                     {item.clipLabel}
                   </p>
+                  {item.includedListingLabel ? (
+                    <p className={`mt-2 text-xs font-black uppercase tracking-wide ${dark ? "text-[#FFD100]" : "text-black"}`}>
+                      {item.includedListingLabel}
+                      {item.includedListingReferenceRon
+                        ? ` · referință standalone ${item.includedListingReferenceRon} RON`
+                        : ""}
+                    </p>
+                  ) : null}
                   <p className={`mt-3 text-sm font-medium leading-relaxed ${dark ? "text-neutral-300" : "text-neutral-600"}`}>
                     {item.audience}
                   </p>
@@ -415,6 +426,9 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                       </span>
                     ))}
                   </div>
+                  <p className={`mt-2 text-[10px] font-medium ${dark ? "text-neutral-400" : "text-neutral-500"}`}>
+                    TikTok, LinkedIn și X rămân opționale, în verificare. Fără conturi personale.
+                  </p>
                   <ul className="mt-5 flex-1 space-y-2.5">
                     {item.includes.map((feature) => (
                       <li key={feature} className="flex gap-3 text-sm font-medium leading-relaxed">
@@ -776,6 +790,31 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                   onChange={(event) => setWebsite(event.target.value)}
                 />
               </label>
+              <fieldset className="md:col-span-2">
+                <legend className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
+                  Listare QuickExit inclusă
+                </legend>
+                <label className="mt-2 flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="listingChoice"
+                    checked={listingChoice === "authorize"}
+                    onChange={() => setListingChoice("authorize")}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="text-sm font-bold">Autorizez publicarea listării după confirmarea plății</span>
+                </label>
+                <label className="mt-2 flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="listingChoice"
+                    checked={listingChoice === "decline"}
+                    onChange={() => setListingChoice("decline")}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="text-sm font-bold">Refuz listarea inclusă</span>
+                </label>
+              </fieldset>
               <label className="flex items-start gap-3 md:col-span-2">
                 <input
                   type="checkbox"

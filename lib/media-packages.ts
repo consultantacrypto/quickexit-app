@@ -75,7 +75,7 @@ export const MEDIA_SERVICE_CHANNEL_CAPABILITIES: Record<
   },
   instagram: {
     id: "instagram",
-    label: "Instagram",
+    label: "Instagram Reels",
     account: "quickexit_corporate",
     guaranteed: true,
     pendingVerification: false,
@@ -83,7 +83,7 @@ export const MEDIA_SERVICE_CHANNEL_CAPABILITIES: Record<
   },
   facebook: {
     id: "facebook",
-    label: "Facebook",
+    label: "Facebook Reels",
     account: "quickexit_corporate",
     guaranteed: true,
     pendingVerification: false,
@@ -115,17 +115,26 @@ export const MEDIA_SERVICE_CHANNEL_CAPABILITIES: Record<
   },
 };
 
-export const MEDIA_SERVICE_DISTRIBUTION_OPTION = "baseline_copy_pending_ceo" as const;
+export const MEDIA_SERVICE_DISTRIBUTION_OPTION = "guaranteed_three_corporate_channels" as const;
+
+export const MEDIA_SERVICE_GUARANTEED_CHANNELS = [
+  "YouTube Shorts",
+  "Instagram Reels",
+  "Facebook Reels",
+] as const;
+
+export const MEDIA_SERVICE_PENDING_CHANNELS = ["TikTok", "LinkedIn", "X"] as const;
 
 export type MediaServicePackageScope = {
-  distinctAssets: string;
-  creativeConcepts: string;
   videoVariants: string;
-  publications: string;
-  distributionDuration: string;
-  revisionPolicy: string;
-  deliveryTime: string;
-  usageRights: string;
+  organicPublications: string;
+  guaranteedChannels: string;
+  listingDuration: string;
+  revisionRounds: string;
+  productionTurnaround: string;
+  campaignDuration: string;
+  performanceReporting: string;
+  paidAdsBudget: string;
 };
 
 export type MediaServicePackage = {
@@ -137,6 +146,9 @@ export type MediaServicePackage = {
   audience: string;
   includes: string[];
   platforms: readonly string[];
+  pendingPlatforms: readonly string[];
+  includedListingLabel: string | null;
+  includedListingReferenceRon: number | null;
   scope: MediaServicePackageScope;
   popular?: boolean;
 };
@@ -145,14 +157,15 @@ export const MEDIA_SERVICE_SCOPE_LABELS: Array<{
   key: keyof MediaServicePackageScope;
   label: string;
 }> = [
-  { key: "distinctAssets", label: "Active distincte" },
-  { key: "creativeConcepts", label: "Concepte creative" },
-  { key: "videoVariants", label: "Variante video" },
-  { key: "publications", label: "Publicări" },
-  { key: "distributionDuration", label: "Durată distribuție" },
-  { key: "revisionPolicy", label: "Revizii" },
-  { key: "deliveryTime", label: "Termen de livrare" },
-  { key: "usageRights", label: "Drepturi de utilizare" },
+  { key: "videoVariants", label: "Variante video livrate" },
+  { key: "organicPublications", label: "Publicări organice totale" },
+  { key: "guaranteedChannels", label: "Canale garantate" },
+  { key: "listingDuration", label: "Durată listare inclusă" },
+  { key: "revisionRounds", label: "Runde de revizii" },
+  { key: "productionTurnaround", label: "Termen de producție" },
+  { key: "campaignDuration", label: "Durată campanie" },
+  { key: "performanceReporting", label: "Raport de performanță" },
+  { key: "paidAdsBudget", label: "Buget de advertising plătit" },
 ];
 
 export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServicePackage> = {
@@ -164,22 +177,26 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     clipLabel: "5 clipuri",
     audience: "Mașini și apartamente standard",
     includes: [
-      "5 clipuri verticale orientate pe vânzare",
-      "Voce în română, hook, preț și CTA",
-      "Text optimizat pentru anunț",
-      "Distribuție pe canalele QuickExit",
+      "1 activ distinct, 5 variante video",
+      "Fișierele video pentru client",
+      "Campanie organică pe canalele corporate garantate",
+      "Listare QuickExit inclusă — 30 de zile",
     ],
-    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook"],
+    platforms: ["YouTube Shorts", "Instagram Reels", "Facebook Reels"],
+    pendingPlatforms: ["TikTok", "LinkedIn", "X"],
+    includedListingLabel: "Listare QuickExit inclusă — 30 de zile",
+    includedListingReferenceRon: 99,
     scope: {
-      distinctAssets: "1 activ",
-      creativeConcepts: "1 concept creativ",
       videoVariants: "5 variante video",
-      publications: "4 publicări (Shorts, TikTok, Instagram, Facebook)",
-      distributionDuration: "7 zile",
-      revisionPolicy: "1 rundă de revizii după prima livrare",
-      deliveryTime: "5 zile lucrătoare după materiale complete",
-      usageRights:
-        "Folosești clipurile pe canalele tale. QuickExit le poate publica pe canalele proprii pe durata pachetului.",
+      organicPublications: "3 publicări organice pe canalele garantate",
+      guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
+      listingDuration: "30 de zile, începând la publicare. Valoare de referință standalone: 99 RON (aceleași beneficii economy).",
+      revisionRounds: "1 rundă de revizii",
+      productionTurnaround:
+        "Maximum 24h în zilele cu cel mult 5 comenzi, după confirmarea plății și primirea materialelor. Altfel, SLA standard.",
+      campaignDuration: "7 zile",
+      performanceReporting: "Nu este inclus în Esențial",
+      paidAdsBudget: "Nu este inclus",
     },
   },
   accelerare: {
@@ -190,22 +207,28 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     clipLabel: "10 clipuri + strategie & raport",
     audience: "Proprietăți 180.000–500.000 € și mașini premium",
     includes: [
-      "10 clipuri din unghiuri diferite",
-      "Strategie de vânzare și optimizare anunț",
-      "Distribuție completă pe 6 canale",
-      "Raport de rezultate",
+      "1 activ distinct, 10 variante video, 2 concepte creative",
+      "Fișierele video pentru client",
+      "Campanie organică pe canalele corporate garantate",
+      "Raport de performanță după colectarea datelor",
+      "Listare QuickExit inclusă — 60 de zile",
     ],
-    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    platforms: ["YouTube Shorts", "Instagram Reels", "Facebook Reels"],
+    pendingPlatforms: ["TikTok", "LinkedIn", "X"],
+    includedListingLabel: "Listare QuickExit inclusă — 60 de zile",
+    includedListingReferenceRon: 179,
     scope: {
-      distinctAssets: "1 activ",
-      creativeConcepts: "2 concepte creative",
       videoVariants: "10 variante video",
-      publications: "6 publicări (toate canalele pachetului)",
-      distributionDuration: "14 zile",
-      revisionPolicy: "2 runde de revizii după prima livrare",
-      deliveryTime: "7 zile lucrătoare după materiale complete",
-      usageRights:
-        "Folosești clipurile pe canalele tale. QuickExit le poate publica pe canalele proprii pe durata pachetului.",
+      organicPublications: "3 publicări organice pe canalele garantate",
+      guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
+      listingDuration:
+        "60 de zile, începând la publicare. Listare validată, cu beneficiile aplicabile ale Camerei de Negociere. Valoare de referință standalone: 179 RON (aceleași beneficii urgent).",
+      revisionRounds: "2 runde de revizii",
+      productionTurnaround:
+        "Maximum 24h în zilele cu cel mult 5 comenzi, după confirmarea plății și primirea materialelor. Altfel, SLA standard.",
+      campaignDuration: "14 zile",
+      performanceReporting: "Livrat după colectarea datelor de campanie",
+      paidAdsBudget: "Nu este inclus",
     },
     popular: true,
   },
@@ -223,16 +246,20 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       "Strategie completă de vânzare",
       "Conexiune cu rețeaua de cumpărători",
     ],
-    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    platforms: ["YouTube Shorts", "Instagram Reels", "Facebook Reels"],
+    pendingPlatforms: ["TikTok", "LinkedIn", "X"],
+    includedListingLabel: null,
+    includedListingReferenceRon: null,
     scope: {
-      distinctAssets: "Portofoliu, la cerere",
-      creativeConcepts: "La cerere",
       videoVariants: "La cerere",
-      publications: "La cerere",
-      distributionDuration: "La cerere",
-      revisionPolicy: "Stabilită în ofertă",
-      deliveryTime: "Stabilită în ofertă",
-      usageRights: "Stabilite în ofertă, înainte de producție",
+      organicPublications: "La cerere",
+      guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
+      listingDuration: "Stabilită în ofertă",
+      revisionRounds: "Stabilite în ofertă",
+      productionTurnaround: "Stabilită în ofertă",
+      campaignDuration: "La cerere",
+      performanceReporting: "La cerere",
+      paidAdsBudget: "Nu este inclus, decât dacă oferta spune altfel",
     },
   },
 };

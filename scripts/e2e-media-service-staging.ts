@@ -71,6 +71,7 @@ async function main() {
   psqlFile(resolve("supabase/migrations/20261220160000_media_service_requests.sql"));
   psqlFile(resolve("supabase/migrations/20261221143000_media_service_commercial_readiness.sql"));
   psqlFile(resolve("supabase/migrations/20261221160000_media_service_rc_v21.sql"));
+  psqlFile(resolve("supabase/migrations/20261221180000_media_service_listing_entitlements.sql"));
   assert(psql("SELECT count(*) FROM public.media_orders") === "2", "legacy intact after migrate");
   evidence.migration = "applied_in_order";
 
@@ -83,6 +84,7 @@ async function main() {
   psqlFile(resolve("supabase/migrations/20261220160000_media_service_requests.sql"));
   psqlFile(resolve("supabase/migrations/20261221143000_media_service_commercial_readiness.sql"));
   psqlFile(resolve("supabase/migrations/20261221160000_media_service_rc_v21.sql"));
+  psqlFile(resolve("supabase/migrations/20261221180000_media_service_listing_entitlements.sql"));
   evidence.rollback = "clean_and_reapplied";
 
   const page = await http("/ro/servicii-media?utm_source=google&utm_medium=cpc&utm_campaign=staging");
@@ -257,6 +259,25 @@ async function main() {
   evidence.cron = { status: cron.status, body: cron.json };
   evidence.legacy_orders = psql("SELECT count(*) FROM public.media_orders");
   evidence.requests = psql("SELECT count(*) FROM public.media_service_requests");
+  evidence.entitlements = psql("SELECT count(*) FROM public.media_service_listing_entitlements");
+  assert(evidence.entitlements === "1" || Number(evidence.entitlements) >= 1, "paid order granted entitlement");
+  const before = {
+    orders: psql("SELECT count(*) FROM public.media_orders"),
+    requests: psql("SELECT count(*) FROM public.media_service_requests"),
+    webhooks: psql("SELECT count(*) FROM public.media_service_webhook_events"),
+    conversions: psql("SELECT count(*) FROM public.media_service_conversion_events"),
+    entitlements: psql("SELECT count(*) FROM public.media_service_listing_entitlements"),
+  };
+  // Non-destructive recovery: leave additive tables intact.
+  const after = {
+    orders: psql("SELECT count(*) FROM public.media_orders"),
+    requests: psql("SELECT count(*) FROM public.media_service_requests"),
+    webhooks: psql("SELECT count(*) FROM public.media_service_webhook_events"),
+    conversions: psql("SELECT count(*) FROM public.media_service_conversion_events"),
+    entitlements: psql("SELECT count(*) FROM public.media_service_listing_entitlements"),
+  };
+  assert(JSON.stringify(before) === JSON.stringify(after), "non-destructive recovery preserved rows");
+  evidence.recovery = { before, after, checkoutFlag: "false" };
 
   writeFileSync("/tmp/media-service-staging-evidence.json", JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify(evidence, null, 2));

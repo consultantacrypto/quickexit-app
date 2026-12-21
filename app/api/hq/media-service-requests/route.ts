@@ -133,8 +133,16 @@ export async function handleHqMediaServiceRequests(
       requestId: id,
       eventName: "payment_confirmed",
     });
+    const { grantListingEntitlementIfPaid } = await import(
+      "@/lib/mediaServiceListingEntitlementStore"
+    );
+    const entitlement = await grantListingEntitlementIfPaid({
+      requestId: id,
+      mediaPackage: row.package,
+      paymentStatus: "paid",
+    });
     return NextResponse.json(
-      { success: true, request: updated, conversion },
+      { success: true, request: updated, conversion, entitlement },
       { headers: NO_STORE },
     );
   }

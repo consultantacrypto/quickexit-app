@@ -219,6 +219,12 @@ export async function handleMediaServiceStripeEvent(params: {
       eventName: "payment_confirmed",
     });
   }
+  const { grantListingEntitlementIfPaid } = await import("@/lib/mediaServiceListingEntitlementStore");
+  await grantListingEntitlementIfPaid({
+    requestId: row.id,
+    mediaPackage: row.package,
+    paymentStatus: "paid",
+  });
   await store.markEventProcessed(event.id, row.id);
 
   return {

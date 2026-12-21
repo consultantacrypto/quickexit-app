@@ -26,3 +26,12 @@ CREATE TABLE IF NOT EXISTS public.media_orders (
   editorial_status text NOT NULL DEFAULT 'queued',
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS public.listings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid,
+  status text NOT NULL DEFAULT 'draft',
+  sale_strategy text,
+  expires_at timestamptz,
+  asset_key text
+);
