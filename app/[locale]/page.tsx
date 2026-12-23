@@ -22,6 +22,8 @@ import {
 } from "@/lib/publicDemands";
 import { isPublicAuctionOpen } from "@/lib/auctionOpen";
 import HeroSearchBar from "@/app/components/HeroSearchBar";
+import HolidayBlackText from "@/app/components/HomeHolidayAccent";
+import { HOME_HOLIDAY_ENABLED } from "@/lib/homeHoliday";
 import HomeWalletShelf from "@/app/components/HomeWalletShelf";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { listingRows, queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
@@ -247,12 +249,14 @@ export default async function Home({ params }: HomePageProps) {
         />
       )}
 
-      <section className="relative overflow-hidden bg-white pb-8 pt-6 text-center md:pb-10 md:pt-8 lg:pb-10 lg:pt-7 xl:pt-6">
+      <section
+        className={`relative bg-white pb-8 pt-6 text-center md:pb-10 md:pt-8 lg:pb-10 lg:pt-7 xl:pt-6 ${HOME_HOLIDAY_ENABLED ? "overflow-visible" : "overflow-hidden"}`}
+      >
         <div className="mx-auto max-w-[1440px] px-4 md:px-8">
           <div className="mx-auto w-full">
             <h1 className="mb-6 pb-2 font-black italic tracking-tighter text-black md:mb-8 md:pb-3">
               <span className={`${HERO_LINE_CLASS} max-md:whitespace-nowrap`}>
-                {heroLine1.before}
+                <HolidayBlackText text={heroLine1.before} santaHat />
                 <span className="quickexit-acum-pulse whitespace-nowrap text-[#FFD100]">
                   {heroLine1.glued}
                 </span>
@@ -261,7 +265,7 @@ export default async function Home({ params }: HomePageProps) {
                 ) : null}
               </span>
               <span className={`mt-1 sm:mt-0 md:whitespace-nowrap ${HERO_LINE_CLASS}`}>
-                {heroLine2.before}
+                <HolidayBlackText text={heroLine2.before} />
                 <span className="quickexit-hero-sweep inline-block whitespace-nowrap bg-[length:240%_100%] bg-clip-text text-transparent [background-image:linear-gradient(110deg,#E5E7EB_0%,#E5E7EB_42%,#FFF3A3_47%,#FFD100_50%,#FFF3A3_53%,#E5E7EB_58%,#E5E7EB_100%)]">
                   {heroLine2.glued}
                 </span>
