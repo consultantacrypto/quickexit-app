@@ -213,6 +213,7 @@
     "finalizePayment": "Complete payment",
     "finalizePaymentLoading": "Opening checkout…",
     "finalizePaymentError": "We couldn't create the payment session. Please try again.",
+    "payWithUsdc": "Pay with USDC on Base",
     "promoteWithMedia": "Promote with QuickExit Media",
     "mediaPaymentStatus": {
       "processing": "Payment was received and is being confirmed.",
@@ -546,7 +547,33 @@
     "finalPublishTitle": "Publish request — 49 RON / 30 days",
     "finalPublishSupport": "Your buying request will be published for 30 days.",
     "finalPayCta": "Publish request — 49 RON / 30 days",
+    "payWithUsdc": "Pay with USDC on Base",
     "preparingPayment": "Preparing payment..."
+  },
+  "BaseUsdcCheckout": {
+    "payWithUsdc": "Pay with USDC on Base",
+    "eyebrow": "Onchain payment",
+    "title": "USDC on Base",
+    "subtitle": "Pay the QuickExit fee in USDC on Base. The quote is locked for 15 minutes. Card checkout stays available.",
+    "emailLabel": "Email for the receipt",
+    "emailPlaceholder": "name@example.com",
+    "lockQuote": "Lock the USDC amount",
+    "lockingQuote": "Locking the quote…",
+    "quoteLine": "Amount due: {usdc} USDC ({ron} RON)",
+    "quoteExpires": "This quote is valid until {time}.",
+    "connectWallet": "Connect {name}",
+    "connectFirst": "Connect a wallet before paying.",
+    "disconnect": "Disconnect",
+    "payNow": "Send USDC",
+    "paying": "Processing…",
+    "awaitingWallet": "Confirm in your wallet…",
+    "verifying": "Verifying the transaction…",
+    "cancel": "Back to card payment",
+    "authRequired": "Your session expired. Please sign in again.",
+    "createFailed": "We couldn't prepare the USDC payment.",
+    "payFailed": "The USDC payment could not be sent.",
+    "verifyFailed": "We couldn't confirm the USDC payment.",
+    "confirmTimeout": "Onchain confirmation took too long. Check your wallet and try again."
   },
   "Consent": {
     "bannerTitle": "Your privacy matters",
@@ -714,6 +741,7 @@
       "back": "Back",
       "backToPrice": "← Back to price",
       "payAndPublish": "Pay and publish listing",
+      "payWithUsdc": "Pay with USDC on Base",
       "preparingPayment": "Preparing payment..."
     },
     "validation": {
