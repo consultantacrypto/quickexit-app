@@ -10,11 +10,6 @@ import s from "./media.module.css";
 export const examples = {
   Imobiliare: [
     {
-      slug: "pipera", name: "Vila Pipera", id: "dae8ba02-9280-4c61-90bc-c3c04d59c076",
-      photos: ["Terasă și intrare vitrată", "Living cu vedere spre grădină"],
-      description: "De la fațada vilei, prin living și pe scara interioară, până la finisajele din baie.",
-    },
-    {
       slug: "mamaia", name: "Hotel Mamaia", id: "b24f7eb6-37cf-4b96-a890-0ca1b76f9d46",
       photos: ["Fațada hotelului cu balcoane", "Cameră dublă"],
       description: "Exteriorul hotelului, camera dublă și detaliile de amenajare.",
@@ -97,11 +92,15 @@ function Photo({ item, shot, sizes }: { item: Example; shot: 1 | 2 | "poster"; s
   );
 }
 
-const channels = ["instagram", "facebook", "youtube"] as const;
+const channels = ["instagram", "facebook", "youtube", "tiktok", "x_corporate"] as const;
 
 function PlatformIcon({ channel }: { channel: typeof channels[number] }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" width="23" height="23" aria-hidden>
+      {channel === "tiktok" &&
+        <path d="M14 2h3a5 5 0 0 0 5 5v4a9 9 0 0 1-5-1.6v6.1A6.5 6.5 0 1 1 10 9v4a2.6 2.6 0 1 0 3 2.5V2Z" />}
+      {channel === "x_corporate" &&
+        <path fillRule="evenodd" d="M2 2h6.2l5.2 7.1L19.6 2H22l-7.5 8.6L22.8 22h-6.2l-5.8-7.9L3.9 22H1.5l8.2-9.4ZM5.4 3.8l12.1 16.4h1.9L7.3 3.8Z" />}
       {channel === "instagram" && <>
         <g stroke="currentColor" fill="none" strokeWidth="2">
           <rect x="2" y="2" width="20" height="20" rx="6" /><circle cx="12" cy="12" r="4.6" />
@@ -116,29 +115,35 @@ function PlatformIcon({ channel }: { channel: typeof channels[number] }) {
 }
 
 function Distribution({ item, play }: { item: Example; play: (item: Example) => void }) {
+  const [active, setActive] = useState<typeof channels[number]>("instagram");
+  const label = MEDIA_SERVICE_CHANNEL_CAPABILITIES[active].label;
   return (
     <section id="distributie" className={s.distribution}>
       <div className={s.wrap}>
         <div>
-          <h2>O campanie.<br /> Trei canale de promovare.</h2>
-          <p>Publicăm același clip pe Instagram Reels, Facebook Reels și YouTube Shorts. În total, trei publicări organice pe conturile QuickExit, programate separat de livrarea fișierelor. Bugetul pentru reclame plătite nu este inclus.</p>
-          <small>Previzualizări demonstrative · {item.name}</small>
+          <h2>O campanie.<br /> Cinci canale.</h2>
+          <p>Același videoclip, cu titlul și descrierea adaptate fiecărei platforme. Îți livrăm fișierele MP4, iar publicările pe conturile QuickExit se fac în etape.</p>
+          <small>Planul complet include TikTok și X, în curs de confirmare. Bugetul pentru reclame plătite nu este inclus.</small>
         </div>
         <div className={s.screens}>
-          {channels.map((channel, i) => {
-            const label = MEDIA_SERVICE_CHANNEL_CAPABILITIES[channel].label;
-            return (
-              <button key={channel} type="button" onClick={() => play(item)} aria-label={`Vezi demonstrația pentru ${label}`}>
-                <span className={s.phone}>
-                  <Photo item={item} shot={([1, "poster", 2] as const)[i]} sizes="(max-width: 760px) 29vw, 21vw" />
-                  <PlatformIcon channel={channel} />
-                  <PlayIcon />
-                  <span><b>QuickExit</b> Media<br />{item.name}</span>
-                </span>
-                <span className={s.channel}>{label}</span>
+          <button type="button" className={s.preview} onClick={() => play(item)}
+            aria-label={`Redă demonstrația ${item.name} pentru ${label}`}>
+            <span className={s.phone}>
+              <Photo item={item} shot="poster" sizes="(max-width: 700px) 42vw, 260px" />
+              <PlatformIcon channel={active} />
+              <PlayIcon />
+              <span><b>QuickExit</b> Media<br />{item.name}</span>
+            </span>
+          </button>
+          <div className={s.networks} role="group" aria-label="Previzualizare pe platformă">
+            {channels.map((channel) => (
+              <button key={channel} type="button" aria-pressed={active === channel}
+                onClick={() => setActive(channel)}>
+                <PlatformIcon channel={channel} />
+                {MEDIA_SERVICE_CHANNEL_CAPABILITIES[channel].label}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -203,11 +208,11 @@ export function CampaignExamples({ category, select, current, choose, play }: Ex
           <h2>De la fotografii<br /> la primul cadru.</h2>
           <p>Folosim fotografiile tale pentru a crea videoclipuri pregătite pentru promovare pe rețelele sociale.</p>
           <div className={s.choices} role="group" aria-label="Exemplu de transformare">
-            {examples[category].map((item, index) => (
-              <button key={item.slug} type="button" aria-pressed={current === item} onClick={() => choose(index)}>
+            {(["Imobiliare", "Auto"] as const).flatMap((group) => examples[group].map((item, index) => (
+              <button key={item.slug} type="button" aria-pressed={current === item} onClick={() => { select(group); choose(index); }}>
                 {item.name}
               </button>
-            ))}
+            )))}
           </div>
         </div>
         <figure key={current.slug} className={s.story}>
@@ -238,7 +243,12 @@ export function CampaignExamples({ category, select, current, choose, play }: Ex
             {examples[category].map((item) => (
               <button data-play key={item.slug} type="button" onClick={() => play(item)}
                 aria-label={`Redă demonstrația ${item.name}`}>
-                <Photo item={item} shot={item.slug === "pipera" ? "poster" : 1} sizes="(max-width: 760px) 92vw, 45vw" />
+                {category === "Imobiliare" ? (
+                  <span className={s.pair}>
+                    <span><Photo item={item} shot={1} sizes="(max-width: 700px) 92vw, 55vw" /></span>
+                    <span><Photo item={item} shot={2} sizes="38vw" /></span>
+                  </span>
+                ) : <Photo item={item} shot={1} sizes="(max-width: 700px) 92vw, 45vw" />}
                 <PlayIcon />
                 <span><strong>{item.name}</strong> Demonstrație locală · 00:12</span>
               </button>

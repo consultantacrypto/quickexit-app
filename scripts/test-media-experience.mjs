@@ -136,6 +136,22 @@ async function galleryAndLayout() {
   for (const width of [320, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: width < 500 ? 780 : 1000 });
     await checkLayout(page);
+    for (const category of ["Imobiliare", "Auto"]) {
+      await button(hero, category).press("Enter");
+      await checkLayout(page);
+      assert.equal(await page.locator('#showcase img[src*="pipera"], #portofoliu img[src*="pipera"]').count(), 0);
+      if (process.env.MEDIA_REVIEW_DIR && [390, 1440].includes(width)) {
+        for (const id of ["showcase", "distributie", "portofoliu"]) {
+          const section = page.locator("#" + id);
+          await section.scrollIntoViewIfNeeded();
+          await section.evaluate(async (el) => {
+            await Promise.all([...el.querySelectorAll("img")].filter(img => img.offsetWidth).map(img => img.decode()));
+          });
+          await section.screenshot({ path: process.env.MEDIA_REVIEW_DIR + "/" + id + "-" + category + "-" + width + ".png", animations: "disabled" });
+        }
+      }
+    }
+    await button(hero, "Imobiliare").press("Enter");
     console.log("PASS responsive", width);
   }
   assert.equal(api.videos.size, 0, "Video files must load only on demand");
@@ -156,14 +172,25 @@ async function galleryAndLayout() {
   await checkPlayer(page, cards.last(), "li");
   await button(gallery, "Imobiliare").click();
   assert.equal(await button(hero, "Imobiliare").getAttribute("aria-pressed"), "true");
-  await checkPlayer(page, cards.first(), "pipera");
+  await checkPlayer(page, cards.first(), "mamaia");
   const showcase = page.locator("#showcase");
+  await button(showcase, "Audi E5 Sportback").click();
+  await checkPlayer(page, button(showcase, "Redă demonstrația Audi E5 Sportback"), "audi");
   await button(showcase, "Hotel Mamaia").click();
   await checkPlayer(page, button(showcase, "Redă demonstrația Hotel Mamaia"), "mamaia");
   await page.locator("#listare a").getByText("Hotel Mamaia").waitFor();
   const distribution = page.locator("#distributie");
-  for (const channel of ["Instagram Reels", "Facebook Reels", "YouTube Shorts"]) {
-    await distribution.getByText(channel, { exact: true }).waitFor();
+  assert.equal(await distribution.locator("button[aria-pressed]").count(), 5);
+  for (const channel of ["Instagram Reels", "Facebook Reels", "YouTube Shorts", "TikTok", "X"]) {
+    const control = button(distribution, channel);
+    await control.press("Enter");
+    assert.equal(await control.getAttribute("aria-pressed"), "true");
+    assert.equal(await distribution.locator("button[aria-pressed=true]").count(), 1);
+    await button(distribution, "Redă demonstrația Hotel Mamaia pentru " + channel).waitFor();
+  }
+  await checkPlayer(page, button(distribution, "Redă demonstrația Hotel Mamaia pentru X"), "mamaia");
+  for (const count of [25, 50]) {
+    await page.locator("#pachete article li").filter({ hasText: count + " de publicări organice" }).waitFor();
   }
   await cards.last().click();
   await page.getByRole("dialog").getByRole("button", { name: /Închide/ }).click();

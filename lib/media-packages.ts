@@ -24,7 +24,7 @@ export const MEDIA_SERVICE_PAGE_PATH = "/servicii-media";
 export const MEDIA_SERVICE_SEO = {
   title: "Servicii media pentru vânzare rapidă | Quick Exit",
   description:
-    "Clipuri MP4 pentru mașina sau proprietatea ta, plan personalizat de promovare, distribuție organică pe trei canale și listare QuickExit până la 60 de zile.",
+    "Clipuri MP4 pentru mașina sau proprietatea ta, plan personalizat de promovare, distribuție organică pe canalele QuickExit și listare QuickExit până la 60 de zile.",
 } as const;
 
 export const MEDIA_SERVICE_PLATFORMS = [
@@ -189,7 +189,7 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     includedListingReferenceRon: 99,
     scope: {
       videoVariants: "5 variante video",
-      organicPublications: "3 publicări organice pe canalele garantate",
+      organicPublications: "25 de publicări organice planificate (5 clipuri × 5 canale), după confirmarea TikTok și X",
       guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
       listingDuration: "30 de zile, începând la publicare. Valoare de referință standalone: 99 RON (aceleași beneficii economy).",
       revisionRounds: "1 rundă de revizii",
@@ -221,7 +221,7 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     includedListingReferenceRon: 179,
     scope: {
       videoVariants: "10 variante video",
-      organicPublications: "3 publicări organice pe canalele garantate",
+      organicPublications: "50 de publicări organice planificate (10 clipuri × 5 canale), după confirmarea TikTok și X",
       guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
       listingDuration:
         "60 de zile, începând la publicare. Listare validată, cu beneficiile aplicabile ale Camerei de Negociere. Valoare de referință standalone: 179 RON (aceleași beneficii urgent).",
