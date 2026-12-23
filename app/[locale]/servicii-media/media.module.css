@@ -413,3 +413,11 @@
   :global(body):has(.page) > [role=region] button { padding:4px 2px; font-size:11px; }
   :global(body):has(.page) > [role=region] button:last-child { grid-column:auto; }
 }
+
+.page .photoGuide { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.page .photoGuide summary { display:flex; align-items:center; justify-content:space-between; gap:1em; padding-block:1em; font-weight:700; list-style:none; }
+.page .photoGuide img { display:block; margin-block:1em; width:min(100%,560px); height:auto; border-radius:12px; }
+.page .photoGuide a { display:inline-block; padding-block:12px; text-decoration:underline; text-underline-offset:4px; }
+.page .photoGuide ul { padding-inline-start:1.15em; list-style:disc; line-height:1.55; }
+.page .photoGuide li,.page .photoGuide p { margin-block:.8em; }
+.page .photoGuide :is(a,summary):focus-visible { outline:3px solid currentColor; outline-offset:3px; }

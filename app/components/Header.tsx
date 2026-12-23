@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/src/i18n/navigation";
 import {
   HeaderAuthDesktop,
@@ -22,6 +22,7 @@ const navLinkClass =
   "text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
 
 export default function Header() {
+  const romanian = useLocale() === "ro";
   const mediaPage = usePathname() === "/servicii-media";
   const t = useTranslations("Navigation");
   const tFooter = useTranslations("Footer");
@@ -84,6 +85,7 @@ export default function Header() {
           <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/"
+              aria-label={`${t("logoAlt")} · ${t("home")}`}
               className="relative block h-11 w-40 transition-transform hover:scale-105 sm:h-12 sm:w-44 md:h-16 md:w-60 lg:h-16 lg:w-56 xl:h-20 xl:w-72"
             >
               <Image
@@ -99,8 +101,8 @@ export default function Header() {
 
           <div className="hidden items-center gap-3 lg:flex xl:gap-6">
             <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
-              <Link href="/" className={navLinkClass}>
-                {t("home")}
+              <Link href={romanian ? "/servicii-media" : "/"} className={navLinkClass}>
+                {romanian ? "Servicii media" : t("home")}
               </Link>
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
@@ -226,11 +228,11 @@ export default function Header() {
               </nav>
             )}
             <Link
-              href="/"
+              href={romanian && !mediaPage ? "/servicii-media" : "/"}
               onClick={() => setIsOpen(false)}
               className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
             >
-              {t("home")}
+              {romanian && !mediaPage ? "Servicii media" : t("home")}
             </Link>
 
             <Link

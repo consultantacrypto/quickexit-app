@@ -17,8 +17,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return buildPageMetadata({
     locale: loc,
     title: MEDIA_SERVICE_SEO.title,
-    description:
-      "Videoclipuri pentru canalele tale, promovare organică pe Instagram, Facebook și YouTube și listare QuickExit inclusă până la 60 de zile.",
+    description: MEDIA_SERVICE_SEO.description,
     path: MEDIA_SERVICE_PAGE_PATH,
   });
 }

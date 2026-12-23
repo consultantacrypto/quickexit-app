@@ -24,7 +24,7 @@ export const MEDIA_SERVICE_PAGE_PATH = "/servicii-media";
 export const MEDIA_SERVICE_SEO = {
   title: "Servicii media pentru vânzare rapidă | Quick Exit",
   description:
-    "Producție video de vânzare, nu doar clipuri AI: voce în română, hook, preț și distribuție pe 6 canale. Pachete Esențial, Accelerare și Custom.",
+    "Clipuri MP4 pentru mașina sau proprietatea ta, plan personalizat de promovare, distribuție organică pe trei canale și listare QuickExit până la 60 de zile.",
 } as const;
 
 export const MEDIA_SERVICE_PLATFORMS = [
@@ -177,8 +177,9 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     clipLabel: "5 clipuri",
     audience: "Mașini și apartamente standard",
     includes: [
-      "1 activ distinct, 5 variante video",
-      "Fișierele video pentru client",
+      "5 clipuri pentru o proprietate sau o mașină",
+      "Fișiere MP4 pentru canalele tale",
+      "Plan personalizat de promovare",
       "Campanie organică pe canalele corporate garantate",
       "Listare QuickExit inclusă — 30 de zile",
     ],
@@ -193,7 +194,7 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       listingDuration: "30 de zile, începând la publicare. Valoare de referință standalone: 99 RON (aceleași beneficii economy).",
       revisionRounds: "1 rundă de revizii",
       productionTurnaround:
-        "Maximum 24h în zilele cu cel mult 5 comenzi, după confirmarea plății și primirea materialelor. Altfel, SLA standard.",
+        "Maximum 24h pentru MP4 și plan în zilele cu cel mult 5 comenzi plătite, după plată confirmată, materiale complete și alegerea opțiunii de listare. Altfel, termen confirmat separat.",
       campaignDuration: "7 zile",
       performanceReporting: "Nu este inclus în Esențial",
       paidAdsBudget: "Nu este inclus",
@@ -207,8 +208,9 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     clipLabel: "10 clipuri + strategie & raport",
     audience: "Proprietăți 180.000–500.000 € și mașini premium",
     includes: [
-      "1 activ distinct, 10 variante video, 2 concepte creative",
-      "Fișierele video pentru client",
+      "10 clipuri pentru o proprietate sau o mașină, 2 concepte creative",
+      "Fișiere MP4 pentru canalele tale",
+      "Plan personalizat de promovare",
       "Campanie organică pe canalele corporate garantate",
       "Raport de performanță după colectarea datelor",
       "Listare QuickExit inclusă — 60 de zile",
@@ -225,7 +227,7 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
         "60 de zile, începând la publicare. Listare validată, cu beneficiile aplicabile ale Camerei de Negociere. Valoare de referință standalone: 179 RON (aceleași beneficii urgent).",
       revisionRounds: "2 runde de revizii",
       productionTurnaround:
-        "Maximum 24h în zilele cu cel mult 5 comenzi, după confirmarea plății și primirea materialelor. Altfel, SLA standard.",
+        "Maximum 24h pentru MP4 și plan în zilele cu cel mult 5 comenzi plătite, după plată confirmată, materiale complete și alegerea opțiunii de listare. Altfel, termen confirmat separat.",
       campaignDuration: "14 zile",
       performanceReporting: "Livrat după colectarea datelor de campanie",
       paidAdsBudget: "Nu este inclus",
@@ -367,7 +369,7 @@ export const MEDIA_SERVICE_FAQ = [
   },
   {
     q: "Când plătesc pachetul?",
-    a: "Momentan înregistrăm cererea și te contactăm. Plata online se activează separat, după confirmare. Poți alege și ordin de plată; producția începe numai după confirmarea încasării.",
+    a: "Momentan înregistrăm cererea și te contactăm. Plata online se activează separat, după confirmare. Poți alege și ordin de plată. Producția începe numai după confirmarea încasării.",
   },
   {
     q: "Ce se întâmplă dacă nu am un link public?",
@@ -375,7 +377,7 @@ export const MEDIA_SERVICE_FAQ = [
   },
   {
     q: "Ce pachet mi se potrivește?",
-    a: "Alege tipul de activ. Pentru Auto și Apartament recomandăm Esențial; peste 180.000 €, Accelerare. Peste 500.000 € sau pentru portofoliu, Custom.",
+    a: "Alege tipul de activ. Pentru Auto și Apartament recomandăm Esențial. Peste 180.000 €, Accelerare. Peste 500.000 € sau pentru portofoliu, Custom.",
   },
 ] as const;
 

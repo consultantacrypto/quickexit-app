@@ -121,7 +121,7 @@ function Distribution({ item, play }: { item: Example; play: (item: Example) => 
       <div className={s.wrap}>
         <div>
           <h2>O campanie.<br /> Trei canale de promovare.</h2>
-          <p>Publicăm organic pe conturile QuickExit. Bugetul pentru reclame plătite este separat și nu intră în prețul pachetului.</p>
+          <p>Publicăm același clip pe Instagram Reels, Facebook Reels și YouTube Shorts. În total, trei publicări organice pe conturile QuickExit, programate separat de livrarea fișierelor. Bugetul pentru reclame plătite nu este inclus.</p>
           <small>Previzualizări demonstrative · {item.name}</small>
         </div>
         <div className={s.screens}>

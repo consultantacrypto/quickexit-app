@@ -232,6 +232,14 @@ async function submitRequest(manual) {
   await form.locator(manual ? "[data-asset=auto]" : "[data-asset=apartament]").click();
   await field("estimatedValue").fill(manual ? "45000" : "210000");
   await next();
+  const guide = form.locator(manual ? '[data-guide="auto"]' : '[data-guide="imobiliare"]');
+  await guide.locator("summary").click();
+  await guide.locator("img").scrollIntoViewIfNeeded();
+  await guide.locator("img").evaluate((image) => image.decode());
+  assert.equal(await guide.locator("a[download]").getAttribute("href"),
+    manual ? "/servicii-media/ghid-auto.png" : "/servicii-media/ghid-imobiliare.png");
+  await checkLayout(page);
+  await guide.locator("summary").click();
   const notes = "Automobil în București, fotografii disponibile la cerere.";
   if (manual) {
     await field("listingUrl").fill("invalid");
@@ -369,9 +377,12 @@ async function sharedHeader() {
   assert.equal(await page.locator("[data-media-header]").count(), 0);
   assert.equal(await header.evaluate((el) => getComputedStyle(el).position), "fixed");
   await header.locator('a[href="/ro/pune-anunt"]').waitFor();
+  await header.locator('a[href="/ro/servicii-media"]').waitFor();
+  await header.locator('a[href="/ro"] img').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await opener.click();
   await menu.locator('a[href="/ro/capital-disponibil"]').waitFor();
+  await menu.locator('a[href="/ro/servicii-media"]').waitFor();
   await menu.locator("button").first().click();
   await page.waitForFunction(() => document.getElementById("mobile-main-menu").inert);
   assert.equal((await page.goto("/en/media")).status(), 200);

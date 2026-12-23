@@ -54,14 +54,13 @@ function Pricing({ select }: { select: (id: MediaServicePackageId) => void }) {
   return (
     <section id="pachete" className={`${s.wrap} ${s.pricing}`}>
       <h2>Alege campania potrivită pentru tine.</h2>
-      <p>Primești toate variantele video pentru canalele tale. QuickExit face în total trei publicări organice, câte una pe Instagram Reels, Facebook Reels și YouTube Shorts.</p>
+      <p>Primești toate clipurile în format MP4 și le poți publica pe canalele tale. În documentul de consultanță îți recomandăm ce să evidențiezi, cum să descrii oferta și în ce ordine să publici clipurile.</p>
       <div className={s.plans}>
         {(["esential", "accelerare"] as const).map((id) => {
           const item = MEDIA_SERVICE_PACKAGES[id];
           const premium = id === "accelerare";
           const benefits = [
-            item.includes[0],
-            item.includes[1],
+            ...item.includes.slice(0, 3),
             item.scope.organicPublications,
             `Campanie de ${item.scope.campaignDuration}`,
             item.scope.revisionRounds,
@@ -92,8 +91,7 @@ function Pricing({ select }: { select: (id: MediaServicePackageId) => void }) {
       </div>
       <div className={s.turnaround}>
         <h3>Producție în maximum 24 de ore</h3>
-        <p>Termenul se aplică în zilele cu cel mult 5 comenzi și începe după confirmarea plății,
-          primirea materialelor și a acordurilor necesare. La volume mai mari se aplică termenul standard.
+        <p>Livrăm fișierele MP4 și planul de promovare în acest termen în zilele cu cel mult 5 comenzi plătite. Cele 24 de ore încep după confirmarea plății, primirea tuturor materialelor și confirmarea opțiunii de listare sau de renunțare. La volume mai mari confirmăm separat termenul.
           Campania începe separat, iar raportul Accelerare se livrează după colectarea datelor de campanie.</p>
       </div>
       <aside className={s.custom}>
@@ -109,6 +107,42 @@ function Pricing({ select }: { select: (id: MediaServicePackageId) => void }) {
   );
 }
 
+const photoGuides = {
+  auto: {
+    title: "Auto",
+    alt: "Mașina întreagă pe fundal simplu și habitaclul curat, comparate cu o încadrare tăiată, o parcare aglomerată și un interior dezordonat.",
+    shots: [
+      "Exterior · 6 cadre. Fotografiază mașina din față, din spate, din ambele profiluri și din două unghiuri de 45°. Lasă spațiu în jurul roților și barelor.",
+      "Interior · 4 cadre. Arată bordul, scaunele, consola și bancheta. Verifică să nu se vadă adrese sau contacte pe ecran.",
+      "Detalii · 4 cadre. Alege farul, stopul, janta și o dotare distinctivă. Fotografiază separat eventualele defecte.",
+    ],
+  },
+  imobiliare: {
+    title: "Imobiliare",
+    alt: "Pereți verticali, dormitor luminos și blat liber, comparate cu o imagine înclinată, o cameră întunecată și o bucătărie aglomerată.",
+    shots: [
+      "Exterior · 3 cadre. Surprinde fațada, intrarea și împrejurimile. Pentru apartament poți include priveliștea.",
+      "Interior · 9 cadre. Fă trei fotografii în living și câte două în bucătărie, dormitor și baie. Ține telefonul drept, la piept, și schimbă colțul camerei.",
+      "Spații și detalii · 6 cadre. Alege trei unghiuri ale terasei, grădinii sau balconului și trei finisaje distinctive. Adaptează lista la spațiile existente.",
+    ],
+  },
+} as const;
+
+function PhotoGuide({ kind }: { kind: keyof typeof photoGuides }) {
+  const guide = photoGuides[kind];
+  const src = `/servicii-media/ghid-${kind}.png`;
+  return (
+    <details className={s.photoGuide} data-guide={kind}>
+      <summary>Ghid foto · {guide.title}</summary>
+      <p>Șterge lentila și folosește camera principală la 1×, în lumină naturală. Repetă cadrele importante cu telefonul vertical, apoi orizontal. Lasă loc pentru decupajul video 9:16.</p>
+      <Image src={src} width={1024} height={1536} alt={guide.alt} sizes="(max-width: 760px) 90vw, 560px" loading="lazy" />
+      <a href={src} download>Descarcă ghidul {guide.title} (PNG)</a>
+      <ul>{guide.shots.map((shot) => <li key={shot}>{shot}</li>)}</ul>
+      <p>Numărul de cadre este orientativ. Trimite originalele la rezoluție maximă, fără filtre, text sau date personale. Verifică să ai acordul pentru utilizarea lor.</p>
+    </details>
+  );
+}
+
 function Questions() {
   return (
     <section id="faq" className={`${s.wrap} ${s.questions}`}>
@@ -120,6 +154,8 @@ function Questions() {
             <p>{a.replace("Bifează fallback-ul manual", "Bifează „Nu am un link public”")}</p>
           </details>
         ))}
+        <PhotoGuide kind="imobiliare" />
+        <PhotoGuide kind="auto" />
         <details id="poze-telefon">
           <summary>Cum pregătesc materialele cu telefonul?</summary>
           {MEDIA_SERVICE_SHOOTING_GUIDE.map(({ title, body }) => (
@@ -467,6 +503,7 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                   <p>{selectedNote}</p>
                 </>}
                 {step === 1 && <>
+                  <PhotoGuide kind={assetType === "auto" ? "auto" : "imobiliare"} />
                   <label className={s.check} id="fallback-manual">
                     <input type="checkbox" name="manualFallback" checked={manualFallback}
                       onChange={(e) => setManualFallback(e.target.checked)} />
