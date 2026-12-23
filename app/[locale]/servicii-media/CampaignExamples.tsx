@@ -92,11 +92,11 @@ function Photo({ item, shot, sizes }: { item: Example; shot: 1 | 2 | "poster"; s
   );
 }
 
-const channels = ["instagram", "facebook", "youtube", "tiktok", "x_corporate"] as const;
+const channels = ["facebook", "tiktok", "instagram", "youtube", "x_corporate"] as const;
 
 function PlatformIcon({ channel }: { channel: typeof channels[number] }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" width="23" height="23" aria-hidden>
+    <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" aria-hidden data-network={channel}>
       {channel === "tiktok" &&
         <path d="M14 2h3a5 5 0 0 0 5 5v4a9 9 0 0 1-5-1.6v6.1A6.5 6.5 0 1 1 10 9v4a2.6 2.6 0 1 0 3 2.5V2Z" />}
       {channel === "x_corporate" &&
@@ -107,44 +107,112 @@ function PlatformIcon({ channel }: { channel: typeof channels[number] }) {
         </g><circle cx="18" cy="6" r="1.3" />
       </>}
       {channel === "facebook" &&
-        <path d="M12 1a11 11 0 0 0-1.6 21.9v-7.7H7.6V12h2.8V9.6c0-2.8 1.7-4.3 4.2-4.3 1.1 0 2.4.2 2.4.2v2.7h-1.4c-1.4 0-1.8.8-1.8 1.7V12h3l-.5 3.2h-2.5v7.7A11 11 0 0 0 12 1" />}
+        <path fill="#1877f2" d="M12 1a11 11 0 0 0-1.6 21.9v-7.7H7.6V12h2.8V9.6c0-2.8 1.7-4.3 4.2-4.3 1.1 0 2.4.2 2.4.2v2.7h-1.4c-1.4 0-1.8.8-1.8 1.7V12h3l-.5 3.2h-2.5v7.7A11 11 0 0 0 12 1" />}
       {channel === "youtube" &&
-        <path fillRule="evenodd" d="M12 4C1 4 1 4 1 12s0 8 11 8 11 0 11-8S23 4 12 4ZM10 8l6 4-6 4Z" />}
+        <path fill="#ff0033" fillRule="evenodd" d="M12 4C1 4 1 4 1 12s0 8 11 8 11 0 11-8S23 4 12 4ZM10 8l6 4-6 4Z" />}
     </svg>
   );
 }
 
-function Distribution({ item, play }: { item: Example; play: (item: Example) => void }) {
-  const [active, setActive] = useState<typeof channels[number]>("instagram");
-  const label = MEDIA_SERVICE_CHANNEL_CAPABILITIES[active].label;
+function Distribution({ category, item, play }: {
+  category: Category; item: Example; play: (item: Example) => void;
+}) {
+  const [active, setActive] = useState(2);
+  const stage = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const art = category === "Auto" ? "auto" : "case";
+
+  useEffect(() => {
+    const node = stage.current;
+    if (!node || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      node.classList.add(s.arrive);
+      observer.disconnect();
+    }, { rootMargin: "0px 0px 50px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section id="distributie" className={s.distribution}>
+    <section id="distributie" className={s.distribution} aria-labelledby="distribution-title">
       <div className={s.wrap}>
-        <div>
-          <h2>O campanie.<br /> Cinci canale.</h2>
-          <p>Același videoclip, cu titlul și descrierea adaptate fiecărei platforme. Îți livrăm fișierele MP4, iar publicările pe conturile QuickExit se fac în etape.</p>
-          <small>Planul complet include TikTok și X, în curs de confirmare. Bugetul pentru reclame plătite nu este inclus.</small>
-        </div>
-        <div className={s.screens}>
-          <button type="button" className={s.preview} onClick={() => play(item)}
-            aria-label={`Redă demonstrația ${item.name} pentru ${label}`}>
-            <span className={s.phone}>
-              <Photo item={item} shot="poster" sizes="(max-width: 700px) 42vw, 260px" />
-              <PlatformIcon channel={active} />
-              <PlayIcon />
-              <span><b>QuickExit</b> Media<br />{item.name}</span>
-            </span>
-          </button>
-          <div className={s.networks} role="group" aria-label="Previzualizare pe platformă">
-            {channels.map((channel) => (
-              <button key={channel} type="button" aria-pressed={active === channel}
-                onClick={() => setActive(channel)}>
-                <PlatformIcon channel={channel} />
-                {MEDIA_SERVICE_CHANNEL_CAPABILITIES[channel].label}
-              </button>
-            ))}
+        <div className={s.campaignTitle}>
+          <div className={s.signature}><span aria-hidden />QuickExit Media</div>
+          <div>
+            <h2 id="distribution-title">O campanie. Cinci canale.</h2>
+            <p>Același clip, cu text adaptat fiecărei platforme.</p>
           </div>
         </div>
+        <div className={s.networks} role="group" aria-label="Previzualizare pe platformă">
+          {channels.map((channel, index) => {
+            const label = MEDIA_SERVICE_CHANNEL_CAPABILITIES[channel].label;
+            return (
+              <button key={channel} type="button" aria-label={label} aria-pressed={active === index}
+                onClick={() => setActive(index)}>
+                <PlatformIcon channel={channel} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div ref={stage} className={s.stage}
+          onAnimationEnd={(event) => {
+            if (event.target instanceof HTMLImageElement) stage.current?.classList.remove(s.arrive);
+          }}
+          onTouchStart={(event) => {
+            swiped.current = false;
+            const touch = event.touches[0];
+            start.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+          }}
+          onTouchCancel={() => { start.current = null; }}
+          onTouchEnd={(event) => {
+            const origin = start.current;
+            start.current = null;
+            if (!origin || event.touches.length) return;
+            const { clientX, clientY } = event.changedTouches[0];
+            const dx = clientX - origin.x;
+            if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(clientY - origin.y) * 1.4) return;
+            swiped.current = true;
+            setActive((previous) => (previous + (dx < 0 ? 1 : -1) + channels.length) % channels.length);
+          }}>
+          {channels.map((channel, index) => {
+            const label = MEDIA_SERVICE_CHANNEL_CAPABILITIES[channel].label;
+            const selected = index === active;
+            // Wrap the two neighbours on each side so the mobile track loops.
+            const middle = Math.floor(channels.length / 2);
+            const offset = (index - active + channels.length + middle) % channels.length - middle;
+            return (
+              <button type="button" key={channel} className={s.panel} data-offset={offset}
+                tabIndex={selected ? 0 : -1}
+                aria-label={selected ? `Redă demonstrația ${item.name} pentru ${label}` : `Selectează ${label}`}
+                onPointerDown={() => { swiped.current = false; }}
+                onClick={(event) => {
+                  if (swiped.current && event.detail) return;
+                  if (selected) play(item);
+                  else setActive(index);
+                }}>
+                <span className={s.frame}>
+                  <Image src={`/servicii-media/campanie-${art}.png`} width={2172} height={724}
+                    sizes="(max-width: 700px) min(265vw, 1440px), (max-width: 1920px) 94vw, 1720px"
+                    alt="" draggable={false} style={{ transform: `translateX(-${index * 20}%)` }} />
+                  {selected && <>
+                    <PlayIcon />
+                    <span className={s.demoLabel}><b>{label}</b>Demo · {item.name}</span>
+                  </>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className={s.deliverables}>
+          <span>5 sau 10 clipuri MP4</span>
+          <span>25 sau 50 de publicări planificate</span>
+          <span>Listare inclusă 30 sau 60 de zile</span>
+        </div>
+        <small>Imagini ilustrative generate cu AI · TikTok și X sunt în curs de confirmare.</small>
+        <small>Publicăm în etape pe conturile QuickExit. Bugetul pentru reclame plătite nu este inclus.</small>
       </div>
     </section>
   );
@@ -230,7 +298,7 @@ export function CampaignExamples({ category, select, current, choose, play }: Ex
         </figure>
       </section>
 
-      <Distribution item={current} play={play} />
+      <Distribution category={category} item={current} play={play} />
       <Marketplace item={current} />
 
       <section id="portofoliu" className={s.portfolio}>

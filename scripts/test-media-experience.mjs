@@ -139,13 +139,18 @@ async function galleryAndLayout() {
     for (const category of ["Imobiliare", "Auto"]) {
       await button(hero, category).press("Enter");
       await checkLayout(page);
+      const sectionArt = page.locator("#distributie");
+      const artName = category === "Auto" ? "auto" : "case";
+      assert.equal(await sectionArt.locator("[data-offset]:visible").count(), width <= 700 ? 3 : 5);
+      assert.equal(await sectionArt.locator("svg[data-network]:visible").count(), 5);
+      assert.equal(await sectionArt.locator(`img[src*="campanie-${artName}"]`).count(), 5);
       assert.equal(await page.locator('#showcase img[src*="pipera"], #portofoliu img[src*="pipera"]').count(), 0);
       if (process.env.MEDIA_REVIEW_DIR && [390, 1440].includes(width)) {
         for (const id of ["showcase", "distributie", "portofoliu"]) {
           const section = page.locator("#" + id);
           await section.scrollIntoViewIfNeeded();
           await section.evaluate(async (el) => {
-            await Promise.all([...el.querySelectorAll("img")].filter(img => img.offsetWidth).map(img => img.decode()));
+            await Promise.all([...el.querySelectorAll("img")].filter(img => img.offsetWidth && getComputedStyle(img).visibility !== "hidden").map(img => img.decode()));
           });
           await section.screenshot({ path: process.env.MEDIA_REVIEW_DIR + "/" + id + "-" + category + "-" + width + ".png", animations: "disabled" });
         }
@@ -210,6 +215,18 @@ async function mobileSticky() {
   assert.equal(await sticky.isVisible(), false, "Sticky CTA competes with consent banner");
   await button(page, "Respinge opționale").click();
   await sticky.waitFor();
+  const stage = page.locator("#distributie [data-offset='0']");
+  const swipe = (dx) => stage.evaluate((el, distance) => {
+    const touch = (clientX) => new Touch({ identifier: 1, target: el, clientX, clientY: 240 });
+    el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(170)] }));
+    el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [touch(170 + distance)] }));
+  }, dx);
+  const networks = page.locator("#distributie");
+  await swipe(-80);
+  await button(networks, "Redă demonstrația Hotel Mamaia pentru YouTube Shorts").waitFor();
+  await swipe(80);
+  await button(networks, "Redă demonstrația Hotel Mamaia pentru Instagram Reels").waitFor();
+  assert.equal(await page.locator("video").count(), 0);
   const box = await sticky.boundingBox();
   assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
   await page.evaluate(() => window.dispatchEvent(new Event("quickexit-open-consent")));
