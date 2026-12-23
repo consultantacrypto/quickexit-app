@@ -111,6 +111,9 @@ jobs:
       - name: Stripe payment ledger webhook
         run: npm run assert:payment-ledger
 
+      - name: Base USDC checkout (Phase 1)
+        run: npm run assert:base-usdc
+
       - name: Verificat QE badge
         run: npx tsx scripts/assert-verified-qe.ts
 

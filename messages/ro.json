@@ -213,6 +213,7 @@
     "finalizePayment": "Finalizează plata",
     "finalizePaymentLoading": "Se deschide plata…",
     "finalizePaymentError": "Nu am putut crea sesiunea de plată. Te rugăm să încerci din nou.",
+    "payWithUsdc": "Plătește cu USDC pe Base",
     "promoteWithMedia": "Promovează cu QuickExit Media",
     "mediaPaymentStatus": {
       "processing": "Plata a fost primită și este în curs de confirmare.",
@@ -546,7 +547,33 @@
     "finalPublishTitle": "Publică cererea — 49 RON / 30 zile",
     "finalPublishSupport": "Anunțul tău de cumpărare va fi publicat timp de 30 de zile.",
     "finalPayCta": "Publică cererea — 49 RON / 30 zile",
+    "payWithUsdc": "Plătește cu USDC pe Base",
     "preparingPayment": "Se pregătește plata..."
+  },
+  "BaseUsdcCheckout": {
+    "payWithUsdc": "Plătește cu USDC pe Base",
+    "eyebrow": "Plată onchain",
+    "title": "USDC pe Base",
+    "subtitle": "Plătești taxa QuickExit în USDC pe Base. Cursul este blocat 15 minute. Stripe rămâne disponibil.",
+    "emailLabel": "E-mail pentru confirmare",
+    "emailPlaceholder": "nume@exemplu.ro",
+    "lockQuote": "Blochează suma USDC",
+    "lockingQuote": "Se blochează cursul…",
+    "quoteLine": "De plată: {usdc} USDC ({ron} RON)",
+    "quoteExpires": "Cursul este valabil până la {time}.",
+    "connectWallet": "Conectează {name}",
+    "connectFirst": "Conectează un wallet înainte de plată.",
+    "disconnect": "Deconectează",
+    "payNow": "Trimite USDC",
+    "paying": "Se procesează…",
+    "awaitingWallet": "Confirmă în wallet…",
+    "verifying": "Verificăm tranzacția…",
+    "cancel": "Înapoi la plata cu cardul",
+    "authRequired": "Sesiunea a expirat. Autentifică-te din nou.",
+    "createFailed": "Nu am putut pregăti plata USDC.",
+    "payFailed": "Plata USDC nu a putut fi trimisă.",
+    "verifyFailed": "Nu am putut confirma plata USDC.",
+    "confirmTimeout": "Confirmarea onchain a durat prea mult. Verifică wallet-ul și reîncearcă."
   },
   "Consent": {
     "bannerTitle": "Confidențialitatea ta contează",
@@ -714,6 +741,7 @@
       "back": "Înapoi",
       "backToPrice": "← Înapoi la preț",
       "payAndPublish": "Plătește și publică anunțul",
+      "payWithUsdc": "Plătește cu USDC pe Base",
       "preparingPayment": "Se pregătește plata..."
     },
     "validation": {
