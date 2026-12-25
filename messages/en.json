@@ -13,7 +13,8 @@
     "signOut": "Sign Out",
     "signIn": "Sign In",
     "languageSwitcher": "Change language",
-    "wallets": "Crypto wallets"
+    "wallets": "Crypto wallets",
+    "mediaServices": "Media services"
   },
   "Wallets": {
     "eyebrow": "Catalog",

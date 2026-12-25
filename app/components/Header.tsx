@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Link } from "@/src/i18n/navigation";
+import { Link, usePathname } from "@/src/i18n/navigation";
 import {
   HeaderAuthDesktop,
   HeaderAuthMobile,
@@ -23,6 +23,8 @@ const navLinkClass =
 
 export default function Header() {
   const t = useTranslations("Navigation");
+  const pathname = usePathname();
+  const mediaActive = pathname === "/servicii-media" || pathname.startsWith("/servicii-media/");
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const { user, logout } = useHeaderAuth();
@@ -56,8 +58,12 @@ export default function Header() {
 
           <div className="hidden items-center gap-3 lg:flex xl:gap-6">
             <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
-              <Link href="/" className={navLinkClass}>
-                {t("home")}
+              <Link
+                href="/servicii-media"
+                aria-current={mediaActive ? "page" : undefined}
+                className={`${navLinkClass} ${mediaActive ? "border-b-2 border-[#FFD100] pb-0.5 text-black" : "border-b-2 border-transparent pb-0.5"}`}
+              >
+                {t("mediaServices")}
               </Link>
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
@@ -178,11 +184,12 @@ export default function Header() {
 
           <div className="flex flex-grow flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-8">
             <Link
-              href="/"
+              href="/servicii-media"
               onClick={() => setIsOpen(false)}
-              className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
+              aria-current={mediaActive ? "page" : undefined}
+              className={`w-full rounded-[2rem] border-4 border-black py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)] ${mediaActive ? "bg-[#FFD100]" : "bg-white"}`}
             >
-              {t("home")}
+              {t("mediaServices")}
             </Link>
 
             <Link
