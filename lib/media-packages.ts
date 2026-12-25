@@ -24,7 +24,7 @@ export const MEDIA_SERVICE_PAGE_PATH = "/servicii-media";
 export const MEDIA_SERVICE_SEO = {
   title: "Servicii media pentru vânzare rapidă | Quick Exit",
   description:
-    "Producție video de vânzare, nu doar clipuri AI: voce în română, hook, preț și distribuție pe 6 canale. Pachete Esențial, Accelerare și Custom.",
+    "Clipuri MP4 pentru mașina sau proprietatea ta, plan personalizat de promovare, distribuție organică pe canalele QuickExit și listare QuickExit până la 60 de zile.",
 } as const;
 
 export const MEDIA_SERVICE_PLATFORMS = [
@@ -36,6 +36,107 @@ export const MEDIA_SERVICE_PLATFORMS = [
   "LinkedIn",
 ] as const;
 
+export const MEDIA_SERVICE_CHANNEL_IDS = [
+  "youtube",
+  "instagram",
+  "facebook",
+  "tiktok",
+  "linkedin",
+  "x_corporate",
+] as const;
+export type MediaServiceChannelId = (typeof MEDIA_SERVICE_CHANNEL_IDS)[number];
+
+export type MediaServiceChannelCapability = {
+  id: MediaServiceChannelId;
+  label: string;
+  account: "quickexit_corporate";
+  guaranteed: boolean;
+  pendingVerification: boolean;
+  personalAccountForbidden: boolean;
+};
+
+/**
+ * Structured channel capability. Public package copy stays unchanged until CEO
+ * chooses Option B/C. Guaranteed today: YouTube, Instagram, Facebook on
+ * QuickExit corporate accounts only. TikTok / LinkedIn / X corporate remain
+ * optional pending verification. Daniel's personal X account is never used.
+ */
+export const MEDIA_SERVICE_CHANNEL_CAPABILITIES: Record<
+  MediaServiceChannelId,
+  MediaServiceChannelCapability
+> = {
+  youtube: {
+    id: "youtube",
+    label: "YouTube Shorts",
+    account: "quickexit_corporate",
+    guaranteed: true,
+    pendingVerification: false,
+    personalAccountForbidden: true,
+  },
+  instagram: {
+    id: "instagram",
+    label: "Instagram Reels",
+    account: "quickexit_corporate",
+    guaranteed: true,
+    pendingVerification: false,
+    personalAccountForbidden: true,
+  },
+  facebook: {
+    id: "facebook",
+    label: "Facebook Reels",
+    account: "quickexit_corporate",
+    guaranteed: true,
+    pendingVerification: false,
+    personalAccountForbidden: true,
+  },
+  tiktok: {
+    id: "tiktok",
+    label: "TikTok",
+    account: "quickexit_corporate",
+    guaranteed: false,
+    pendingVerification: true,
+    personalAccountForbidden: true,
+  },
+  linkedin: {
+    id: "linkedin",
+    label: "LinkedIn",
+    account: "quickexit_corporate",
+    guaranteed: false,
+    pendingVerification: true,
+    personalAccountForbidden: true,
+  },
+  x_corporate: {
+    id: "x_corporate",
+    label: "X",
+    account: "quickexit_corporate",
+    guaranteed: false,
+    pendingVerification: true,
+    personalAccountForbidden: true,
+  },
+};
+
+export const MEDIA_SERVICE_DISTRIBUTION_OPTION = "guaranteed_three_corporate_channels" as const;
+
+export const MEDIA_SERVICE_GUARANTEED_CHANNELS = [
+  "YouTube Shorts",
+  "Instagram Reels",
+  "Facebook Reels",
+] as const;
+
+export const MEDIA_SERVICE_PENDING_CHANNELS = ["TikTok", "LinkedIn", "X"] as const;
+
+export type MediaServicePackageScope = {
+  videoVariants: string;
+  organicPublications: string;
+  guaranteedChannels: string;
+  listingDuration: string;
+  revisionRounds: string;
+  productionTurnaround: string;
+  campaignDuration: string;
+  performanceReporting: string;
+  paidAdsBudget: string;
+};
+
 export type MediaServicePackage = {
   id: MediaServicePackageId;
   name: string;
@@ -45,8 +146,27 @@ export type MediaServicePackage = {
   audience: string;
   includes: string[];
   platforms: readonly string[];
+  pendingPlatforms: readonly string[];
+  includedListingLabel: string | null;
+  includedListingReferenceRon: number | null;
+  scope: MediaServicePackageScope;
   popular?: boolean;
 };
+
+export const MEDIA_SERVICE_SCOPE_LABELS: Array<{
+  key: keyof MediaServicePackageScope;
+  label: string;
+}> = [
+  { key: "videoVariants", label: "Variante video livrate" },
+  { key: "organicPublications", label: "Publicări organice totale" },
+  { key: "guaranteedChannels", label: "Canale garantate" },
+  { key: "listingDuration", label: "Durată listare inclusă" },
+  { key: "revisionRounds", label: "Runde de revizii" },
+  { key: "productionTurnaround", label: "Termen de producție" },
+  { key: "campaignDuration", label: "Durată campanie" },
+  { key: "performanceReporting", label: "Raport de performanță" },
+  { key: "paidAdsBudget", label: "Buget de advertising plătit" },
+];
 
 export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServicePackage> = {
   esential: {
@@ -57,12 +177,28 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     clipLabel: "5 clipuri",
     audience: "Mașini și apartamente standard",
     includes: [
-      "5 clipuri verticale orientate pe vânzare",
-      "Voce în română, hook, preț și CTA",
-      "Text optimizat pentru anunț",
-      "Distribuție pe canalele QuickExit",
+      "5 clipuri pentru o proprietate sau o mașină",
+      "Fișiere MP4 pentru canalele tale",
+      "Plan personalizat de promovare",
+      "Campanie organică pe canalele corporate garantate",
+      "Listare QuickExit inclusă — 30 de zile",
     ],
-    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook"],
+    platforms: ["YouTube Shorts", "Instagram Reels", "Facebook Reels"],
+    pendingPlatforms: ["TikTok", "LinkedIn", "X"],
+    includedListingLabel: "Listare QuickExit inclusă — 30 de zile",
+    includedListingReferenceRon: 99,
+    scope: {
+      videoVariants: "5 variante video",
+      organicPublications: "25 de publicări organice planificate (5 clipuri × 5 canale), după confirmarea TikTok și X",
+      guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
+      listingDuration: "30 de zile, începând la publicare. Valoare de referință standalone: 99 RON (aceleași beneficii economy).",
+      revisionRounds: "1 rundă de revizii",
+      productionTurnaround:
+        "Maximum 24h pentru MP4 și plan în zilele cu cel mult 5 comenzi plătite, după plată confirmată, materiale complete și alegerea opțiunii de listare. Altfel, termen confirmat separat.",
+      campaignDuration: "7 zile",
+      performanceReporting: "Nu este inclus în Esențial",
+      paidAdsBudget: "Nu este inclus",
+    },
   },
   accelerare: {
     id: "accelerare",
@@ -72,12 +208,30 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
     clipLabel: "10 clipuri + strategie & raport",
     audience: "Proprietăți 180.000–500.000 € și mașini premium",
     includes: [
-      "10 clipuri din unghiuri diferite",
-      "Strategie de vânzare și optimizare anunț",
-      "Distribuție completă pe 6 canale",
-      "Raport de rezultate",
+      "10 clipuri pentru o proprietate sau o mașină, 2 concepte creative",
+      "Fișiere MP4 pentru canalele tale",
+      "Plan personalizat de promovare",
+      "Campanie organică pe canalele corporate garantate",
+      "Raport de performanță după colectarea datelor",
+      "Listare QuickExit inclusă — 60 de zile",
     ],
-    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    platforms: ["YouTube Shorts", "Instagram Reels", "Facebook Reels"],
+    pendingPlatforms: ["TikTok", "LinkedIn", "X"],
+    includedListingLabel: "Listare QuickExit inclusă — 60 de zile",
+    includedListingReferenceRon: 179,
+    scope: {
+      videoVariants: "10 variante video",
+      organicPublications: "50 de publicări organice planificate (10 clipuri × 5 canale), după confirmarea TikTok și X",
+      guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
+      listingDuration:
+        "60 de zile, începând la publicare. Listare validată, cu beneficiile aplicabile ale Camerei de Negociere. Valoare de referință standalone: 179 RON (aceleași beneficii urgent).",
+      revisionRounds: "2 runde de revizii",
+      productionTurnaround:
+        "Maximum 24h pentru MP4 și plan în zilele cu cel mult 5 comenzi plătite, după plată confirmată, materiale complete și alegerea opțiunii de listare. Altfel, termen confirmat separat.",
+      campaignDuration: "14 zile",
+      performanceReporting: "Livrat după colectarea datelor de campanie",
+      paidAdsBudget: "Nu este inclus",
+    },
     popular: true,
   },
   custom: {
@@ -94,7 +248,21 @@ export const MEDIA_SERVICE_PACKAGES: Record<MediaServicePackageId, MediaServiceP
       "Strategie completă de vânzare",
       "Conexiune cu rețeaua de cumpărători",
     ],
-    platforms: ["YouTube Shorts", "TikTok", "Instagram", "Facebook", "X", "LinkedIn"],
+    platforms: ["YouTube Shorts", "Instagram Reels", "Facebook Reels"],
+    pendingPlatforms: ["TikTok", "LinkedIn", "X"],
+    includedListingLabel: null,
+    includedListingReferenceRon: null,
+    scope: {
+      videoVariants: "La cerere",
+      organicPublications: "La cerere",
+      guaranteedChannels: "YouTube Shorts, Instagram Reels, Facebook Reels",
+      listingDuration: "Stabilită în ofertă",
+      revisionRounds: "Stabilite în ofertă",
+      productionTurnaround: "Stabilită în ofertă",
+      campaignDuration: "La cerere",
+      performanceReporting: "La cerere",
+      paidAdsBudget: "Nu este inclus, decât dacă oferta spune altfel",
+    },
   },
 };
 
@@ -178,7 +346,7 @@ export const MEDIA_SERVICE_ASSET_OPTIONS: Array<{
 export const MEDIA_SERVICE_HOW_STEPS = [
   {
     title: "Trimiți anunțul",
-    body: "Ne lași linkul QuickExit sau de pe imobiliare.ro, olx.ro, anuntul.ro — sau alt link public.",
+    body: "Ne lași linkul QuickExit sau de pe imobiliare.ro, olx.ro, anuntul.ro. Dacă nu ai link public, folosești fallback-ul manual din formular.",
   },
   {
     title: "Filmăm și edităm",
@@ -201,11 +369,15 @@ export const MEDIA_SERVICE_FAQ = [
   },
   {
     q: "Când plătesc pachetul?",
-    a: "Momentan înregistrăm cererea și te contactăm. Plata online se activează separat, după confirmare.",
+    a: "Momentan înregistrăm cererea și te contactăm. Plata online se activează separat, după confirmare. Poți alege și ordin de plată. Producția începe numai după confirmarea încasării.",
+  },
+  {
+    q: "Ce se întâmplă dacă nu am un link public?",
+    a: "Bifează fallback-ul manual și descrie activul: tip, locație, preț și ce trebuie filmat. Revenim cu pașii pentru poze sau clipuri.",
   },
   {
     q: "Ce pachet mi se potrivește?",
-    a: "Alege tipul de activ. Pentru Auto și Apartament recomandăm Esențial; peste 180.000 €, Accelerare. Peste 500.000 € sau pentru portofoliu, Custom.",
+    a: "Alege tipul de activ. Pentru Auto și Apartament recomandăm Esențial. Peste 180.000 €, Accelerare. Peste 500.000 € sau pentru portofoliu, Custom.",
   },
 ] as const;
 

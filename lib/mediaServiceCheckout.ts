@@ -66,6 +66,7 @@ export async function createMediaCheckout(
       },
     ],
     metadata: {
+      type: "media_service",
       checkout_type: "media_service",
       media_service_package: mediaPackage,
       media_service_request_id: options?.requestId ?? "",

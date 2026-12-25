@@ -1,21 +1,35 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/src/i18n/navigation";
 import {
   MEDIA_SERVICE_ASSET_OPTIONS,
   MEDIA_SERVICE_FAQ,
-  MEDIA_SERVICE_HOW_STEPS,
   MEDIA_SERVICE_PACKAGE_IDS,
   MEDIA_SERVICE_PACKAGES,
+  MEDIA_SERVICE_SCOPE_LABELS,
   MEDIA_SERVICE_SHOOTING_GUIDE,
   mediaServicePackageCta,
   recommendMediaServicePackage,
   type MediaServiceAssetType,
   type MediaServicePackageId,
 } from "@/lib/media-packages";
-import MediaPhoneShowcase, { PhoneFrame } from "./MediaPhoneShowcase";
+import { MEDIA_SERVICE_BANK_TRANSFER } from "@/lib/mediaServiceCommercial";
+import {
+  persistMediaServiceConversionClaim,
+  persistMediaServiceUtm,
+  syncServerVerifiedMediaServiceConversions,
+  trackMediaServiceFunnelEvent,
+} from "@/lib/mediaServiceFunnel";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleCheck } from "lucide-react";
+import { useConsent } from "@/app/components/ConsentProvider";
+import {
+  Categories, CampaignExamples, examples, Player, PlayIcon, type Category, type Example,
+} from "./CampaignExamples";
+import ListingConfirmation from "./ListingConfirmation";
+import s from "./media.module.css";
 
 const LISTING_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -29,12 +43,168 @@ function listingPrefillUrl(listingId: string): string {
   return `${window.location.origin}/ro/anunt/${listingId}`;
 }
 
+const steps = [
+  "Ce vrei să promovezi?",
+  "Trimite anunțul sau materialele.",
+  "Alege campania.",
+  "Date de contact și confirmare.",
+];
+
+function Pricing({ select }: { select: (id: MediaServicePackageId) => void }) {
+  return (
+    <section id="pachete" className={`${s.wrap} ${s.pricing}`}>
+      <h2>Alege campania potrivită pentru tine.</h2>
+      <p>Primești toate clipurile în format MP4 și le poți publica pe canalele tale. În documentul de consultanță îți recomandăm ce să evidențiezi, cum să descrii oferta și în ce ordine să publici clipurile.</p>
+      <div className={s.plans}>
+        {(["esential", "accelerare"] as const).map((id) => {
+          const item = MEDIA_SERVICE_PACKAGES[id];
+          const premium = id === "accelerare";
+          const benefits = [
+            ...item.includes.slice(0, 3),
+            item.scope.organicPublications,
+            `Campanie de ${item.scope.campaignDuration}`,
+            item.scope.revisionRounds,
+            premium ? item.includedListingLabel?.replace("inclusă", "validată inclusă") : item.includedListingLabel,
+            ...(premium ? ["Raport de performanță după campanie"] : []),
+          ];
+          return (
+            <article key={id} className={premium ? s.premium : undefined}>
+              <h3>{item.name}</h3>
+              <strong>{item.priceLabel}</strong>
+              <ul>
+                {benefits.map((feature) => <li key={feature}><Check size={18} aria-hidden />{feature}</li>)}
+              </ul>
+              <button type="button" className={s.primary} data-package={id} onClick={() => select(id)}>
+                Alege pachetul {item.name} <ArrowUpRight aria-hidden size={19} />
+              </button>
+              <details>
+                <summary>Toate condițiile</summary>
+                <dl>
+                  {MEDIA_SERVICE_SCOPE_LABELS.map(({ key, label }) => (
+                    <div key={key}><dt>{label}</dt><dd>{item.scope[key]}</dd></div>
+                  ))}
+                </dl>
+              </details>
+            </article>
+          );
+        })}
+      </div>
+      <div className={s.turnaround}>
+        <h3>Producție în maximum 24 de ore</h3>
+        <p>Livrăm fișierele MP4 și planul de promovare în acest termen în zilele cu cel mult 5 comenzi plătite. Cele 24 de ore încep după confirmarea plății, primirea tuturor materialelor și confirmarea opțiunii de listare sau de renunțare. La volume mai mari confirmăm separat termenul.
+          Campania începe separat, iar raportul Accelerare se livrează după colectarea datelor de campanie.</p>
+      </div>
+      <aside className={s.custom}>
+        <div>
+          <h3>{MEDIA_SERVICE_PACKAGES.custom.name} · {MEDIA_SERVICE_PACKAGES.custom.priceLabel}</h3>
+          <p>Dezvoltatori, dealeri și agenții. Stabilim împreună câte proprietăți sau mașini promovăm, ce filmăm și când publicăm.</p>
+        </div>
+        <button type="button" className={s.textLink} data-package="custom" onClick={() => select("custom")}>
+          Cere o ofertă <ArrowUpRight aria-hidden size={20} />
+        </button>
+      </aside>
+    </section>
+  );
+}
+
+const photoGuides = {
+  auto: {
+    title: "Auto",
+    alt: "Mașina întreagă pe fundal simplu și habitaclul curat, comparate cu o încadrare tăiată, o parcare aglomerată și un interior dezordonat.",
+    shots: [
+      "Exterior · 6 cadre. Fotografiază mașina din față, din spate, din ambele profiluri și din două unghiuri de 45°. Lasă spațiu în jurul roților și barelor.",
+      "Interior · 4 cadre. Arată bordul, scaunele, consola și bancheta. Verifică să nu se vadă adrese sau contacte pe ecran.",
+      "Detalii · 4 cadre. Alege farul, stopul, janta și o dotare distinctivă. Fotografiază separat eventualele defecte.",
+    ],
+  },
+  imobiliare: {
+    title: "Imobiliare",
+    alt: "Pereți verticali, dormitor luminos și blat liber, comparate cu o imagine înclinată, o cameră întunecată și o bucătărie aglomerată.",
+    shots: [
+      "Exterior · 3 cadre. Surprinde fațada, intrarea și împrejurimile. Pentru apartament poți include priveliștea.",
+      "Interior · 9 cadre. Fă trei fotografii în living și câte două în bucătărie, dormitor și baie. Ține telefonul drept, la piept, și schimbă colțul camerei.",
+      "Spații și detalii · 6 cadre. Alege trei unghiuri ale terasei, grădinii sau balconului și trei finisaje distinctive. Adaptează lista la spațiile existente.",
+    ],
+  },
+} as const;
+
+function PhotoGuide({ kind }: { kind: keyof typeof photoGuides }) {
+  const guide = photoGuides[kind];
+  const src = `/servicii-media/ghid-${kind}.png`;
+  return (
+    <details className={s.photoGuide} data-guide={kind}>
+      <summary>Ghid foto · {guide.title}</summary>
+      <p>Șterge lentila și folosește camera principală la 1×, în lumină naturală. Repetă cadrele importante cu telefonul vertical, apoi orizontal. Lasă loc pentru decupajul video 9:16.</p>
+      <Image src={src} width={1024} height={1536} alt={guide.alt} sizes="(max-width: 760px) 90vw, 560px" loading="lazy" />
+      <a href={src} download>Descarcă ghidul {guide.title} (PNG)</a>
+      <ul>{guide.shots.map((shot) => <li key={shot}>{shot}</li>)}</ul>
+      <p>Numărul de cadre este orientativ. Trimite originalele la rezoluție maximă, fără filtre, text sau date personale. Verifică să ai acordul pentru utilizarea lor.</p>
+    </details>
+  );
+}
+
+function Questions() {
+  return (
+    <section id="faq" className={`${s.wrap} ${s.questions}`}>
+      <h2>Întrebări frecvente</h2>
+      <div>
+        {MEDIA_SERVICE_FAQ.map(({ q, a }) => (
+          <details key={q}>
+            <summary>{q}</summary>
+            <p>{a.replace("Bifează fallback-ul manual", "Bifează „Nu am un link public”")}</p>
+          </details>
+        ))}
+        <PhotoGuide kind="imobiliare" />
+        <PhotoGuide kind="auto" />
+        <details id="poze-telefon">
+          <summary>Cum pregătesc materialele cu telefonul?</summary>
+          {MEDIA_SERVICE_SHOOTING_GUIDE.map(({ title, body }) => (
+            <p key={title}><b>{title}.</b> {body}</p>
+          ))}
+        </details>
+      </div>
+    </section>
+  );
+}
+
+function MobileAction() {
+  const { preferences, bannerVisible, preferencesOpen } = useConsent();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const hero = document.getElementById("hero")!;
+    const form = document.getElementById("formular")!;
+    const observer = new IntersectionObserver(() => {
+      setVisible(hero.getBoundingClientRect().bottom <= 0 && form.getBoundingClientRect().top >= window.innerHeight);
+    });
+    observer.observe(hero);
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className={s.mobileAction}>
+      {visible && preferences && !bannerVisible && !preferencesOpen && (
+        <a data-sticky href="#formular">Cere o ofertă <ArrowUpRight aria-hidden size={17} /></a>
+      )}
+    </div>
+  );
+}
+
 export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   const searchParams = useSearchParams();
   const listingFromQuery = (searchParams.get("listing") || initialListingId).trim();
   const listingId = LISTING_ID_RE.test(listingFromQuery) ? listingFromQuery : "";
 
-  const [assetType, setAssetType] = useState<MediaServiceAssetType>("auto");
+  const [category, setCategory] = useState<Category>("Imobiliare");
+  const [selected, setSelected] = useState(0);
+  const [playing, setPlaying] = useState<Example | null>(null);
+  const current = examples[category][selected];
+  const background = category === "Auto" ? "auto" : "villa";
+  const [step, setStep] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [chosenAsset, setAssetType] = useState<MediaServiceAssetType | null>(null);
+  const assetType = chosenAsset ?? (category === "Auto" ? "auto" : "apartament");
   const [estimatedValue, setEstimatedValue] = useState("");
   const [packageOverride, setPackageOverride] = useState<MediaServicePackageId | null>(null);
 
@@ -47,9 +217,14 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   const [message, setMessage] = useState("");
   const [gdpr, setGdpr] = useState(false);
   const [website, setWebsite] = useState("");
+  const [manualFallback, setManualFallback] = useState(false);
+  const [assetNotes, setAssetNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"lead" | "bank_transfer">("lead");
+  const [listingChoice, setListingChoice] = useState<"authorize" | "decline" | "">("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [freshClaim, setFreshClaim] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
 
   const recommended = useMemo(
@@ -63,29 +238,82 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
   const selectedNote = MEDIA_SERVICE_ASSET_OPTIONS.find((item) => item.id === assetType)?.note;
   const ctaKind = mediaServicePackageCta(packageId);
 
-  const validateClient = (): string | null => {
-    if (name.trim().length < 2) return "Introdu numele.";
-    const phoneDigits = phone.replace(/[\s\-().]/g, "");
-    if (!/^(\+40|0040|0)?7\d{8}$/.test(phoneDigits) && !/^\+407\d{8}$/.test(phoneDigits)) {
-      return "Introdu un număr de telefon din România, în format +40.";
-    }
-    if (!whatsappSame) {
-      const waDigits = whatsapp.replace(/[\s\-().]/g, "");
-      if (!/^(\+40|0040|0)?7\d{8}$/.test(waDigits) && !/^\+407\d{8}$/.test(waDigits)) {
-        return "Introdu un număr WhatsApp din România, în format +40.";
+  useEffect(() => {
+    persistMediaServiceUtm(searchParams.toString());
+    trackMediaServiceFunnelEvent("view_service", { locale: "ro" });
+    void syncServerVerifiedMediaServiceConversions();
+  }, [searchParams]);
+
+  useEffect(() => {
+    function openManual() {
+      if (location.hash === "#fallback-manual") {
+        setManualFallback(true);
+        setStep(1);
+        document.getElementById("formular")?.scrollIntoView();
       }
     }
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return "Email invalid.";
+    openManual();
+    window.addEventListener("hashchange", openManual);
+    return () => window.removeEventListener("hashchange", openManual);
+  }, []);
+
+  function selectCategory(next: Category) {
+    setCategory(next);
+    setSelected(0);
+  }
+
+  function selectPackage(id: MediaServicePackageId) {
+    setPackageOverride(id);
+    trackMediaServiceFunnelEvent("select_package", { package_id: id, locale: "ro" }, { onceKey: id });
+  }
+
+  function goTo(next: number) {
+    setStep(next);
+    setError(null);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  const validateClient = (): string | null => {
+    if (step === 0) {
+      return estimatedValue && (!Number.isFinite(Number(estimatedValue)) || Number(estimatedValue) < 0)
+        ? "Introdu o valoare pozitivă în euro." : null;
     }
-    try {
-      const parsed = new URL(listingUrl);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    if (step === 2) return listingChoice ? null : "Alege dacă vrei listarea QuickExit inclusă sau o refuzi.";
+    if (step === 3) {
+      if (name.trim().length < 2) return "Introdu numele.";
+      const phoneDigits = phone.replace(/[\s\-().]/g, "");
+      if (!/^(\+40|0040|0)?7\d{8}$/.test(phoneDigits) && !/^\+407\d{8}$/.test(phoneDigits)) {
+        return "Introdu un număr de telefon din România, în format +40.";
+      }
+      if (!whatsappSame) {
+        const waDigits = whatsapp.replace(/[\s\-().]/g, "");
+        if (!/^(\+40|0040|0)?7\d{8}$/.test(waDigits) && !/^\+407\d{8}$/.test(waDigits)) {
+          return "Introdu un număr WhatsApp din România, în format +40.";
+        }
+      }
+      if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return "Email invalid.";
+      }
+    }
+    if (manualFallback) {
+      if (assetNotes.trim().length < 20) {
+        return "Descrie activul în cel puțin 20 de caractere.";
+      }
+    } else {
+      try {
+        const parsed = new URL(listingUrl);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          return "Introdu un link valid către anunț.";
+        }
+      } catch {
         return "Introdu un link valid către anunț.";
       }
-    } catch {
-      return "Introdu un link valid către anunț.";
     }
+    if (step === 1) return null;
+    if (!listingChoice) return "Alege dacă vrei listarea QuickExit inclusă sau o refuzi.";
     if (!gdpr) return "Trebuie să accepți prelucrarea datelor.";
     return null;
   };
@@ -99,6 +327,14 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
       return;
     }
     setSubmitting(true);
+    const utm = persistMediaServiceUtm(searchParams.toString());
+    if (intent === "order") {
+      trackMediaServiceFunnelEvent(
+        "begin_checkout",
+        { package_id: packageId, payment_method: paymentMethod, locale: "ro" },
+        { onceKey: `${packageId}:${paymentMethod}` },
+      );
+    }
 
     try {
       const response = await fetch("/api/media-service/request", {
@@ -120,17 +356,21 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
                 : packageId,
           assetType,
           estimatedValueEur: estimatedValue,
-          listingUrl,
+          listingUrl: manualFallback ? undefined : listingUrl,
           listingId: listingId || undefined,
           message,
           gdprConsent: gdpr,
           intent,
           website,
-          utmSource: searchParams.get("utm_source"),
-          utmMedium: searchParams.get("utm_medium"),
-          utmCampaign: searchParams.get("utm_campaign"),
-          utmContent: searchParams.get("utm_content"),
-          utmTerm: searchParams.get("utm_term"),
+          paymentMethod,
+          listingChoice,
+          manualFallback,
+          assetNotes: manualFallback ? assetNotes : undefined,
+          utmSource: utm.utm_source || searchParams.get("utm_source"),
+          utmMedium: utm.utm_medium || searchParams.get("utm_medium"),
+          utmCampaign: utm.utm_campaign || searchParams.get("utm_campaign"),
+          utmContent: utm.utm_content || searchParams.get("utm_content"),
+          utmTerm: utm.utm_term || searchParams.get("utm_term"),
         }),
       });
 
@@ -139,6 +379,8 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
         error?: string;
         message?: string;
         checkoutUrl?: string;
+        requestId?: string;
+        conversionToken?: string;
       } | null;
 
       if (!response.ok || !data?.success) {
@@ -146,12 +388,28 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
         return;
       }
 
+      if (data.requestId && data.conversionToken) {
+        setFreshClaim(true);
+        persistMediaServiceConversionClaim({
+          requestId: data.requestId,
+          conversionToken: data.conversionToken,
+        });
+      }
+
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
         return;
       }
 
+      void syncServerVerifiedMediaServiceConversions();
+
+      trackMediaServiceFunnelEvent(
+        "generate_lead",
+        { package_id: packageId, locale: "ro" },
+        { onceKey: packageId },
+      );
       setSuccess(data.message || "Te contactăm în cel mult 24h");
+      requestAnimationFrame(() => document.getElementById("cerere-trimisa")?.focus());
     } catch {
       setError("Cererea nu a putut fi trimisă. Încearcă din nou.");
     } finally {
@@ -159,550 +417,219 @@ export default function ServiciiMediaClient({ initialListingId = "" }: Props) {
     }
   };
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(ctaKind);
-  };
+    if (submitting) return;
+    if (step === 3) {
+      void submit(ctaKind);
+      return;
+    }
+    const issue = validateClient();
+    if (issue) return setError(issue);
+    if (step === 0) setAssetType(assetType);
+    goTo(step + 1);
+  }
 
   return (
-    <div className="min-h-screen bg-[#F7F4EC] px-4 pb-28 pt-8 font-sans text-neutral-900 antialiased selection:bg-[#FFD100]/40 md:px-8 md:pt-16">
-      <div className="mx-auto max-w-7xl space-y-10 md:space-y-16">
-        <nav
-          aria-label="Breadcrumb"
-          className="text-[11px] font-bold uppercase tracking-widest text-neutral-500"
-        >
-          <ol className="flex flex-wrap items-center gap-2">
-            <li>
-              <Link href="/" className="transition hover:text-black">
-                Acasă
-              </Link>
-            </li>
-            <li aria-hidden>/</li>
-            <li className="text-black">Servicii Media</li>
-          </ol>
-        </nav>
-
-        <header className="overflow-hidden rounded-[2rem] border-[3px] border-black bg-black text-white shadow-[10px_10px_0_0_#FFD100]">
-          <div className="grid gap-6 p-5 md:grid-cols-[1.15fr_0.85fr] md:items-center md:gap-8 md:p-10 lg:p-12">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#FFD100]/90 md:text-[11px]">
-                QuickExit Media
-              </p>
-              <h1 className="mt-3 text-[1.7rem] font-black uppercase italic leading-[1.02] tracking-tight md:mt-4 md:text-5xl lg:text-[3.2rem]">
-                Vinde mai repede cu clipuri care aduc cumpărători
-              </h1>
-              <p className="mt-4 max-w-xl text-sm font-medium leading-relaxed text-neutral-300 md:mt-5 md:text-base">
-                Producție de vânzare: voce în română, hook, preț și CTA. Distribuim pe 6 canale și
-                către audiența QuickExit. Pachete independente de checkout-ul de publicare.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2 md:mt-5">
-                {["Voce RO", "Hook + preț", "6 canale", "Audiență QE"].map((chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFD100]"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row md:mt-8">
-                <a
-                  href="#pachete"
-                  className="inline-flex items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD100] px-6 py-3.5 text-center text-xs font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_#000] transition hover:brightness-105 md:py-4"
-                >
-                  Vezi pachetele
-                </a>
-                <a
-                  href="#showcase"
-                  className="inline-flex items-center justify-center rounded-2xl border-[3px] border-white bg-transparent px-6 py-3.5 text-center text-xs font-black uppercase tracking-widest text-white transition hover:bg-white hover:text-black md:py-4"
-                >
-                  Vezi clipurile
-                </a>
-              </div>
-            </div>
-            <div className="hidden justify-center md:flex md:justify-end">
-              <div className="origin-center scale-[0.92] md:rotate-3 md:scale-100">
-                <PhoneFrame
-                  kind="imobiliare"
-                  format="Imobiliare"
-                  hook="Hook. Preț. CTA."
-                  priceTag="9:16"
-                  compact
-                />
-              </div>
+    <div className={s.page}>
+      <section id="hero" className={s.hero}>
+        <picture key={background}>
+          <source media="(max-width: 700px)" srcSet={`/servicii-media/hero-${background}-mobile.webp`} />
+          <Image unoptimized fetchPriority="high" loading="eager" fill
+            src={`/servicii-media/hero-${background}.webp`} alt="" />
+        </picture>
+        <div className={`${s.wrap} grid md:grid-cols-[1.15fr_0.85fr]`}>
+          <div className={s.intro}>
+            <Categories category={category} select={selectCategory} />
+            <h1>Tu trimiți pozele.<br /> Noi facem campania.</h1>
+            <p>Primești videoclipuri pentru canalele tale, promovare pe QuickExit și listare inclusă până la 60 de zile.</p>
+            <div className={s.actions}>
+              <a className={s.primary} href="#pachete">Vezi pachetele</a>
+              <button type="button" onClick={() => setPlaying(current)}><PlayIcon /> Vezi un exemplu</button>
             </div>
           </div>
-        </header>
-
-        <MediaPhoneShowcase />
-
-        <section aria-labelledby="asset-selector-heading" className="scroll-mt-28">
-          <h2
-            id="asset-selector-heading"
-            className="text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
-          >
-            Ce vinzi?
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm font-medium text-neutral-600 md:text-base">
-            Alege tipul de activ. Îți recomandăm pachetul potrivit și îl preselectăm în formular.
-          </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {MEDIA_SERVICE_ASSET_OPTIONS.map((option) => {
-              const active = option.id === assetType;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => {
-                    setAssetType(option.id);
-                    setPackageOverride(null);
-                  }}
-                  className={`rounded-[1.5rem] border-[3px] border-black p-4 text-left shadow-[6px_6px_0_0_rgba(0,0,0,0.06)] transition ${
-                    active ? "bg-black text-white shadow-[6px_6px_0_0_#FFD100]" : "bg-white text-black"
-                  }`}
-                >
-                  <span className="block text-sm font-black uppercase italic tracking-tight">
-                    {option.label}
-                  </span>
-                  <span
-                    className={`mt-2 block text-xs font-medium ${
-                      active ? "text-neutral-300" : "text-neutral-600"
-                    }`}
-                  >
-                    {option.note}
-                  </span>
-                </button>
-              );
-            })}
+          <div className={s.index} aria-hidden data-auto={category === "Auto"}>
+            <span /> {category === "Auto" ? "02" : "01"} / 02
           </div>
-          <label className="mt-6 block max-w-sm">
-            <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-              Valoare estimată (€), opțional
-            </span>
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={estimatedValue}
-              onChange={(event) => {
-                setEstimatedValue(event.target.value);
-                setPackageOverride(null);
-              }}
-              placeholder="ex. 185000"
-              className="mt-2 w-full rounded-2xl border-[3px] border-black bg-white px-4 py-3 text-sm font-bold text-black outline-none"
-            />
-          </label>
-          {selectedNote ? (
-            <p className="mt-3 text-xs font-medium text-neutral-600">{selectedNote}</p>
-          ) : null}
-        </section>
+        </div>
+      </section>
+      <MobileAction />
+      <CampaignExamples category={category} select={selectCategory} current={current}
+        choose={setSelected} play={setPlaying} />
+      {playing && <Player item={playing} close={() => setPlaying(null)} />}
+      <Pricing select={(id) => {
+        selectPackage(id);
+        document.getElementById("formular")?.scrollIntoView();
+        heading.current?.focus({ preventScroll: true });
+      }} />
+      <Questions />
 
-        <section id="pachete" aria-labelledby="packages-heading" className="scroll-mt-28">
-          <h2
-            id="packages-heading"
-            className="text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
-          >
-            Pachete media
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm font-medium leading-relaxed text-neutral-600 md:text-base">
-            Pachete independente de checkout-ul de publicare. Alegi aici producția video; publicarea
-            anunțului rămâne neschimbată.
-          </p>
-          <div className="mt-8 grid gap-4 lg:grid-cols-3 lg:gap-6">
-            {MEDIA_SERVICE_PACKAGE_IDS.map((id) => {
-              const item = MEDIA_SERVICE_PACKAGES[id];
-              const recommendedHere = id === recommended;
-              const popular = Boolean(item.popular);
-              const dark = popular;
-              return (
-                <article
-                  key={id}
-                  className={`flex h-full flex-col rounded-[1.75rem] border-[3px] border-black p-5 md:p-7 ${
-                      dark
-                      ? "bg-black text-white shadow-[8px_8px_0_0_#FFD100]"
-                      : recommendedHere
-                        ? "bg-white text-black shadow-[8px_8px_0_0_#FFD100] ring-2 ring-[#FFD100]"
-                        : "bg-white text-black shadow-[8px_8px_0_0_rgba(0,0,0,0.08)]"
-                  }`}
-                >
-                  <div className="flex min-h-[1.75rem] flex-wrap gap-2">
-                    {popular ? (
-                      <span className="rounded-full bg-[#FFD100] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-black">
-                        Cel mai ales
-                      </span>
-                    ) : null}
-                    {recommendedHere ? (
-                      <span className="rounded-full bg-black px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFD100]">
-                        Recomandat
-                      </span>
-                    ) : null}
-                  </div>
-                  <p
-                    className={`mt-4 text-[11px] font-black uppercase tracking-[0.22em] ${
-                      dark ? "text-[#FFD100]" : "text-neutral-500"
-                    }`}
-                  >
-                    {item.name}
-                  </p>
-                  <p className={`mt-3 text-3xl font-black italic tracking-tight ${dark ? "text-[#FFD100]" : "text-black"}`}>
-                    {item.priceLabel}
-                  </p>
-                  <p className={`mt-2 text-sm font-black ${dark ? "text-white" : "text-black"}`}>
-                    {item.clipLabel}
-                  </p>
-                  <p className={`mt-3 text-sm font-medium leading-relaxed ${dark ? "text-neutral-300" : "text-neutral-600"}`}>
-                    {item.audience}
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {item.platforms.map((platform) => (
-                      <span
-                        key={platform}
-                        className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-wide ${
-                          dark ? "bg-white/10 text-white" : "bg-[#F7F4EC] text-neutral-800"
-                        }`}
-                      >
-                        {platform}
-                      </span>
-                    ))}
-                  </div>
-                  <ul className="mt-5 flex-1 space-y-2.5">
-                    {item.includes.map((feature) => (
-                      <li key={feature} className="flex gap-3 text-sm font-medium leading-relaxed">
-                        <span
-                          aria-hidden
-                          className={`mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full ${
-                            dark ? "bg-[#FFD100]" : "bg-black"
-                          }`}
-                        />
-                        <span className={dark ? "text-neutral-200" : "text-neutral-700"}>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPackageOverride(id);
-                      document.getElementById("formular")?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className={`mt-6 inline-flex w-full items-center justify-center rounded-2xl border-[3px] px-5 py-3.5 text-center text-[11px] font-black uppercase tracking-widest transition ${
-                      dark
-                        ? "border-black bg-[#FFD100] text-black shadow-[4px_4px_0_0_#000] hover:brightness-105"
-                        : "border-black bg-black text-[#FFD100] hover:bg-[#FFD100] hover:text-black"
-                    }`}
-                  >
-                    {id === "custom" ? "Cere ofertă" : "Alege pachetul"}
-                  </button>
-                </article>
-              );
-            })}
+      <section id="formular" className={`${s.contact} pb-28`}>
+        <div className={s.wrap}>
+          <div>
+            <h2>Hai să vedem ce putem crea pentru tine.</h2>
+            <p>Completezi cererea, iar noi te contactăm în cel mult 24 de ore.</p>
+            {(!success || freshClaim) &&
+              <ListingConfirmation key={success || "existing"} preferred={success ? listingChoice : ""} />}
           </div>
-        </section>
-
-        <section
-          id="poze-telefon"
-          aria-labelledby="phone-guide-heading"
-          className="scroll-mt-28 rounded-[2rem] border-[3px] border-black bg-white p-6 shadow-[10px_10px_0_0_rgba(0,0,0,0.06)] md:p-10"
-        >
-          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-neutral-500">
-            Pentru Auto și orice activ
-          </p>
-          <h2
-            id="phone-guide-heading"
-            className="mt-2 text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
-          >
-            Nu ai filmări? Îți ajung pozele făcute cu telefonul
-          </h2>
-          <p className="mt-3 max-w-3xl text-sm font-medium leading-relaxed text-neutral-600 md:text-base">
-            Trimite poze sau clipuri din telefon după ghidul de mai jos. Noi ne ocupăm de script,
-            voce, editare și distribuție pe toate canalele.
-          </p>
-          <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {MEDIA_SERVICE_SHOOTING_GUIDE.map((step, index) => (
-              <li
-                key={step.title}
-                className="rounded-[1.25rem] border-[3px] border-black bg-[#F7F4EC] p-4"
-              >
-                <span className="text-2xl font-black italic leading-none text-[#FFD100]">
-                  {index + 1}
-                </span>
-                <p className="mt-3 text-sm font-black uppercase italic tracking-tight text-black">
-                  {step.title}
-                </p>
-                <p className="mt-2 text-xs font-medium leading-relaxed text-neutral-600">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="cum-functioneaza" aria-labelledby="how-heading" className="scroll-mt-28">
-          <h2
-            id="how-heading"
-            className="text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
-          >
-            Cum funcționează
-          </h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {MEDIA_SERVICE_HOW_STEPS.map((step, index) => (
-              <li
-                key={step.title}
-                className="rounded-[1.5rem] border-[3px] border-black bg-white p-5 shadow-[6px_6px_0_0_rgba(0,0,0,0.06)] md:p-6"
-              >
-                <span className="text-3xl font-black italic leading-none text-[#FFD100]">
-                  {index + 1}
-                </span>
-                <p className="mt-3 text-sm font-black uppercase italic tracking-tight text-black">
-                  {step.title}
-                </p>
-                <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-600">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-28">
-          <h2
-            id="faq-heading"
-            className="text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
-          >
-            Întrebări frecvente
-          </h2>
-          <div className="mt-8 space-y-4">
-            {MEDIA_SERVICE_FAQ.map((item) => (
-              <details
-                key={item.q}
-                className="group rounded-2xl border-[3px] border-black bg-white px-5 py-4 open:shadow-[6px_6px_0_0_rgba(0,0,0,0.08)] md:px-6"
-              >
-                <summary className="cursor-pointer list-none text-sm font-black uppercase italic tracking-tight text-black marker:content-none [&::-webkit-details-marker]:hidden">
-                  <span className="flex items-center justify-between gap-4">
-                    {item.q}
-                    <span className="text-[#FFD100] transition group-open:rotate-45">+</span>
-                  </span>
-                </summary>
-                <p className="mt-3 text-sm font-medium leading-relaxed text-neutral-700">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section
-          id="formular"
-          aria-labelledby="form-heading"
-          className="scroll-mt-28 rounded-[2rem] border-[3px] border-black bg-white p-6 shadow-[10px_10px_0_0_rgba(0,0,0,0.06)] md:p-10"
-        >
-          <h2
-            id="form-heading"
-            className="text-2xl font-black uppercase italic tracking-tighter text-black md:text-3xl"
-          >
-            Trimite cererea
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm font-medium text-neutral-600">
-            Completează datele. Te contactăm în cel mult 24h. Plata online rămâne oprită până la
-            activarea checkout-ului.
-          </p>
-
           {success ? (
-            <p
-              role="status"
-              className="mt-6 rounded-2xl border-[3px] border-black bg-[#F0FDF4] px-4 py-3 text-sm font-bold text-neutral-900"
-            >
-              {success}
-            </p>
+            <div data-success id="cerere-trimisa" tabIndex={-1} role="status" className={s.success}>
+              <CircleCheck size={42} aria-hidden />
+              <h3>Cerere trimisă</h3>
+              <p>{success}</p>
+              {paymentMethod === "bank_transfer" && <p>{MEDIA_SERVICE_BANK_TRANSFER.instructions}</p>}
+            </div>
           ) : (
-            <form onSubmit={onSubmit} noValidate className="mt-8 grid gap-4 md:grid-cols-2">
-              <label className="block">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Nume
-                </span>
-                <input
-                  required
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Telefon (+40)
-                </span>
-                <input
-                  required
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  placeholder="+40 7xx xxx xxx"
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                />
-              </label>
-              <label className="flex items-center gap-3 md:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={whatsappSame}
-                  onChange={(event) => setWhatsappSame(event.target.checked)}
-                  className="h-4 w-4 accent-black"
-                />
-                <span className="text-sm font-bold">WhatsApp: același număr</span>
-              </label>
-              {!whatsappSame ? (
-                <label className="block md:col-span-2">
-                  <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                    WhatsApp (+40)
-                  </span>
-                  <input
-                    required
-                    value={whatsapp}
-                    onChange={(event) => setWhatsapp(event.target.value)}
-                    className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                  />
-                </label>
-              ) : null}
-              <label className="block">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Email (opțional)
-                </span>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Pachet
-                </span>
-                <select
-                  value={packageId}
-                  onChange={(event) => {
-                    setPackageOverride(event.target.value as MediaServicePackageId);
-                  }}
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                >
-                  {MEDIA_SERVICE_PACKAGE_IDS.map((id) => (
-                    <option key={id} value={id}>
-                      {MEDIA_SERVICE_PACKAGES[id].name} — {MEDIA_SERVICE_PACKAGES[id].priceLabel}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Tip activ
-                </span>
-                <select
-                  value={assetType}
-                  onChange={(event) => {
-                    setAssetType(event.target.value as MediaServiceAssetType);
-                    setPackageOverride(null);
-                  }}
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                >
-                  {MEDIA_SERVICE_ASSET_OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Valoare estimată (€)
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  value={estimatedValue}
-                  onChange={(event) => {
-                    setEstimatedValue(event.target.value);
-                    setPackageOverride(null);
-                  }}
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                />
-              </label>
-              <label className="block md:col-span-2">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Link anunț
-                </span>
-                <input
-                  required
-                  type="url"
-                  value={listingUrl}
-                  onChange={(event) => setListingUrlOverride(event.target.value)}
-                  placeholder="https://www.quickexit.ro/ro/anunt/... sau imobiliare.ro / olx.ro / anuntul.ro"
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                />
-              </label>
-              <label className="block md:col-span-2">
-                <span className="text-[11px] font-black uppercase tracking-widest text-neutral-500">
-                  Mesaj (opțional)
-                </span>
-                <textarea
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  rows={4}
-                  className="mt-2 w-full rounded-2xl border-[3px] border-black bg-[#F7F4EC] px-4 py-3 text-sm font-bold outline-none"
-                />
-              </label>
-              <label className="hidden" aria-hidden>
-                Website
-                <input
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={website}
-                  onChange={(event) => setWebsite(event.target.value)}
-                />
-              </label>
-              <label className="flex items-start gap-3 md:col-span-2">
-                <input
-                  type="checkbox"
-                  required
-                  checked={gdpr}
-                  onChange={(event) => setGdpr(event.target.checked)}
-                  className="mt-1 h-4 w-4 accent-black"
-                />
-                <span className="text-sm font-medium leading-relaxed text-neutral-700">
-                  Sunt de acord cu prelucrarea datelor conform{" "}
-                  <Link href="/confidentialitate" className="font-black underline">
-                    politicii de confidențialitate
-                  </Link>
-                  .
-                </span>
-              </label>
-              {error ? (
-                <p role="alert" className="text-sm font-bold text-red-700 md:col-span-2">
-                  {error}
-                </p>
-              ) : null}
-              <div className="flex flex-col gap-3 md:col-span-2 sm:flex-row">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex flex-1 items-center justify-center rounded-2xl border-[3px] border-black bg-[#FFD100] px-6 py-4 text-xs font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_#000] disabled:opacity-60"
-                >
-                  {ctaKind === "quote" ? "Cere ofertă" : "Comandă pachetul"}
-                </button>
-                {ctaKind === "order" ? (
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void submit("quote")}
-                    className="inline-flex flex-1 items-center justify-center rounded-2xl border-[3px] border-black bg-black px-6 py-4 text-xs font-black uppercase tracking-widest text-[#FFD100] disabled:opacity-60"
-                  >
-                    Cere ofertă
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void submit("order")}
-                    className="inline-flex flex-1 items-center justify-center rounded-2xl border-[3px] border-black bg-black px-6 py-4 text-xs font-black uppercase tracking-widest text-[#FFD100] disabled:opacity-60"
-                  >
-                    Comandă pachetul
+            <form noValidate onSubmit={onSubmit} aria-labelledby="form-step" className={s.form}
+              onChange={() => setError(null)} aria-busy={submitting}>
+              <div className={s.progress}>
+                <span>Pasul {step + 1} din 4</span>
+                {steps.map((label, index) => <i key={label} data-active={index <= step} />)}
+              </div>
+              <h3 ref={heading} id="form-step" tabIndex={-1}>{steps[step]}</h3>
+              <fieldset disabled={submitting} key={step}>
+                {step === 0 && <>
+                  <div className={s.assetOptions} role="group" aria-label="Tip activ">
+                    {MEDIA_SERVICE_ASSET_OPTIONS.map(({ id, label }) => (
+                      <button key={id} type="button" data-asset={id} aria-pressed={id === assetType}
+                        onClick={() => setAssetType(id)}>{label}</button>
+                    ))}
+                  </div>
+                  <label>Valoare estimată în euro (opțional)
+                    <input type="number" min={0} step="any" inputMode="decimal" name="estimatedValue"
+                      placeholder="De exemplu, 185000" value={estimatedValue}
+                      onChange={(e) => setEstimatedValue(e.target.value)} />
+                  </label>
+                  <p>{selectedNote}</p>
+                </>}
+                {step === 1 && <>
+                  <PhotoGuide kind={assetType === "auto" ? "auto" : "imobiliare"} />
+                  <label className={s.check} id="fallback-manual">
+                    <input type="checkbox" name="manualFallback" checked={manualFallback}
+                      onChange={(e) => setManualFallback(e.target.checked)} />
+                    Nu am un link public
+                  </label>
+                  {manualFallback ? (
+                    <>
+                      <label>Descriere (cel puțin 20 de caractere)
+                        <textarea name="assetNotes" rows={4} value={assetNotes} required maxLength={2000}
+                          onChange={(e) => setAssetNotes(e.target.value)}
+                          placeholder="Ce vinzi, unde se află, prețul și ce ai vrea să arătăm în clip" />
+                      </label>
+                      <p>Te contactăm pentru a prelua fotografiile și clipurile de pe telefon.</p>
+                    </>
+                  ) : (
+                    <>
+                      <label>Link către anunț
+                        <input required type="url" name="listingUrl" value={listingUrl} placeholder="https://…"
+                          onChange={(e) => setListingUrlOverride(e.target.value)} />
+                      </label>
+                      <p>Poți folosi QuickExit, imobiliare.ro, OLX sau alt site public.</p>
+                    </>
+                  )}
+                </>}
+                {step === 2 && <>
+                  <div className={`${s.packageOptions} grid lg:grid-cols-3`} role="group" aria-label="Pachet">
+                    {MEDIA_SERVICE_PACKAGE_IDS.map((id) => (
+                      <button key={id} type="button" data-package={id} aria-pressed={packageId === id}
+                        onClick={() => selectPackage(id)}>
+                        {MEDIA_SERVICE_PACKAGES[id].name}<span>{MEDIA_SERVICE_PACKAGES[id].priceLabel}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p>Recomandarea noastră pentru tine este {MEDIA_SERVICE_PACKAGES[recommended].name}.</p>
+                  <fieldset>
+                    <legend>Listare QuickExit</legend>
+                    <label className={s.check}>
+                      <input required type="radio" name="listingChoice" value="authorize"
+                        checked={listingChoice === "authorize"} onChange={() => setListingChoice("authorize")} />
+                      Doresc publicarea anunțului pe QuickExit
+                    </label>
+                    <label className={s.check}>
+                      <input required type="radio" name="listingChoice" value="decline"
+                        checked={listingChoice === "decline"} onChange={() => setListingChoice("decline")} />
+                      Refuz listarea inclusă
+                    </label>
+                    <p>{packageId === "custom" ? "Condițiile se stabilesc în ofertă." :
+                      "Confirmi autorizarea sau refuzul aici, după verificarea plății."}</p>
+                  </fieldset>
+                  <fieldset>
+                    <legend>Plată</legend>
+                    <label className={s.check}>
+                      <input type="radio" name="paymentMethod" value="lead"
+                        checked={paymentMethod === "lead"} onChange={() => setPaymentMethod("lead")} />
+                      Discutăm detaliile la telefon
+                    </label>
+                    <label className={s.check}>
+                      <input type="radio" name="paymentMethod" value="bank_transfer"
+                        checked={paymentMethod === "bank_transfer"} onChange={() => setPaymentMethod("bank_transfer")} />
+                      Ordin de plată (OP)
+                    </label>
+                    {paymentMethod === "bank_transfer" && (
+                      <p>{MEDIA_SERVICE_BANK_TRANSFER.instructions} {MEDIA_SERVICE_BANK_TRANSFER.confirmation}</p>
+                    )}
+                  </fieldset>
+                </>}
+                {step === 3 && <>
+                  <p>{MEDIA_SERVICE_PACKAGES[packageId].name} · {MEDIA_SERVICE_PACKAGES[packageId].priceLabel}
+                    {" · "}{paymentMethod === "bank_transfer" ? "Ordin de plată" : "Contact telefonic"}</p>
+                  <div className={s.row}>
+                    <label>Nume
+                      <input name="name" autoComplete="name" required maxLength={120} value={name}
+                        onChange={(e) => setName(e.target.value)} />
+                    </label>
+                    <label>Telefon (+40)
+                      <input type="tel" name="phone" autoComplete="tel" required placeholder="+40 7xx xxx xxx"
+                        value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    </label>
+                  </div>
+                  <label className={s.check}>
+                    <input type="checkbox" name="whatsappSame" checked={whatsappSame}
+                      onChange={(e) => setWhatsappSame(e.target.checked)} />
+                    Folosesc același număr pentru WhatsApp
+                  </label>
+                  {!whatsappSame && <label>WhatsApp (+40)
+                    <input type="tel" name="whatsapp" required value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+                  </label>}
+                  <label>Email (opțional)
+                    <input name="email" type="email" autoComplete="email" maxLength={160} value={email}
+                      onChange={(e) => setEmail(e.target.value)} />
+                  </label>
+                  <label>Mesaj (opțional)
+                    <textarea name="message" rows={2} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
+                  </label>
+                  <label hidden>Website
+                    <input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                  </label>
+                  <label className={s.check}>
+                    <input name="gdpr" type="checkbox" required checked={gdpr} onChange={(e) => setGdpr(e.target.checked)} />
+                    <span>Sunt de acord cu prelucrarea datelor conform{" "}
+                      <Link href="/confidentialitate" target="_blank" rel="noopener">politicii de confidențialitate</Link>.
+                    </span>
+                  </label>
+                </>}
+              </fieldset>
+              {error && <p role="alert">{error}</p>}
+              <div className={s.navigation}>
+                {step > 0 && (
+                  <button type="button" disabled={submitting} onClick={() => goTo(step - 1)}>
+                    <ArrowLeft size={17} aria-hidden /> Înapoi
                   </button>
                 )}
+                <button className={s.primary} type="submit" disabled={submitting}>
+                  {submitting ? "Se trimite…" : step < 3 ? "Continuă" : ctaKind === "quote" ? "Cere ofertă" : "Comandă pachetul"}
+                  <ArrowRight aria-hidden size={18} />
+                </button>
               </div>
+              {step === 3 && ctaKind === "order" && (
+                <button className={s.textLink} type="button" disabled={submitting} onClick={() => void submit("quote")}>
+                  Cere ofertă
+                </button>
+              )}
             </form>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -8,6 +8,13 @@ import {
   type MediaServiceAssetType,
   type MediaServicePackageId,
 } from "@/lib/media-packages";
+import {
+  MEDIA_SERVICE_MANUAL_FALLBACK_URL,
+  expectedAmountRon,
+  isMediaServicePaymentMethod,
+  type MediaServiceAssetIntake,
+  type MediaServicePaymentMethod,
+} from "@/lib/mediaServiceCommercial";
 
 export const MAX_MEDIA_SERVICE_BODY_BYTES = 8_192;
 export const MEDIA_SERVICE_LEAD_SUCCESS_MESSAGE = "Te contactăm în cel mult 24h";
@@ -44,6 +51,9 @@ export type MediaServiceRequestInput = {
   message: string | null;
   gdprConsent: true;
   intent: MediaServiceIntent;
+  paymentMethod: MediaServicePaymentMethod;
+  assetIntake: MediaServiceAssetIntake;
+  assetNotes: string | null;
 };
 
 export type ValidateMediaServiceResult =
@@ -52,6 +62,10 @@ export type ValidateMediaServiceResult =
   | { ok: false; status: number; error_code: string; message: string };
 
 export { getClientIp };
+
+export function resetMediaServiceRateLimitForTests(): void {
+  rateLimitStore.clear();
+}
 
 export function checkMediaServiceRateLimit(ip: string): { allowed: true } | { allowed: false } {
   const now = Date.now();
@@ -218,20 +232,38 @@ export function validateMediaServiceRequestBody(raw: unknown): ValidateMediaServ
     };
   }
 
+  const assetNotes = trimText(body.assetNotes ?? body.asset_notes, 2000);
+  const wantsManualFallback =
+    body.manualFallback === true ||
+    body.manual_fallback === true ||
+    body.assetIntake === "manual_fallback" ||
+    body.asset_intake === "manual_fallback";
+
   const listing = parseListingUrl(body.listingUrl ?? body.listing_url);
-  if (!listing) {
+  if (!listing && !wantsManualFallback) {
     return {
       ok: false,
       status: 400,
       error_code: "validation_error",
-      message: "Introdu un link valid către anunț.",
+      message: "Introdu un link valid către anunț sau folosește fallback-ul manual.",
+    };
+  }
+  if (wantsManualFallback && (!assetNotes || assetNotes.length < 20)) {
+    return {
+      ok: false,
+      status: 400,
+      error_code: "validation_error",
+      message: "Descrie activul în cel puțin 20 de caractere pentru fallback-ul manual.",
     };
   }
 
   const listingIdRaw = trimText(body.listingId ?? body.listing_id, 36);
   const listingId =
     (listingIdRaw && isListingUuid(listingIdRaw) ? listingIdRaw.toLowerCase() : null) ??
-    listing.listingId;
+    listing?.listingId ??
+    null;
+  const assetIntake: MediaServiceAssetIntake = listing ? "listing_url" : "manual_fallback";
+  const listingUrl = listing?.url ?? MEDIA_SERVICE_MANUAL_FALLBACK_URL;
 
   if (body.gdprConsent !== true && body.gdpr_consent !== true) {
     return {
@@ -244,6 +276,11 @@ export function validateMediaServiceRequestBody(raw: unknown): ValidateMediaServ
 
   const intent: MediaServiceIntent =
     body.intent === "quote" || body.package === "custom" ? "quote" : "order";
+
+  const paymentMethodRaw = body.paymentMethod ?? body.payment_method ?? "lead";
+  const paymentMethod: MediaServicePaymentMethod = isMediaServicePaymentMethod(paymentMethodRaw)
+    ? paymentMethodRaw
+    : "lead";
 
   const utmSource = parseUtm(body.utmSource ?? body.utm_source);
   const utmMedium = parseUtm(body.utmMedium ?? body.utm_medium);
@@ -262,11 +299,11 @@ export function validateMediaServiceRequestBody(raw: unknown): ValidateMediaServ
       package: body.package,
       assetType: (body.assetType ?? body.asset_type) as MediaServiceAssetType,
       estimatedValueEur,
-      listingUrl: listing.url,
+      listingUrl,
       listingId,
       source: resolveSource({
         listingId,
-        isQuickExitListing: listing.isQuickExit,
+        isQuickExitListing: Boolean(listing?.isQuickExit),
         utmSource,
         utmMedium,
         utmCampaign,
@@ -279,6 +316,9 @@ export function validateMediaServiceRequestBody(raw: unknown): ValidateMediaServ
       message: trimText(body.message, 2000),
       gdprConsent: true,
       intent,
+      paymentMethod,
+      assetIntake,
+      assetNotes,
     },
   };
 }
@@ -303,5 +343,19 @@ export function buildMediaServiceInsertRow(data: MediaServiceRequestInput) {
     message: data.message,
     gdpr_consent: data.gdprConsent,
     status: "nou",
+    intent: data.intent,
+    payment_method: data.paymentMethod,
+    payment_status:
+      data.paymentMethod === "bank_transfer"
+        ? ("awaiting_bank_transfer" as const)
+        : ("unpaid" as const),
+    fulfillment_status: "blocked" as const,
+    amount_ron: expectedAmountRon(data.package),
+    currency: "ron" as const,
+    owner_notify_status: "pending" as const,
+    customer_notify_status: data.email ? ("pending" as const) : ("skipped_no_email" as const),
+    asset_intake: data.assetIntake,
+    asset_notes: data.assetNotes,
+    conversion_token_hash: null as string | null,
   };
 }

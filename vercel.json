@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/lead-sla",
       "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/media-service-notify-retry",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

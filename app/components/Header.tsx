@@ -3,14 +3,14 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { Link } from "@/src/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname } from "@/src/i18n/navigation";
 import {
   HeaderAuthDesktop,
   HeaderAuthMobile,
   useHeaderAuth,
 } from "./HeaderAuth";
-import { Wallet } from "lucide-react";
+import { ArrowUpRight, Menu, Wallet } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 const AuthModal = dynamic(() => import("./AuthModal"), {
@@ -22,11 +22,39 @@ const navLinkClass =
   "text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
 
 export default function Header() {
+  const romanian = useLocale() === "ro";
+  const mediaPage = usePathname() === "/servicii-media";
   const t = useTranslations("Navigation");
   const tFooter = useTranslations("Footer");
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const { user, logout } = useHeaderAuth();
+
+  useEffect(() => {
+    if (!mediaPage || !isOpen) return;
+    const opener = document.activeElement;
+    const menu = document.getElementById("mobile-main-menu");
+    const controls = menu?.querySelectorAll<HTMLElement>("button, a[href]");
+    const first = controls?.[0];
+    const last = controls?.[controls.length - 1];
+    first?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+      if (event.key !== "Tab") return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, [mediaPage, isOpen]);
 
   useEffect(() => {
     if (user) {
@@ -36,11 +64,28 @@ export default function Header() {
 
   return (
     <>
+      {mediaPage ? (
+        /* Reserve the viewport before the streamed media section and its styles arrive. */
+        <header data-media-header className="absolute inset-x-0 top-0 invisible [&~main]:min-h-screen">
+          <Link href="/"><strong>QuickExit</strong> Media</Link>
+          <nav aria-label="QuickExit Media">
+            <a href="#portofoliu">Portofoliu</a>
+            <a href="#pachete">Pachete</a>
+            <a href="#faq">Întrebări</a>
+            <a href="#formular">Cere o ofertă <ArrowUpRight aria-hidden size={18} /></a>
+          </nav>
+          <button type="button" aria-label={t("openMenu")} aria-controls="mobile-main-menu"
+            aria-expanded={isOpen} onClick={() => setIsOpen(true)}>
+            <Menu aria-hidden />
+          </button>
+        </header>
+      ) : (
       <header className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center border-b border-black/10 bg-[#F7F4EC]/95 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-md md:h-28">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 md:px-8">
           <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/"
+              aria-label={`${t("logoAlt")} · ${t("home")}`}
               className="relative block h-11 w-40 transition-transform hover:scale-105 sm:h-12 sm:w-44 md:h-16 md:w-60 lg:h-16 lg:w-56 xl:h-20 xl:w-72"
             >
               <Image
@@ -56,8 +101,8 @@ export default function Header() {
 
           <div className="hidden items-center gap-3 lg:flex xl:gap-6">
             <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
-              <Link href="/" className={navLinkClass}>
-                {t("home")}
+              <Link href={romanian ? "/servicii-media" : "/"} className={navLinkClass}>
+                {romanian ? "Servicii media" : t("home")}
               </Link>
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
@@ -130,6 +175,7 @@ export default function Header() {
           </div>
         </div>
       </header>
+      )}
 
       <div
         id="mobile-main-menu"
@@ -144,6 +190,7 @@ export default function Header() {
       >
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between border-b border-black/10 px-4 md:px-6">
+            {mediaPage && <LanguageSwitcher />}
             <div className="relative h-8 w-32 font-black text-xl italic text-black">
               {tFooter("brandName")}
             </div>
@@ -172,12 +219,20 @@ export default function Header() {
           </div>
 
           <div className="flex flex-grow flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-8">
+            {mediaPage && (
+              <nav aria-label="QuickExit Media" onClick={() => setIsOpen(false)}>
+                <a href="#portofoliu">Portofoliu</a>
+                <a href="#pachete">Pachete</a>
+                <a href="#faq">Întrebări</a>
+                <a href="#formular">Cere o ofertă</a>
+              </nav>
+            )}
             <Link
-              href="/"
+              href={romanian && !mediaPage ? "/servicii-media" : "/"}
               onClick={() => setIsOpen(false)}
               className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
             >
-              {t("home")}
+              {romanian && !mediaPage ? "Servicii media" : t("home")}
             </Link>
 
             <Link
