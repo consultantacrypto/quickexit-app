@@ -209,7 +209,7 @@
 .gallery button.coverCard .coverArt img { object-fit:contain; object-position:center; }
 .gallery button.coverCard::before { display:none; }
 .gallery button.coverCard > .coverCaption { position:static; display:block; margin-top:.7em; padding:0; color:#111; text-align:left; }
-.gallery button.coverCard .play { top:0; bottom:auto; height:auto; aspect-ratio:16/9; }
+.gallery button.coverCard .play { z-index:2; }
 .gallery button > .pair { display:grid; position:absolute; inset:0; grid-template-columns:58fr 42fr; gap:3px; z-index:0; }
 .pair > span { position:relative; overflow:hidden; }
 .gallery button::before { position:absolute; z-index:1; content:""; inset:0; background:linear-gradient(transparent 35%,#000c); }

@@ -320,8 +320,8 @@ export function CampaignExamples({ category, select, current, choose, play, loca
                     <Image fill src="/servicii-media/herastrau-poster-wide.webp"
                       sizes="(max-width: 700px) 92vw, 92vw"
                       alt="Copertă: Stil de viață, Fără compromis, Prima seară" />
+                    <PlayIcon />
                   </span>
-                  <PlayIcon />
                   <span className={s.coverCaption}><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
                 </button>
               ))}
