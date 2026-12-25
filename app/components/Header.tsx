@@ -19,7 +19,7 @@ const AuthModal = dynamic(() => import("./AuthModal"), {
 });
 
 const navLinkClass =
-  "whitespace-nowrap text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
+  "whitespace-nowrap text-[10px] font-black uppercase tracking-wide text-neutral-700 transition-colors hover:text-black xl:text-xs xl:tracking-widest";
 
 export default function Header() {
   const t = useTranslations("Navigation");
@@ -36,7 +36,7 @@ export default function Header() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center border-b border-black/10 bg-[#F7F4EC]/95 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-md md:h-28">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 md:px-8">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-4 xl:gap-3 xl:px-8">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Link
               href="/"
@@ -47,22 +47,27 @@ export default function Header() {
                 alt={t("logoAlt")}
                 width={1041}
                 height={249}
-                className="h-8 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
+                className="h-8 w-auto sm:h-10 md:h-12 lg:h-9 xl:h-12"
                 priority
                 unoptimized
               />
             </Link>
             <Link
               href="/servicii-media"
-              className="max-w-[4.75rem] shrink-0 text-[9px] font-black uppercase leading-[1.15] tracking-wide text-neutral-700 hover:text-black sm:max-w-none sm:whitespace-nowrap sm:text-[11px] sm:tracking-widest xl:text-xs"
+              className="inline-block shrink-0 text-[9px] font-black uppercase leading-[1.15] tracking-wide text-neutral-700 hover:text-black sm:whitespace-nowrap sm:text-[11px] sm:tracking-widest lg:text-[10px] lg:tracking-wide xl:text-xs xl:tracking-widest"
             >
-              {t("mediaServices")}
+              <span className="sm:hidden">
+                {t("mediaServices").split(" ")[0]}
+                <br />
+                {t("mediaServices").split(" ").slice(1).join(" ")}
+              </span>
+              <span className="hidden sm:inline">{t("mediaServices")}</span>
             </Link>
-            <span className="hidden h-5 w-px bg-black/15 lg:block" aria-hidden />
+            <span className="hidden h-5 w-px bg-black/15 xl:block" aria-hidden />
           </div>
 
-          <div className="hidden items-center gap-2 lg:ml-3 lg:flex xl:gap-4">
-            <nav className="flex items-center gap-3 xl:gap-4" aria-label={t("mainMenu")}>
+          <div className="hidden items-center gap-1.5 lg:ml-2 lg:flex xl:ml-3 xl:gap-4">
+            <nav className="flex items-center gap-2 xl:gap-4" aria-label={t("mainMenu")}>
               <Link href="/" className={navLinkClass}>
                 {t("home")}
               </Link>
@@ -71,7 +76,7 @@ export default function Header() {
               </Link>
               <Link
                 href="/capital-disponibil"
-                className="group flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-neutral-700 italic transition-colors hover:text-black xl:text-xs"
+                className="group flex items-center gap-1.5 whitespace-nowrap text-[10px] font-black uppercase tracking-wide text-neutral-700 italic transition-colors hover:text-black xl:gap-2 xl:text-xs xl:tracking-widest"
               >
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFD100] opacity-75" />
@@ -93,14 +98,14 @@ export default function Header() {
 
             <Link
               href="/posteaza-cerere"
-              className="rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-[11px] font-black uppercase tracking-widest text-black shadow-[3px_3px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:border-[#FFD100] xl:px-4 xl:text-xs"
+              className="rounded-xl border-2 border-black bg-white px-2.5 py-2 text-[10px] font-black uppercase tracking-wide text-black shadow-[3px_3px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:border-[#FFD100] xl:px-4 xl:py-2.5 xl:text-xs xl:tracking-widest"
             >
               {t("buyWithCash")}
             </Link>
 
             <Link
               href="/pune-anunt"
-              className="rounded-2xl border-2 border-black bg-[#FFD100] px-4 py-2.5 text-[11px] font-black uppercase tracking-widest text-black italic shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:bg-black hover:text-[#FFD100] xl:px-5 xl:py-3 xl:text-xs"
+              className="rounded-2xl border-2 border-black bg-[#FFD100] px-2.5 py-2 text-[10px] font-black uppercase tracking-wide text-black italic shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:bg-black hover:text-[#FFD100] xl:px-5 xl:py-3 xl:text-xs xl:tracking-widest"
             >
               {t("postListing")}
             </Link>
