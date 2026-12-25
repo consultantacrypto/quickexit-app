@@ -19,7 +19,7 @@ const AuthModal = dynamic(() => import("./AuthModal"), {
 });
 
 const navLinkClass =
-  "text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
+  "whitespace-nowrap text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
 
 export default function Header() {
   const t = useTranslations("Navigation");
@@ -37,7 +37,7 @@ export default function Header() {
     <>
       <header className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center border-b border-black/10 bg-[#F7F4EC]/95 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-md md:h-28">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 md:px-8">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Link
               href="/"
               className="block shrink-0 transition-transform hover:scale-105"
@@ -47,14 +47,14 @@ export default function Header() {
                 alt={t("logoAlt")}
                 width={1041}
                 height={249}
-                className="h-9 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
+                className="h-8 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
                 priority
                 unoptimized
               />
             </Link>
             <Link
               href="/servicii-media"
-              className="shrink-0 whitespace-nowrap text-[10px] font-black uppercase leading-tight tracking-widest text-neutral-700 hover:text-black sm:text-[11px] xl:text-xs"
+              className="max-w-[4.75rem] shrink-0 text-[9px] font-black uppercase leading-[1.15] tracking-wide text-neutral-700 hover:text-black sm:max-w-none sm:whitespace-nowrap sm:text-[11px] sm:tracking-widest xl:text-xs"
             >
               {t("mediaServices")}
             </Link>
