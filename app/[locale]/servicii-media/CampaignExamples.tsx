@@ -2,10 +2,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, MessageCircle, Play, X } from "lucide-react";
 import { MEDIA_SERVICE_CHANNEL_CAPABILITIES, MEDIA_SERVICE_PACKAGES, listingReferenceForMediaPackage } from "@/lib/media-packages";
-import { getMediaExamplesByCategory } from "@/lib/mediaExamples";
 import s from "./media.module.css";
 
-// Local edits of the public listing photographs, separate from published QuickExit Shorts.
 export const examples = {
   Imobiliare: [
     {
@@ -18,36 +16,13 @@ export const examples = {
       lazy: true,
       listingRoOnly: true,
     },
-    {
-      slug: "mamaia", name: "Hotel Mamaia", id: "b24f7eb6-37cf-4b96-a890-0ca1b76f9d46",
-      photos: ["Fațada hotelului cu balcoane", "Cameră dublă"],
-      description: "Exteriorul hotelului, camera dublă și detaliile de amenajare.",
-      duration: "00:12",
-      lazy: false,
-      listingRoOnly: false,
-    },
   ],
-  Auto: [
-    {
-      slug: "audi", name: "Audi E5 Sportback", id: "0e76c9f6-742a-4782-8a87-1c28dd6175ae",
-      photos: ["Audi E5 văzut din față", "Volan și bord digital"],
-      description: "Farurile și profilul mașinii, detaliile jantelor, bordul și scaunele.",
-      duration: "00:12",
-      lazy: false,
-      listingRoOnly: false,
-    },
-    {
-      slug: "li", name: "Li Auto L9", id: "aa4f5597-83f8-47fd-915a-6d537c415076",
-      photos: ["Exteriorul SUV-ului", "Scaunele din al doilea rând"],
-      description: "Exteriorul mașinii, bordul și cele trei rânduri de scaune.",
-      duration: "00:12",
-      lazy: false,
-      listingRoOnly: false,
-    },
-  ],
+  Auto: [],
 };
+
 export type Category = keyof typeof examples;
-export type Example = (typeof examples)[Category][number];
+export type Example = (typeof examples)["Imobiliare"][number];
+export const EXAMPLES_COMING_SOON = "Exemple noi în curând";
 
 export function Categories({ category, select }: { category: Category; select: (next: Category) => void }) {
   return (
@@ -135,7 +110,7 @@ function PlatformIcon({ channel }: { channel: typeof channels[number] }) {
 }
 
 function Distribution({ category, item, play }: {
-  category: Category; item: Example; play: (item: Example) => void;
+  category: Category; item: Example | undefined; play: (item: Example) => void;
 }) {
   const [active, setActive] = useState(2);
   const stage = useRef<HTMLDivElement>(null);
@@ -206,11 +181,11 @@ function Distribution({ category, item, play }: {
             return (
               <button type="button" key={channel} className={s.panel} data-offset={offset}
                 tabIndex={selected ? 0 : -1}
-                aria-label={selected ? `Redă demonstrația ${item.name} pentru ${label}` : `Selectează ${label}`}
+                aria-label={selected && item ? `Redă demonstrația ${item.name} pentru ${label}` : `Selectează ${label}`}
                 onPointerDown={() => { swiped.current = false; }}
                 onClick={(event) => {
                   if (swiped.current && event.detail) return;
-                  if (selected) play(item);
+                  if (selected && item) play(item);
                   else setActive(index);
                 }}>
                 <span className={s.frame}>
@@ -219,7 +194,7 @@ function Distribution({ category, item, play }: {
                     alt="" draggable={false} style={{ transform: `translateX(-${index * 20}%)` }} />
                   {selected && <>
                     <PlayIcon />
-                    <span className={s.demoLabel}><b>{label}</b>Demo · {item.name}</span>
+                    <span className={s.demoLabel}><b>{label}</b>{item ? `Demo · ${item.name}` : EXAMPLES_COMING_SOON}</span>
                   </>}
                 </span>
               </button>
@@ -281,16 +256,13 @@ function Marketplace({ item, locale }: { item: Example; locale: "ro" | "en" }) {
 type ExamplesProps = {
   category: Category;
   select: (next: Category) => void;
-  current: Example;
+  current: Example | undefined;
   choose: (index: number) => void;
   play: (item: Example) => void;
   locale: "ro" | "en";
 };
 
 export function CampaignExamples({ category, select, current, choose, play, locale }: ExamplesProps) {
-  const published = getMediaExamplesByCategory(category === "Auto" ? "automotive" : "real_estate")
-    .find((clip) => clip.platform === "youtube");
-
   return (
     <>
       <section id="showcase" className={`${s.wrap} ${s.showcase}`}>
@@ -298,30 +270,38 @@ export function CampaignExamples({ category, select, current, choose, play, loca
           <h2>De la fotografii<br /> la primul cadru.</h2>
           <p>Folosim fotografiile tale pentru a crea videoclipuri pregătite pentru promovare pe rețelele sociale.</p>
           <div className={s.choices} role="group" aria-label="Exemplu de transformare">
-            {(["Imobiliare", "Auto"] as const).flatMap((group) => examples[group].map((item, index) => (
-              <button key={item.slug} type="button" aria-pressed={current === item} onClick={() => { select(group); choose(index); }}>
+            {examples.Imobiliare.map((item, index) => (
+              <button key={item.slug} type="button" aria-pressed={current === item} onClick={() => { select("Imobiliare"); choose(index); }}>
                 {item.name}
               </button>
-            )))}
-          </div>
-        </div>
-        <figure key={current.slug} className={s.story}>
-          <div className={s.originals}>
-            {([1, 2] as const).map((shot) => (
-              <span key={shot}><Photo item={current} shot={shot} sizes="(max-width: 760px) 30vw, 19vw" /></span>
             ))}
           </div>
-          <ArrowRight aria-hidden strokeWidth={1.2} />
-          <button type="button" aria-label={`Redă demonstrația ${current.name}`} onClick={() => play(current)}>
-            <Photo item={current} shot="poster" sizes="(max-width: 760px) 26vw, 15vw" />
-            <PlayIcon />
-          </button>
-          <figcaption>Fotografii din anunț <span>Clip demonstrativ</span></figcaption>
-        </figure>
+        </div>
+        {current ? (
+          <figure key={current.slug} className={s.story}>
+            <div className={s.originals}>
+              {([1, 2] as const).map((shot) => (
+                <span key={shot}><Photo item={current} shot={shot} sizes="(max-width: 760px) 30vw, 19vw" /></span>
+              ))}
+            </div>
+            <ArrowRight aria-hidden strokeWidth={1.2} />
+            <button type="button" aria-label={`Redă demonstrația ${current.name}`} onClick={() => play(current)}>
+              <Photo item={current} shot="poster" sizes="(max-width: 760px) 26vw, 15vw" />
+              <PlayIcon />
+            </button>
+            <figcaption>Fotografii din anunț <span>Clip demonstrativ</span></figcaption>
+          </figure>
+        ) : (
+          <p className={s.comingSoon}>{EXAMPLES_COMING_SOON}</p>
+        )}
       </section>
 
       <Distribution category={category} item={current} play={play} />
-      <Marketplace item={current} locale={locale} />
+      {current ? <Marketplace item={current} locale={locale} /> : (
+        <section id="listare" className={`${s.wrap} ${s.listing}`}>
+          <p className={s.comingSoon}>{EXAMPLES_COMING_SOON}</p>
+        </section>
+      )}
 
       <section id="portofoliu" className={s.portfolio}>
         <div className={s.wrap}>
@@ -329,25 +309,22 @@ export function CampaignExamples({ category, select, current, choose, play, loca
             <h2>Vezi ce putem crea pentru tine.</h2>
             <Categories category={category} select={select} />
           </div>
-          <div className={s.gallery}>
-            {examples[category].map((item) => (
-              <button data-play key={item.slug} type="button" onClick={() => play(item)}
-                aria-label={`Redă demonstrația ${item.name}`}>
-                {category === "Imobiliare" ? (
+          {examples[category].length === 0 ? (
+            <p className={s.comingSoon}>{EXAMPLES_COMING_SOON}</p>
+          ) : (
+            <div className={s.gallery}>
+              {examples[category].map((item) => (
+                <button data-play key={item.slug} type="button" onClick={() => play(item)}
+                  aria-label={`Redă demonstrația ${item.name}`}>
                   <span className={s.pair}>
                     <span><Photo item={item} shot={1} sizes="(max-width: 700px) 92vw, 55vw" /></span>
                     <span><Photo item={item} shot={2} sizes="38vw" /></span>
                   </span>
-                ) : <Photo item={item} shot={1} sizes="(max-width: 700px) 92vw, 45vw" />}
-                <PlayIcon />
-                <span><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
-              </button>
-            ))}
-          </div>
-          {published && (
-            <a className={s.textLink} href={published.videoUrl} target="_blank" rel="noopener noreferrer">
-              Vezi clipul publicat pentru {published.assetName} pe YouTube <ArrowUpRight size={19} aria-hidden />
-            </a>
+                  <PlayIcon />
+                  <span><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       </section>

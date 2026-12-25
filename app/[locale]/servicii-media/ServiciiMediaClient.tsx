@@ -199,7 +199,7 @@ export default function ServiciiMediaClient({ initialListingId = "", locale = "r
   const [category, setCategory] = useState<Category>("Imobiliare");
   const [selected, setSelected] = useState(0);
   const [playing, setPlaying] = useState<Example | null>(null);
-  const current = examples[category][selected];
+  const current = examples[category][selected] as Example | undefined;
   const background = category === "Auto" ? "auto" : "villa";
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -431,7 +431,9 @@ export default function ServiciiMediaClient({ initialListingId = "", locale = "r
             <p>{copy.heroIntro}</p>
             <div className={s.actions}>
               <a className={s.primary} href="#pachete">Vezi pachetele</a>
-              <button type="button" onClick={() => setPlaying(current)}><PlayIcon /> Vezi un exemplu</button>
+              {current ? (
+                <button type="button" onClick={() => setPlaying(current)}><PlayIcon /> Vezi un exemplu</button>
+              ) : null}
             </div>
           </div>
           <div className={s.index} aria-hidden data-auto={category === "Auto"}>
