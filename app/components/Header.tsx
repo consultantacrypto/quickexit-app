@@ -47,7 +47,7 @@ export default function Header() {
                 alt={t("logoAlt")}
                 width={1041}
                 height={249}
-                className="h-8 w-auto sm:h-10 md:h-12 lg:h-9 xl:h-12"
+                className="h-8 w-auto sm:h-10 md:h-12 lg:h-8 xl:h-12"
                 priority
                 unoptimized
               />
@@ -66,7 +66,7 @@ export default function Header() {
             <span className="hidden h-5 w-px bg-black/15 xl:block" aria-hidden />
           </div>
 
-          <div className="hidden items-center gap-1.5 lg:ml-2 lg:flex xl:ml-3 xl:gap-4">
+          <div className="hidden items-center gap-1.5 lg:ml-3 lg:flex xl:ml-3 xl:gap-4">
             <nav className="flex items-center gap-2 xl:gap-4" aria-label={t("mainMenu")}>
               <Link href="/" className={navLinkClass}>
                 {t("home")}
