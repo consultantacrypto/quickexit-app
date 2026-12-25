@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Link } from "@/src/i18n/navigation";
+import { Link, usePathname } from "@/src/i18n/navigation";
 import {
   HeaderAuthDesktop,
   HeaderAuthMobile,
@@ -19,10 +19,12 @@ const AuthModal = dynamic(() => import("./AuthModal"), {
 });
 
 const navLinkClass =
-  "whitespace-nowrap text-[10px] font-black uppercase tracking-wide text-neutral-700 transition-colors hover:text-black xl:text-xs xl:tracking-widest";
+  "text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
 
 export default function Header() {
   const t = useTranslations("Navigation");
+  const pathname = usePathname();
+  const mediaActive = pathname === "/servicii-media" || pathname.startsWith("/servicii-media/");
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const { user, logout } = useHeaderAuth();
@@ -36,47 +38,39 @@ export default function Header() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center border-b border-black/10 bg-[#F7F4EC]/95 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-md md:h-28">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-4 xl:gap-3 xl:px-8">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 md:px-8">
+          <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/"
-              className="block shrink-0 transition-transform hover:scale-105"
+              className="mr-3 block shrink-0 transition-transform hover:scale-105 lg:mr-6"
             >
               <Image
                 src="/brand/logo-horizontal-light.svg"
                 alt={t("logoAlt")}
                 width={1041}
                 height={249}
-                className="h-8 w-auto sm:h-10 md:h-12 lg:h-8 xl:h-12"
+                className="h-9 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
                 priority
                 unoptimized
               />
             </Link>
-            <Link
-              href="/servicii-media"
-              className="inline-block shrink-0 text-[9px] font-black uppercase leading-[1.15] tracking-wide text-neutral-700 hover:text-black sm:whitespace-nowrap sm:text-[11px] sm:tracking-widest lg:text-[10px] lg:tracking-wide xl:text-xs xl:tracking-widest"
-            >
-              <span className="sm:hidden">
-                {t("mediaServices").split(" ")[0]}
-                <br />
-                {t("mediaServices").split(" ").slice(1).join(" ")}
-              </span>
-              <span className="hidden sm:inline">{t("mediaServices")}</span>
-            </Link>
-            <span className="hidden h-5 w-px bg-black/15 xl:block" aria-hidden />
           </div>
 
-          <div className="hidden items-center gap-1.5 lg:ml-3 lg:flex xl:ml-3 xl:gap-4">
-            <nav className="flex items-center gap-2 xl:gap-4" aria-label={t("mainMenu")}>
-              <Link href="/" className={navLinkClass}>
-                {t("home")}
+          <div className="hidden items-center gap-3 lg:flex xl:gap-6">
+            <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
+              <Link
+                href="/servicii-media"
+                aria-current={mediaActive ? "page" : undefined}
+                className={`${navLinkClass} ${mediaActive ? "border-b-2 border-[#FFD100] pb-0.5 text-black" : "border-b-2 border-transparent pb-0.5"}`}
+              >
+                {t("mediaServices")}
               </Link>
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
               </Link>
               <Link
                 href="/capital-disponibil"
-                className="group flex items-center gap-1.5 whitespace-nowrap text-[10px] font-black uppercase tracking-wide text-neutral-700 italic transition-colors hover:text-black xl:gap-2 xl:text-xs xl:tracking-widest"
+                className="group flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-neutral-700 italic transition-colors hover:text-black xl:text-xs"
               >
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFD100] opacity-75" />
@@ -98,14 +92,14 @@ export default function Header() {
 
             <Link
               href="/posteaza-cerere"
-              className="rounded-xl border-2 border-black bg-white px-2.5 py-2 text-[10px] font-black uppercase tracking-wide text-black shadow-[3px_3px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:border-[#FFD100] xl:px-4 xl:py-2.5 xl:text-xs xl:tracking-widest"
+              className="rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-[11px] font-black uppercase tracking-widest text-black shadow-[3px_3px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:border-[#FFD100] xl:px-4 xl:text-xs"
             >
               {t("buyWithCash")}
             </Link>
 
             <Link
               href="/pune-anunt"
-              className="rounded-2xl border-2 border-black bg-[#FFD100] px-2.5 py-2 text-[10px] font-black uppercase tracking-wide text-black italic shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:bg-black hover:text-[#FFD100] xl:px-5 xl:py-3 xl:text-xs xl:tracking-widest"
+              className="rounded-2xl border-2 border-black bg-[#FFD100] px-4 py-2.5 text-[11px] font-black uppercase tracking-widest text-black italic shadow-[4px_4px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-px hover:bg-black hover:text-[#FFD100] xl:px-5 xl:py-3 xl:text-xs"
             >
               {t("postListing")}
             </Link>
@@ -113,7 +107,7 @@ export default function Header() {
             <LanguageSwitcher />
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             <LanguageSwitcher />
             <button
               type="button"
@@ -190,17 +184,10 @@ export default function Header() {
 
           <div className="flex flex-grow flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-8">
             <Link
-              href="/"
-              onClick={() => setIsOpen(false)}
-              className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
-            >
-              {t("home")}
-            </Link>
-
-            <Link
               href="/servicii-media"
               onClick={() => setIsOpen(false)}
-              className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
+              aria-current={mediaActive ? "page" : undefined}
+              className={`w-full rounded-[2rem] border-4 border-black py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)] ${mediaActive ? "bg-[#FFD100]" : "bg-white"}`}
             >
               {t("mediaServices")}
             </Link>
