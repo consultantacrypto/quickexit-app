@@ -441,7 +441,7 @@ export default function ServiciiMediaClient({ initialListingId = "", locale = "r
       </section>
       <MobileAction />
       <CampaignExamples category={category} select={selectCategory} current={current}
-        choose={setSelected} play={setPlaying} />
+        choose={setSelected} play={setPlaying} locale={locale} />
       {playing && <Player item={playing} close={() => setPlaying(null)} />}
       <Pricing select={(id) => {
         selectPackage(id);

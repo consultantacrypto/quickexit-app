@@ -9,9 +9,22 @@ import s from "./media.module.css";
 export const examples = {
   Imobiliare: [
     {
+      slug: "herastrau",
+      name: "Un anunț, 3 unghiuri de vânzare",
+      id: "385ec993-b268-4bf3-bd57-2275af200fa2",
+      photos: ["Diningul apartamentului din Cartierul Francez", "Terasa cu bambus"],
+      description: "Apartament în Herăstrău, Cartierul Francez. Trei unghiuri de vânzare din același anunț.",
+      duration: "00:50",
+      lazy: true,
+      listingRoOnly: true,
+    },
+    {
       slug: "mamaia", name: "Hotel Mamaia", id: "b24f7eb6-37cf-4b96-a890-0ca1b76f9d46",
       photos: ["Fațada hotelului cu balcoane", "Cameră dublă"],
       description: "Exteriorul hotelului, camera dublă și detaliile de amenajare.",
+      duration: "00:12",
+      lazy: false,
+      listingRoOnly: false,
     },
   ],
   Auto: [
@@ -19,11 +32,17 @@ export const examples = {
       slug: "audi", name: "Audi E5 Sportback", id: "0e76c9f6-742a-4782-8a87-1c28dd6175ae",
       photos: ["Audi E5 văzut din față", "Volan și bord digital"],
       description: "Farurile și profilul mașinii, detaliile jantelor, bordul și scaunele.",
+      duration: "00:12",
+      lazy: false,
+      listingRoOnly: false,
     },
     {
       slug: "li", name: "Li Auto L9", id: "aa4f5597-83f8-47fd-915a-6d537c415076",
       photos: ["Exteriorul SUV-ului", "Scaunele din al doilea rând"],
       description: "Exteriorul mașinii, bordul și cele trei rânduri de scaune.",
+      duration: "00:12",
+      lazy: false,
+      listingRoOnly: false,
     },
   ],
 };
@@ -67,15 +86,17 @@ export function Player({ item, close }: { item: Example; close: () => void }) {
         <div className={s.playerTitle}>
           <div>
             <strong id="clip-title">{item.name}</strong>
-            <p>Demonstrație locală · 9∶16</p>
+            <p>Demonstrație locală · 9∶16 · {item.duration}</p>
           </div>
           <button type="button" aria-label="Închide" onClick={close}><X /></button>
         </div>
-        <p id="clip-info" className="sr-only">{item.description} Muzică instrumentală, fără dialog.</p>
+        <p id="clip-info" className="sr-only">{item.description}{item.lazy ? " Voce și subtitrări în română." : " Muzică instrumentală, fără dialog."}</p>
         {failed ? (
           <p role="alert">Clipul nu s-a putut încărca. Închide fereastra și încearcă din nou.</p>
         ) : (
-          <video aria-label={item.name} aria-describedby="clip-info" autoPlay muted controls playsInline
+          <video aria-label={item.name} aria-describedby="clip-info"
+            autoPlay={!item.lazy} muted controls playsInline
+            preload={item.lazy ? "none" : "metadata"}
             src={`/servicii-media/${item.slug}.mp4`} poster={`/servicii-media/${item.slug}-poster.webp`}
             onError={() => setFailed(true)} />
         )}
@@ -217,7 +238,8 @@ function Distribution({ category, item, play }: {
   );
 }
 
-function Marketplace({ item }: { item: Example }) {
+function Marketplace({ item, locale }: { item: Example; locale: "ro" | "en" }) {
+  const showListing = !item.listingRoOnly || locale === "ro";
   return (
     <section id="listare" className={`${s.wrap} ${s.listing}`}>
       <div>
@@ -239,7 +261,7 @@ function Marketplace({ item }: { item: Example }) {
         <p className={s.fine}>Accelerare include listare validată și beneficiile aplicabile ale Camerei de Negociere.
           Perioada începe la publicare, după acordul tău, verificarea eligibilității și moderare.</p>
       </div>
-      <figure className={s.listingPreview}>
+      {showListing ? <figure className={s.listingPreview}>
         <a href={`https://www.quickexit.ro/ro/anunt/${item.id}`} target="_blank" rel="noopener noreferrer">
           <span className={s.cover}>
             <Photo item={item} shot={1} sizes="(max-width: 760px) 90vw, 46vw" />
@@ -251,7 +273,7 @@ function Marketplace({ item }: { item: Example }) {
           </span>
         </a>
         <figcaption>Videoclip <ArrowRight /> Anunț <ArrowRight /> <MessageCircle /> Mesaj</figcaption>
-      </figure>
+      </figure> : null}
     </section>
   );
 }
@@ -262,9 +284,10 @@ type ExamplesProps = {
   current: Example;
   choose: (index: number) => void;
   play: (item: Example) => void;
+  locale: "ro" | "en";
 };
 
-export function CampaignExamples({ category, select, current, choose, play }: ExamplesProps) {
+export function CampaignExamples({ category, select, current, choose, play, locale }: ExamplesProps) {
   const published = getMediaExamplesByCategory(category === "Auto" ? "automotive" : "real_estate")
     .find((clip) => clip.platform === "youtube");
 
@@ -298,7 +321,7 @@ export function CampaignExamples({ category, select, current, choose, play }: Ex
       </section>
 
       <Distribution category={category} item={current} play={play} />
-      <Marketplace item={current} />
+      <Marketplace item={current} locale={locale} />
 
       <section id="portofoliu" className={s.portfolio}>
         <div className={s.wrap}>
@@ -317,7 +340,7 @@ export function CampaignExamples({ category, select, current, choose, play }: Ex
                   </span>
                 ) : <Photo item={item} shot={1} sizes="(max-width: 700px) 92vw, 45vw" />}
                 <PlayIcon />
-                <span><strong>{item.name}</strong> Demonstrație locală · 00:12</span>
+                <span><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
               </button>
             ))}
           </div>
