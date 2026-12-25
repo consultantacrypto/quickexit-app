@@ -47,7 +47,7 @@ export default function Header() {
                 alt={t("logoAlt")}
                 width={1041}
                 height={249}
-                className="h-9 w-auto sm:h-10 md:h-11 lg:h-10 xl:h-12"
+                className="h-9 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
                 priority
                 unoptimized
               />
@@ -149,7 +149,7 @@ export default function Header() {
               alt={t("logoAlt")}
               width={1041}
               height={249}
-              className="h-8 w-auto"
+              className="h-8 w-auto sm:h-9 md:h-10"
               unoptimized
             />
             <button

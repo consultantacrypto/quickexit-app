@@ -50,7 +50,7 @@ export default function Footer() {
               alt={t("brandName")}
               width={1041}
               height={249}
-              className="h-9 w-auto md:h-10"
+              className="h-10 w-auto md:h-11"
               unoptimized
             />
             <p className="text-sm font-bold italic leading-relaxed text-neutral-400">{t("tagline")}</p>
