@@ -12,6 +12,7 @@ import ConsentedPageViewTracker from "../components/ConsentedPageViewTracker";
 import ConsentBanner from "../components/ConsentBanner";
 import VercelWebAnalytics from "../components/VercelWebAnalytics";
 import MicrosoftClarity from "../components/MicrosoftClarity";
+import { defaultShareImage } from "@/lib/shareImage";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { routing } from "@/src/i18n/routing";
 
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
     siteName: "Quick Exit",
     type: "website",
     locale: "ro_RO",
-    images: [{ url: "/logo.png" }],
+    images: [defaultShareImage()],
   },
   robots: {
     index: true,

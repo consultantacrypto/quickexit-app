@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
+import { defaultShareImage, defaultShareImageUrl } from "@/lib/shareImage";
 import { getSiteUrl } from "@/lib/siteUrl";
 import {
   WALLET_SEO_LANDING_SLUGS,
@@ -47,13 +48,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       siteName: "Quick Exit",
       locale: "ro_RO",
-      images: [{ url: "/logo.png", width: 512, height: 512, alt: "Quick Exit" }],
+      images: [defaultShareImage()],
     },
     twitter: {
       card: "summary_large_image",
       title: landing.metaTitle,
       description: landing.metaDescription,
-      images: ["/logo.png"],
+      images: [defaultShareImageUrl()],
     },
   };
 }

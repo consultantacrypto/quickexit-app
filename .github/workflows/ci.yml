@@ -72,6 +72,9 @@ jobs:
       - name: SEO permanent redirects
         run: npm run assert:seo-redirects
 
+      - name: Default social share image
+        run: npm run assert:share-image
+
       - name: Publish EN i18n
         run: npx tsx scripts/assert-publish-en-i18n.ts
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { defaultShareImage, defaultShareImageUrl } from "@/lib/shareImage";
 import { getSiteUrl } from "@/lib/siteUrl";
 
 export type PageLocale = "ro" | "en";
@@ -61,20 +62,13 @@ export function buildPageMetadata({
       type: "website",
       siteName: "Quick Exit",
       locale: ogLocale,
-      images: [
-        {
-          url: `${siteUrl}/logo.png`,
-          width: 512,
-          height: 512,
-          alt: "Quick Exit",
-        },
-      ],
+      images: [defaultShareImage()],
     },
     twitter: {
       card: "summary_large_image",
       title: finalTitle,
       description,
-      images: [`${siteUrl}/logo.png`],
+      images: [defaultShareImageUrl()],
     },
   };
 }
