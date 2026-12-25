@@ -23,7 +23,6 @@ const navLinkClass =
 
 export default function Header() {
   const t = useTranslations("Navigation");
-  const tFooter = useTranslations("Footer");
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const { user, logout } = useHeaderAuth();
@@ -41,15 +40,16 @@ export default function Header() {
           <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/"
-              className="relative block h-11 w-40 transition-transform hover:scale-105 sm:h-12 sm:w-44 md:h-16 md:w-60 lg:h-16 lg:w-56 xl:h-20 xl:w-72"
+              className="mr-3 block shrink-0 transition-transform hover:scale-105 lg:mr-6"
             >
               <Image
-                src="/logo.webp"
+                src="/brand/logo-horizontal-light.svg"
                 alt={t("logoAlt")}
-                fill
-                sizes="(max-width: 768px) 160px, (max-width: 1280px) 224px, 288px"
-                className="object-contain object-left"
+                width={1041}
+                height={249}
+                className="h-9 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
                 priority
+                unoptimized
               />
             </Link>
           </div>
@@ -144,9 +144,14 @@ export default function Header() {
       >
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between border-b border-black/10 px-4 md:px-6">
-            <div className="relative h-8 w-32 font-black text-xl italic text-black">
-              {tFooter("brandName")}
-            </div>
+            <Image
+              src="/brand/logo-horizontal-light.svg"
+              alt={t("logoAlt")}
+              width={1041}
+              height={249}
+              className="h-8 w-auto sm:h-9 md:h-10"
+              unoptimized
+            />
             <button
               type="button"
               onClick={() => setIsOpen(false)}

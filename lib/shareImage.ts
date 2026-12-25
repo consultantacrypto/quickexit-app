@@ -2,7 +2,7 @@ import { getSiteUrl } from "@/lib/siteUrl";
 
 /**
  * Default social share image. Swap `public/og-share.png` (keep this path)
- * when the wordmark is redesigned.
+ * when the wordmark is redesigned. Current file is logo v2 (`og-1200x630.png`).
  */
 export const DEFAULT_SHARE_IMAGE_PATH = "/og-share.png";
 export const DEFAULT_SHARE_IMAGE_WIDTH = 1200;
