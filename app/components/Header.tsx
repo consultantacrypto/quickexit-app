@@ -52,6 +52,12 @@ export default function Header() {
                 priority
               />
             </Link>
+            <Link
+              href="/servicii-media"
+              className="max-w-[5.5rem] text-[10px] font-black uppercase leading-tight tracking-widest text-neutral-700 hover:text-black sm:max-w-none sm:text-[11px] xl:text-xs"
+            >
+              {t("mediaServices")}
+            </Link>
           </div>
 
           <div className="hidden items-center gap-3 lg:flex xl:gap-6">
@@ -178,6 +184,14 @@ export default function Header() {
               className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
             >
               {t("home")}
+            </Link>
+
+            <Link
+              href="/servicii-media"
+              onClick={() => setIsOpen(false)}
+              className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
+            >
+              {t("mediaServices")}
             </Link>
 
             <Link
