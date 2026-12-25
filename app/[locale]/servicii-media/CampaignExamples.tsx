@@ -322,7 +322,7 @@ export function CampaignExamples({ category, select, current, choose, play, loca
                       alt="Copertă: Stil de viață, Fără compromis, Prima seară" />
                   </span>
                   <PlayIcon />
-                  <span><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
+                  <span className={s.coverCaption}><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
                 </button>
               ))}
             </div>

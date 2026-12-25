@@ -204,10 +204,12 @@
 .gallery,.plans { display:grid; grid-template-columns:1fr 1fr; gap:2vw; margin-top:3vw; }
 .gallery button { aspect-ratio:1.62; color:white; width:100%; min-width:0; }
 .gallery button:only-child { grid-column:1/-1; aspect-ratio:2.75; }
-.gallery button.coverCard { aspect-ratio:16/9; background:#050505; }
-.gallery button.coverCard > .coverArt { position:absolute; inset:0; z-index:0; }
+.gallery button.coverCard { aspect-ratio:auto; background:transparent; color:#111; overflow:visible; }
+.gallery button.coverCard > .coverArt { position:relative; display:block; aspect-ratio:16/9; overflow:hidden; border-radius:var(--radius); background:#050505; }
 .gallery button.coverCard .coverArt img { object-fit:contain; object-position:center; }
-.gallery button.coverCard::before { background:linear-gradient(transparent 62%,#000b); }
+.gallery button.coverCard::before { display:none; }
+.gallery button.coverCard > .coverCaption { position:static; display:block; margin-top:.7em; padding:0; color:#111; text-align:left; }
+.gallery button.coverCard .play { top:0; bottom:auto; height:auto; aspect-ratio:16/9; }
 .gallery button > .pair { display:grid; position:absolute; inset:0; grid-template-columns:58fr 42fr; gap:3px; z-index:0; }
 .pair > span { position:relative; overflow:hidden; }
 .gallery button::before { position:absolute; z-index:1; content:""; inset:0; background:linear-gradient(transparent 35%,#000c); }
@@ -353,7 +355,7 @@
   .story figcaption { font-size:12px; padding-right:0; }
 
   .gallery button:only-child,.gallery button[data-play] { aspect-ratio:1.12; }
-  .gallery button.coverCard { aspect-ratio:16/9; }
+  .gallery button.coverCard { aspect-ratio:auto; }
   .gallery button > .pair { grid-template-columns:1fr; }
   .pair > span:last-child { display:none; }
 
