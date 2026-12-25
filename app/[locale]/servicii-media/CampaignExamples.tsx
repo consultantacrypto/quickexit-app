@@ -315,13 +315,14 @@ export function CampaignExamples({ category, select, current, choose, play, loca
             <div className={s.gallery}>
               {examples[category].map((item) => (
                 <button data-play key={item.slug} type="button" onClick={() => play(item)}
-                  aria-label={`Redă demonstrația ${item.name}`}>
-                  <span className={s.pair}>
-                    <span><Photo item={item} shot={1} sizes="(max-width: 700px) 92vw, 55vw" /></span>
-                    <span><Photo item={item} shot={2} sizes="38vw" /></span>
+                  aria-label={`Redă demonstrația ${item.name}`} className={s.coverCard}>
+                  <span className={s.coverArt}>
+                    <Image fill src="/servicii-media/herastrau-poster-wide.webp"
+                      sizes="(max-width: 700px) 92vw, 92vw"
+                      alt="Copertă: Stil de viață, Fără compromis, Prima seară" />
+                    <PlayIcon />
                   </span>
-                  <PlayIcon />
-                  <span><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
+                  <span className={s.coverCaption}><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
                 </button>
               ))}
             </div>
