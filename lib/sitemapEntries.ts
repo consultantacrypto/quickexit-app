@@ -66,6 +66,7 @@ export function staticAndCategorySitemapPaths(): string[] {
     "/cauta",
     "/tarife",
     "/media",
+    "/servicii-media",
     "/cum-functioneaza",
     "/wallets",
     "/future-mobility",
