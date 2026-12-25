@@ -647,7 +647,13 @@
     },
     "securePayments": "Plăți securizate prin Stripe pentru publicarea anunțurilor.",
     "visa": "VISA",
-    "mastercard": "MASTERCARD"
+    "mastercard": "MASTERCARD",
+    "backedBy": {
+      "label": "Susținut de programele pentru startupuri",
+      "cartesiaAlt": "Cartesia Startups",
+      "cloudflareAlt": "Cloudflare for Startups",
+      "amplitudeAlt": "Amplitude Startup Program"
+    }
   },
   "Kyc": {
     "bannerTitle": "Verificare cont recomandată",

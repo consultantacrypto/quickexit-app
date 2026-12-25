@@ -647,7 +647,13 @@
     },
     "securePayments": "Listing publication payments secured by Stripe.",
     "visa": "VISA",
-    "mastercard": "MASTERCARD"
+    "mastercard": "MASTERCARD",
+    "backedBy": {
+      "label": "Backed by startup programs",
+      "cartesiaAlt": "Cartesia Startups",
+      "cloudflareAlt": "Cloudflare for Startups",
+      "amplitudeAlt": "Amplitude Startup Program"
+    }
   },
   "Kyc": {
     "bannerTitle": "Account verification recommended",
