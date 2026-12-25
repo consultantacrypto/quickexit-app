@@ -10,7 +10,7 @@ export default function StructuredData({ siteUrl }: StructuredDataProps) {
     "@type": "Organization",
     name: "Quick Exit",
     url: siteUrl,
-    logo: `${siteUrl}/logo.png`,
+    logo: `${siteUrl}/logo.webp`,
     ...(companyInfo.publicEmail
       ? {
           contactPoint: [
