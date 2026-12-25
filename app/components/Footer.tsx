@@ -9,6 +9,86 @@ import CookieSettingsButton from "./CookieSettingsButton";
 
 const footerLink = "text-xs font-bold uppercase italic text-neutral-400 transition-colors hover:text-[#FFD100]";
 
+const backedByLink =
+  "inline-flex items-center justify-center px-2 py-1.5 transition-opacity duration-200";
+
+function BackedByPrograms() {
+  const t = useTranslations("Footer");
+
+  return (
+    <div className="border-b border-neutral-900">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-5 sm:flex-row sm:justify-center sm:gap-8">
+        <p className="max-w-xs text-center text-[10px] font-black uppercase tracking-[0.16em] text-neutral-500 sm:max-w-none sm:text-left">
+          {t("backedBy.label")}
+        </p>
+        <ul className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3 sm:w-auto sm:gap-x-8">
+          <li className="flex basis-[calc(50%-0.5rem)] justify-center sm:basis-auto">
+            <a
+              href="https://www.cartesia.ai/startups"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${backedByLink} group relative`}
+            >
+              <Image
+                src="/brand/backed-by/cartesia-startups-white.svg"
+                alt={t("backedBy.cartesiaAlt")}
+                width={311}
+                height={32}
+                className="h-4 w-auto opacity-80 transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 sm:h-[18px]"
+                unoptimized
+              />
+              <Image
+                src="/brand/backed-by/cartesia-startups-inverted.svg"
+                alt=""
+                width={604}
+                height={62}
+                className="absolute inset-0 m-auto h-4 w-auto opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 sm:h-[18px]"
+                unoptimized
+                aria-hidden
+              />
+            </a>
+          </li>
+          <li className="flex basis-[calc(50%-0.5rem)] justify-center sm:basis-auto">
+            <a
+              href="https://www.cloudflare.com/forstartups/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={backedByLink}
+            >
+              <span className="inline-flex items-center rounded-md bg-white px-2 py-1">
+                <Image
+                  src="/brand/backed-by/cloudflare-logo.png"
+                  alt={t("backedBy.cloudflareAlt")}
+                  width={512}
+                  height={173}
+                  className="h-7 w-auto sm:h-8"
+                />
+              </span>
+            </a>
+          </li>
+          <li className="flex basis-[calc(50%-0.5rem)] justify-center sm:basis-auto">
+            <a
+              href="https://amplitude.com/startups"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={backedByLink}
+            >
+              <Image
+                src="/brand/backed-by/amplitude-logo-white.svg"
+                alt={t("backedBy.amplitudeAlt")}
+                width={3840}
+                height={800}
+                className="h-5 w-auto opacity-90 sm:h-[22px]"
+                unoptimized
+              />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function DiditKycTrustBadge({ className = "" }: { className?: string }) {
   const t = useTranslations("Didit");
 
@@ -41,8 +121,9 @@ export default function Footer() {
   const tCat = useTranslations("Categories");
 
   return (
-    <footer className="border-t-8 border-[#FFD100] bg-neutral-950 pb-10 pt-20 text-white">
-      <div className="mx-auto max-w-7xl px-4">
+    <footer className="border-t-8 border-[#FFD100] bg-neutral-950 pb-10 text-white">
+      <BackedByPrograms />
+      <div className="mx-auto max-w-7xl px-4 pt-16 md:pt-20">
         <div className="mb-16 grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-5 lg:gap-10">
           <div className="space-y-6 lg:col-span-1">
             <Image
