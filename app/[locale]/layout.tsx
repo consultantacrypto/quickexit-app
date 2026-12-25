@@ -87,8 +87,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <link
           rel="preload"
           as="image"
-          href="/logo.webp"
-          type="image/webp"
+          href="/brand/logo-horizontal-light.svg"
+          type="image/svg+xml"
           fetchPriority="high"
         />
       </head>
