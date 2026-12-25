@@ -37,24 +37,24 @@ export default function Header() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center border-b border-black/10 bg-[#F7F4EC]/95 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-md md:h-28">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 md:px-8">
-          <div className="flex shrink-0 items-center gap-3">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 md:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
-              className="relative block h-11 w-40 transition-transform hover:scale-105 sm:h-12 sm:w-44 md:h-16 md:w-60 lg:h-16 lg:w-56 xl:h-20 xl:w-72"
+              className="relative block h-11 w-28 shrink-0 transition-transform hover:scale-105 sm:h-12 sm:w-36 md:h-16 md:w-44 lg:h-16 lg:w-40 xl:h-20 xl:w-52"
             >
               <Image
                 src="/logo.webp"
                 alt={t("logoAlt")}
                 fill
-                sizes="(max-width: 768px) 160px, (max-width: 1280px) 224px, 288px"
+                sizes="(max-width: 768px) 144px, (max-width: 1280px) 176px, 208px"
                 className="object-contain object-left"
                 priority
               />
             </Link>
             <Link
               href="/servicii-media"
-              className="max-w-[5.5rem] text-[10px] font-black uppercase leading-tight tracking-widest text-neutral-700 hover:text-black sm:max-w-none sm:text-[11px] xl:text-xs"
+              className="shrink-0 whitespace-nowrap text-[10px] font-black uppercase leading-tight tracking-widest text-neutral-700 hover:text-black sm:text-[11px] xl:text-xs"
             >
               {t("mediaServices")}
             </Link>
@@ -107,7 +107,7 @@ export default function Header() {
             <LanguageSwitcher />
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
             <LanguageSwitcher />
             <button
               type="button"
