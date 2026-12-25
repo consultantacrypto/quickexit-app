@@ -58,9 +58,10 @@ export default function Header() {
             >
               {t("mediaServices")}
             </Link>
+            <span className="hidden h-5 w-px bg-black/15 lg:block" aria-hidden />
           </div>
 
-          <div className="hidden items-center gap-2 lg:flex xl:gap-4">
+          <div className="hidden items-center gap-2 lg:ml-3 lg:flex xl:gap-4">
             <nav className="flex items-center gap-3 xl:gap-4" aria-label={t("mainMenu")}>
               <Link href="/" className={navLinkClass}>
                 {t("home")}
