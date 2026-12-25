@@ -78,6 +78,11 @@ async function openPage(viewport, query = "") {
   });
   assert.equal((await page.goto(path + query)).status(), 200);
   await button(page, "Respinge opționale").waitFor();
+  // Next can briefly retain a hidden streamed copy alongside the mounted page.
+  await page.waitForFunction(() => ["#hero h1", "#distributie"].every((selector) => {
+    const matches = document.querySelectorAll(selector);
+    return matches.length === 1 && matches[0].getClientRects().length > 0;
+  }));
   return {
     page, api,
     async finish() {
@@ -219,7 +224,7 @@ async function mobileSticky() {
   const swipe = (dx) => stage.evaluate((el, distance) => {
     const touch = (clientX) => new Touch({ identifier: 1, target: el, clientX, clientY: 240 });
     el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(170)] }));
-    el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [touch(170 + distance)] }));
+    el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, cancelable: true, changedTouches: [touch(170 + distance)] }));
   }, dx);
   const networks = page.locator("#distributie");
   await swipe(-80);
@@ -227,6 +232,11 @@ async function mobileSticky() {
   await swipe(80);
   await button(networks, "Redă demonstrația Hotel Mamaia pentru Instagram Reels").waitFor();
   assert.equal(await page.locator("video").count(), 0);
+  // A new tap can arrive without a browser-generated click immediately after a swipe.
+  await swipe(0);
+  await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0.1);
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
   const box = await sticky.boundingBox();
   assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
   await page.evaluate(() => window.dispatchEvent(new Event("quickexit-open-consent")));

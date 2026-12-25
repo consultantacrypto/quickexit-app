@@ -121,6 +121,7 @@ function Distribution({ category, item, play }: {
   const stage = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
+  const lastSwipe = useRef(-Infinity);
   const art = category === "Auto" ? "auto" : "case";
 
   useEffect(() => {
@@ -173,8 +174,21 @@ function Distribution({ category, item, play }: {
             if (!origin || event.touches.length) return;
             const { clientX, clientY } = event.changedTouches[0];
             const dx = clientX - origin.x;
+            // Chromium can suppress the click for a separate tap just after a fast swipe.
+            if (event.cancelable && event.timeStamp - lastSwipe.current < 500 &&
+                Math.hypot(dx, clientY - origin.y) < 8 && event.target instanceof Element) {
+              const panel = event.target.closest<HTMLButtonElement>("button[data-offset]");
+              if (panel) {
+                event.preventDefault();
+                lastSwipe.current = -Infinity;
+                panel.focus({ preventScroll: true });
+                panel.click();
+              }
+              return;
+            }
             if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(clientY - origin.y) * 1.4) return;
             swiped.current = true;
+            lastSwipe.current = event.timeStamp;
             setActive((previous) => (previous + (dx < 0 ? 1 : -1) + channels.length) % channels.length);
           }}>
           {channels.map((channel, index) => {
