@@ -13,11 +13,12 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   const loc = resolvePageLocale(locale);
+  const seo = MEDIA_SERVICE_SEO[loc];
 
   return buildPageMetadata({
     locale: loc,
-    title: MEDIA_SERVICE_SEO.title,
-    description: MEDIA_SERVICE_SEO.description,
+    title: seo.title,
+    description: seo.description,
     path: MEDIA_SERVICE_PAGE_PATH,
   });
 }
@@ -25,13 +26,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ServiciiMediaPage({ params, searchParams }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const loc = resolvePageLocale(locale);
   const sp = await searchParams;
   const rawListing = Array.isArray(sp.listing) ? sp.listing[0] : sp.listing;
   const listingId = typeof rawListing === "string" ? rawListing.trim() : "";
 
   return (
     <Suspense fallback={null}>
-      <ServiciiMediaClient initialListingId={listingId} />
+      <ServiciiMediaClient initialListingId={listingId} locale={loc} />
     </Suspense>
   );
 }

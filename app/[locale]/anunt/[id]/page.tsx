@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import AnuntClient from "./AnuntClient";
 import ListingTrafficBeacon from "@/app/components/ListingTrafficBeacon";
+import { defaultShareImage, defaultShareImageUrl } from "@/lib/shareImage";
 import { getSiteUrl, toAbsoluteSiteUrl } from "@/lib/siteUrl";
 import { formatEurAmount } from "@/lib/i18n/format";
 import { resolveListingField } from "@/lib/i18n/listingContent";
@@ -92,7 +93,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         type: "website",
         siteName: t("siteName"),
         locale: ogLocale,
-        images: [{ url: toAbsoluteSiteUrl("/logo.png") }],
+        images: [defaultShareImage()],
       },
     };
   }
@@ -105,7 +106,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     Array.isArray(listing.images) && listing.images.length > 0
       ? String(listing.images[0] || "").trim()
       : "";
-  const ogImage = firstImage ? toAbsoluteSiteUrl(firstImage) : toAbsoluteSiteUrl("/logo.png");
+  const ogImage = firstImage ? toAbsoluteSiteUrl(firstImage) : defaultShareImageUrl();
 
   return {
     metadataBase: new URL(siteUrl),
@@ -120,7 +121,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       siteName: t("siteName"),
       locale: ogLocale,
-      images: [{ url: ogImage }],
+      images: firstImage
+        ? [{ url: ogImage }]
+        : [defaultShareImage()],
     },
   };
 }

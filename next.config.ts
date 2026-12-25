@@ -12,12 +12,14 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      // afterFiles: public/bmk/*.png is served first; only the page path is rewritten.
+      // afterFiles: public files are served first; only missing paths are rewritten.
       afterFiles: [
         { source: "/bmk", destination: "/ro/bmk" },
         { source: "/bmk/", destination: "/ro/bmk" },
         { source: "/dealeri", destination: "/ro/dealeri" },
         { source: "/dealeri/", destination: "/ro/dealeri" },
+        // Cached shares still request the old default image URL.
+        { source: "/logo.png", destination: "/og-share.png" },
       ],
     };
   },

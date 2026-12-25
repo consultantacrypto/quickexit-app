@@ -5,20 +5,34 @@ import {
   MAX_MEDIA_SERVICE_BODY_BYTES,
   buildMediaServiceInsertRow,
   checkMediaServiceRateLimit,
-  createMediaServiceClient,
   getClientIp,
   validateMediaServiceRequestBody,
 } from "@/lib/mediaServiceRequest";
-import { createMediaCheckout, isMediaServiceCheckoutEnabled } from "@/lib/mediaServiceCheckout";
+import {
+  resolveMediaServiceStore,
+  type MediaServiceStore,
+} from "@/lib/mediaServiceStore";
 
 export const runtime = "nodejs";
+
+export type MediaServiceRequestDeps = {
+  store?: MediaServiceStore | null;
+  skipOriginCheck?: boolean;
+};
 
 function jsonError(status: number, error_code: string, message: string) {
   return NextResponse.json({ success: false, error: message, error_code }, { status });
 }
 
 export async function POST(req: NextRequest) {
-  if (!isSameOriginMutationRequest(req.headers)) {
+  return handleMediaServiceRequest(req);
+}
+
+export async function handleMediaServiceRequest(
+  req: NextRequest,
+  deps?: MediaServiceRequestDeps,
+) {
+  if (!deps?.skipOriginCheck && !isSameOriginMutationRequest(req.headers)) {
     return jsonError(403, "origin_rejected", "Cererea nu a putut fi procesată.");
   }
 
@@ -56,43 +70,31 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const supabase = createMediaServiceClient();
-  if (!supabase) {
+  const store = resolveMediaServiceStore(deps?.store);
+  if (!store) {
     return jsonError(500, "server_error", "Cererea nu a putut fi procesată.");
   }
 
-  const { data, error } = await supabase
-    .from("media_service_requests")
-    .insert(buildMediaServiceInsertRow(validated.data))
-    .select("id")
-    .maybeSingle();
-
-  if (error) {
-    console.error("[media-service/request] insert failed", error.message);
-    return jsonError(500, "server_error", "Cererea nu a putut fi procesată.");
-  }
-
-  const requestId = typeof data?.id === "string" ? data.id : undefined;
-  const wantsCheckout =
-    validated.data.intent === "order" &&
-    validated.data.package !== "custom" &&
-    isMediaServiceCheckoutEnabled();
-
-  if (wantsCheckout) {
-    try {
-      const checkout = await createMediaCheckout(validated.data.package, { requestId });
-      if (checkout.enabled) {
-        return NextResponse.json({
-          success: true,
-          checkout: true,
-          checkoutUrl: checkout.url,
-          message: MEDIA_SERVICE_LEAD_SUCCESS_MESSAGE,
-        });
-      }
-    } catch (checkoutError) {
-      const message = checkoutError instanceof Error ? checkoutError.message : "checkout_failed";
-      console.error("[media-service/request] checkout hook failed", message);
+  try {
+    const duplicate = await store.findRecentDuplicate({
+      phone: validated.data.phone,
+      packageId: validated.data.package,
+      listingUrl: validated.data.listingUrl,
+    });
+    if (duplicate) {
+      return NextResponse.json({
+        success: true,
+        duplicate: true,
+        checkout: false,
+        message: MEDIA_SERVICE_LEAD_SUCCESS_MESSAGE,
+      });
     }
+
+    await store.insert(buildMediaServiceInsertRow(validated.data));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "insert_failed";
+    console.error("[media-service/request] insert failed", message);
+    return jsonError(500, "server_error", "Cererea nu a putut fi procesată.");
   }
 
   return NextResponse.json({

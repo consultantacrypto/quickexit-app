@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import BaseUsdcCheckoutGate from "@/app/components/base-usdc/BaseUsdcCheckoutGate";
 import { trackEvent } from "@/lib/analytics";
 import { parseDemandBudgetRange, type DemandBudgetRangeErrorCode } from "@/lib/demandBudget";
 import {
@@ -23,7 +24,10 @@ function acceptBudgetDigits(raw: string): boolean {
 
 export default function PosteazaCerereClient() {
   const tBudget = useTranslations("PosteazaCerere");
+  const locale = useLocale() === "en" ? "en" : "ro";
   const [step, setStep] = useState(1);
+  const [baseUsdcDemandId, setBaseUsdcDemandId] = useState<string | null>(null);
+  const [baseUsdcOpen, setBaseUsdcOpen] = useState(false);
   const [category, setCategory] = useState("Auto & Moto");
 
   const [targetAsset, setTargetAsset] = useState("");
@@ -57,7 +61,7 @@ export default function PosteazaCerereClient() {
     return tBudget("minExceedsMax");
   };
 
-  const handleSubmitDemand = async () => {
+  const handleSubmitDemand = async (paymentMethod: "stripe" | "base" = "stripe") => {
     if (!targetAsset || !budgetMin || !budget) {
       setErrorMsg(tBudget("budgetRequired"));
       return;
@@ -173,6 +177,13 @@ export default function PosteazaCerereClient() {
       }
 
       const attribution = resolveCheckoutAttribution();
+      if (paymentMethod === "base") {
+        setBaseUsdcDemandId(insertedData.id);
+        setBaseUsdcOpen(true);
+        setIsSubmitting(false);
+        return;
+      }
+
       const stripeRes = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -746,7 +757,7 @@ export default function PosteazaCerereClient() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleSubmitDemand()}
+                  onClick={() => void handleSubmitDemand("stripe")}
                   disabled={isSubmitting || !budgetMin || !budget}
                   className="w-full flex-1 rounded-2xl border-[3px] border-black bg-[#FFD100] py-4 text-xs font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_#000] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -754,6 +765,37 @@ export default function PosteazaCerereClient() {
                     ? tBudget("preparingPayment")
                     : tBudget("finalPayCta")}
                 </button>
+              </div>
+              <div className="mt-3">
+                {baseUsdcDemandId && baseUsdcOpen ? (
+                  <BaseUsdcCheckoutGate
+                    open
+                    type="demand"
+                    demandId={baseUsdcDemandId}
+                    locale={locale}
+                    onOpen={() => setBaseUsdcOpen(true)}
+                    onCancel={() => setBaseUsdcOpen(false)}
+                    onPaid={() => {
+                      window.location.href = `/dashboard?payment=success&type=demand&demandId=${baseUsdcDemandId}`;
+                    }}
+                  />
+                ) : (
+                  <BaseUsdcCheckoutGate
+                    open={false}
+                    type="demand"
+                    demandId={baseUsdcDemandId ?? undefined}
+                    locale={locale}
+                    onOpen={() => {
+                      if (baseUsdcDemandId) {
+                        setBaseUsdcOpen(true);
+                        return;
+                      }
+                      void handleSubmitDemand("base");
+                    }}
+                    onCancel={() => setBaseUsdcOpen(false)}
+                    onPaid={() => undefined}
+                  />
+                )}
               </div>
             </div>
           )}
