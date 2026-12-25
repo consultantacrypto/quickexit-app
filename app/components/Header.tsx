@@ -41,7 +41,7 @@ export default function Header() {
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
-              className="relative block h-11 w-28 shrink-0 transition-transform hover:scale-105 sm:h-12 sm:w-36 md:h-16 md:w-44 lg:h-16 lg:w-40 xl:h-20 xl:w-52"
+              className="relative block h-11 w-28 shrink-0 transition-transform hover:scale-105 sm:h-12 sm:w-36 md:h-16 md:w-44 lg:h-16 lg:w-40 xl:h-16 xl:w-40"
             >
               <Image
                 src="/logo.webp"
@@ -60,8 +60,8 @@ export default function Header() {
             </Link>
           </div>
 
-          <div className="hidden items-center gap-3 lg:flex xl:gap-6">
-            <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
+          <div className="hidden items-center gap-2 lg:flex xl:gap-4">
+            <nav className="flex items-center gap-3 xl:gap-4" aria-label={t("mainMenu")}>
               <Link href="/" className={navLinkClass}>
                 {t("home")}
               </Link>
