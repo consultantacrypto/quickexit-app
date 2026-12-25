@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/src/i18n/navigation";
+import Image from "next/image";
 import { ShieldCheck, Wallet } from "lucide-react";
 import { companyInfo } from "@/lib/company";
 import CookieSettingsButton from "./CookieSettingsButton";
@@ -44,7 +45,14 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-16 grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-5 lg:gap-10">
           <div className="space-y-6 lg:col-span-1">
-            <div className="text-3xl font-black italic tracking-tighter text-[#FFD100]">{t("brandName")}</div>
+            <Image
+              src="/brand/logo-horizontal-dark.svg"
+              alt={t("brandName")}
+              width={1041}
+              height={249}
+              className="h-9 w-auto md:h-10"
+              unoptimized
+            />
             <p className="text-sm font-bold italic leading-relaxed text-neutral-400">{t("tagline")}</p>
             <p className="text-[11px] font-semibold leading-relaxed text-neutral-500">{t("accountHint")}</p>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">{companyInfo.legalName}</p>
