@@ -91,6 +91,7 @@
 .story button { aspect-ratio:9/15; width:94%; }
 .story .play,.gallery .play { position:absolute; inset:0; margin:auto; }
 .story figcaption { grid-column:1/-1; display:flex; justify-content:space-between; margin-top:1.2em; font-size:.8em; color:#595959; padding-right:1.5%; }
+.story figcaption[data-solo] { justify-content:flex-end; }
 .distribution { background:#0a0a0a; color:white; text-align:center; overflow:clip; }
 .listing,.contact .wrap { display:grid; grid-template-columns:1fr 1.44fr; align-items:center; gap:5%; }
 .distribution .wrap,.listing,.portfolio,.pricing,.questions { padding-block:var(--space); }
@@ -219,8 +220,6 @@
 .gallery button.coverCard .coverArt img { object-fit:contain; object-position:center; }
 .gallery button.coverCard::before { display:none; }
 .gallery button.coverCard > .coverCaption { position:static; display:block; margin-top:.7em; padding:0; color:#111; text-align:left; }
-.gallery button.coverCard > .coverCaption small { display:block; margin-top:.25em; color:#5f5f5f; font-size:.86em; font-weight:600; }
-.credit { margin:.2em 0 0; color:#cfcfcf; font-size:.74em; }
 .gallery button.coverCard .play { z-index:2; }
 .gallery button > .pair { display:grid; position:absolute; inset:0; grid-template-columns:58fr 42fr; gap:3px; z-index:0; }
 .pair > span { position:relative; overflow:hidden; }
