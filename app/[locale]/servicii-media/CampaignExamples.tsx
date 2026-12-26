@@ -22,7 +22,21 @@ export const examples = {
 
 export type Category = keyof typeof examples;
 export type Example = (typeof examples)["Imobiliare"][number];
-export const EXAMPLES_COMING_SOON = "Exemple noi în curând";
+export const EXAMPLES_COMING_SOON = "exemple noi în curând";
+
+function emptyExamplesTitle(category: Category) {
+  return `${category} — ${EXAMPLES_COMING_SOON}`;
+}
+
+function EmptyExamples({ category }: { category: Category }) {
+  return (
+    <div className={s.emptyExamples}>
+      <p className={s.emptyTitle}>{emptyExamplesTitle(category)}</p>
+      <p>Pregătim demonstrații pentru această categorie. Trimite anunțul și îți arătăm ce putem crea.</p>
+      <a className={s.primary} href="#formular">Cere o ofertă <ArrowUpRight aria-hidden size={18} /></a>
+    </div>
+  );
+}
 
 export function Categories({ category, select }: { category: Category; select: (next: Category) => void }) {
   return (
@@ -194,7 +208,7 @@ function Distribution({ category, item, play }: {
                     alt="" draggable={false} style={{ transform: `translateX(-${index * 20}%)` }} />
                   {selected && <>
                     <PlayIcon />
-                    <span className={s.demoLabel}><b>{label}</b>{item ? `Demo · ${item.name}` : EXAMPLES_COMING_SOON}</span>
+                    <span className={s.demoLabel}><b>{label}</b>{item ? `Demo · ${item.name}` : emptyExamplesTitle(category)}</span>
                   </>}
                 </span>
               </button>
@@ -263,19 +277,22 @@ type ExamplesProps = {
 };
 
 export function CampaignExamples({ category, select, current, choose, play, locale }: ExamplesProps) {
+  const categoryExamples = examples[category];
   return (
     <>
       <section id="showcase" className={`${s.wrap} ${s.showcase}`}>
         <div id="cum-functioneaza">
           <h2>De la fotografii<br /> la primul cadru.</h2>
           <p>Folosim fotografiile tale pentru a crea videoclipuri pregătite pentru promovare pe rețelele sociale.</p>
-          <div className={s.choices} role="group" aria-label="Exemplu de transformare">
-            {examples.Imobiliare.map((item, index) => (
-              <button key={item.slug} type="button" aria-pressed={current === item} onClick={() => { select("Imobiliare"); choose(index); }}>
-                {item.name}
-              </button>
-            ))}
-          </div>
+          {categoryExamples.length > 0 ? (
+            <div className={s.choices} role="group" aria-label="Exemplu de transformare">
+              {categoryExamples.map((item, index) => (
+                <button key={item.slug} type="button" aria-pressed={current === item} onClick={() => choose(index)}>
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
         {current ? (
           <figure key={current.slug} className={s.story}>
@@ -292,16 +309,12 @@ export function CampaignExamples({ category, select, current, choose, play, loca
             <figcaption>Fotografii din anunț <span>Clip demonstrativ</span></figcaption>
           </figure>
         ) : (
-          <p className={s.comingSoon}>{EXAMPLES_COMING_SOON}</p>
+          <EmptyExamples category={category} />
         )}
       </section>
 
       <Distribution category={category} item={current} play={play} />
-      {current ? <Marketplace item={current} locale={locale} /> : (
-        <section id="listare" className={`${s.wrap} ${s.listing}`}>
-          <p className={s.comingSoon}>{EXAMPLES_COMING_SOON}</p>
-        </section>
-      )}
+      {current ? <Marketplace item={current} locale={locale} /> : null}
 
       <section id="portofoliu" className={s.portfolio}>
         <div className={s.wrap}>
@@ -309,11 +322,11 @@ export function CampaignExamples({ category, select, current, choose, play, loca
             <h2>Vezi ce putem crea pentru tine.</h2>
             <Categories category={category} select={select} />
           </div>
-          {examples[category].length === 0 ? (
-            <p className={s.comingSoon}>{EXAMPLES_COMING_SOON}</p>
+          {categoryExamples.length === 0 ? (
+            <EmptyExamples category={category} />
           ) : (
             <div className={s.gallery}>
-              {examples[category].map((item) => (
+              {categoryExamples.map((item) => (
                 <button data-play key={item.slug} type="button" onClick={() => play(item)}
                   aria-label={`Redă demonstrația ${item.name}`} className={s.coverCard}>
                   <span className={s.coverArt}>
