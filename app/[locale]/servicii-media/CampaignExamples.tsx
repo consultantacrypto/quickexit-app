@@ -4,7 +4,21 @@ import { ArrowRight, ArrowUpRight, MessageCircle, Play, X } from "lucide-react";
 import { MEDIA_SERVICE_CHANNEL_CAPABILITIES, MEDIA_SERVICE_PACKAGES, listingReferenceForMediaPackage } from "@/lib/media-packages";
 import s from "./media.module.css";
 
-export const examples = {
+export type Example = {
+  slug: string;
+  name: string;
+  photos: readonly string[];
+  description: string;
+  duration: string;
+  lazy: boolean;
+  kind: "listing" | "creative";
+  coverAlt: string;
+  id?: string;
+  listingRoOnly?: boolean;
+  credit?: string;
+};
+
+export const examples: { Imobiliare: Example[]; Auto: Example[] } = {
   Imobiliare: [
     {
       slug: "herastrau",
@@ -15,13 +29,30 @@ export const examples = {
       duration: "00:50",
       lazy: true,
       listingRoOnly: true,
+      kind: "listing",
+      coverAlt: "Copertă: Stil de viață, Fără compromis, Prima seară",
     },
   ],
-  Auto: [],
+  Auto: [
+    {
+      slug: "x5",
+      name: "Noul X5, 3 unghiuri de vânzare",
+      photos: [
+        "Imagine ilustrativă: SUV în fața unei case, la apus",
+        "Imagine ilustrativă: detaliu de far și caroserie",
+        "Imagine ilustrativă: vedere din habitaclu spre un drum de coastă",
+      ],
+      description: "Demo creativ. Trei unghiuri de vânzare: Prezență, Fără compromis și Prima drumeție.",
+      duration: "00:16",
+      lazy: true,
+      kind: "creative",
+      credit: "Material sursă: RNG Design",
+      coverAlt: "Copertă: Prezență, Fără compromis, Prima drumeție",
+    },
+  ],
 };
 
 export type Category = keyof typeof examples;
-export type Example = (typeof examples)["Imobiliare"][number];
 export const EXAMPLES_COMING_SOON = "exemple noi în curând";
 
 function emptyExamplesTitle(category: Category) {
@@ -75,11 +106,12 @@ export function Player({ item, close }: { item: Example; close: () => void }) {
         <div className={s.playerTitle}>
           <div>
             <strong id="clip-title">{item.name}</strong>
-            <p>Demonstrație locală · 9∶16 · {item.duration}</p>
+            <p>{item.kind === "creative" ? "Demo creativ" : "Demonstrație locală"} · 9∶16 · {item.duration}</p>
+            {item.credit ? <p className={s.credit}>{item.credit}</p> : null}
           </div>
           <button type="button" aria-label="Închide" onClick={close}><X /></button>
         </div>
-        <p id="clip-info" className="sr-only">{item.description}{item.lazy ? " Voce și subtitrări în română." : " Muzică instrumentală, fără dialog."}</p>
+        <p id="clip-info" className="sr-only">{item.description}{item.kind === "creative" ? " Muzică cu versuri, redată fără sunet până apeși." : item.lazy ? " Voce și subtitrări în română." : " Muzică instrumentală, fără dialog."}</p>
         {failed ? (
           <p role="alert">Clipul nu s-a putut încărca. Închide fereastra și încearcă din nou.</p>
         ) : (
@@ -94,7 +126,7 @@ export function Player({ item, close }: { item: Example; close: () => void }) {
   );
 }
 
-function Photo({ item, shot, sizes }: { item: Example; shot: 1 | 2 | "poster"; sizes: string }) {
+function Photo({ item, shot, sizes }: { item: Example; shot: number | "poster"; sizes: string }) {
   return (
     <Image fill src={`/servicii-media/${item.slug}-${shot}.webp`} sizes={sizes}
       alt={shot === "poster" ? "" : item.photos[shot - 1]} />
@@ -203,7 +235,7 @@ function Distribution({ category, item, play }: {
                   else setActive(index);
                 }}>
                 <span className={s.frame}>
-                  <Image src={`/servicii-media/campanie-${art}.png`} width={2172} height={724}
+                  <Image key={art} src={`/servicii-media/campanie-${art}.png`} width={2172} height={724}
                     sizes="(max-width: 700px) min(265vw, 1440px), (max-width: 1920px) 94vw, 1720px"
                     alt="" draggable={false} style={{ transform: `translateX(-${index * 20}%)` }} />
                   {selected && <>
@@ -228,7 +260,7 @@ function Distribution({ category, item, play }: {
 }
 
 function Marketplace({ item, locale }: { item: Example; locale: "ro" | "en" }) {
-  const showListing = !item.listingRoOnly || locale === "ro";
+  const showListing = Boolean(item.id) && (!item.listingRoOnly || locale === "ro");
   return (
     <section id="listare" className={`${s.wrap} ${s.listing}`}>
       <div>
@@ -250,7 +282,7 @@ function Marketplace({ item, locale }: { item: Example; locale: "ro" | "en" }) {
         <p className={s.fine}>Accelerare include listare validată și beneficiile aplicabile ale Camerei de Negociere.
           Perioada începe la publicare, după acordul tău, verificarea eligibilității și moderare.</p>
       </div>
-      {showListing ? <figure className={s.listingPreview}>
+      {showListing && item.id ? <figure className={s.listingPreview}>
         <a href={`https://www.quickexit.ro/ro/anunt/${item.id}`} target="_blank" rel="noopener noreferrer">
           <span className={s.cover}>
             <Photo item={item} shot={1} sizes="(max-width: 760px) 90vw, 46vw" />
@@ -296,9 +328,9 @@ export function CampaignExamples({ category, select, current, choose, play, loca
         </div>
         {current ? (
           <figure key={current.slug} className={s.story}>
-            <div className={s.originals}>
-              {([1, 2] as const).map((shot) => (
-                <span key={shot}><Photo item={current} shot={shot} sizes="(max-width: 760px) 30vw, 19vw" /></span>
+            <div className={s.originals} data-count={current.photos.length}>
+              {current.photos.map((_, index) => (
+                <span key={index}><Photo item={current} shot={index + 1} sizes="(max-width: 760px) 30vw, 19vw" /></span>
               ))}
             </div>
             <ArrowRight aria-hidden strokeWidth={1.2} />
@@ -306,7 +338,7 @@ export function CampaignExamples({ category, select, current, choose, play, loca
               <Photo item={current} shot="poster" sizes="(max-width: 760px) 26vw, 15vw" />
               <PlayIcon />
             </button>
-            <figcaption>Fotografii din anunț <span>Clip demonstrativ</span></figcaption>
+            <figcaption>{current.kind === "creative" ? "Imagini ilustrative" : "Fotografii din anunț"} <span>Clip demonstrativ</span></figcaption>
           </figure>
         ) : (
           <EmptyExamples category={category} />
@@ -330,12 +362,15 @@ export function CampaignExamples({ category, select, current, choose, play, loca
                 <button data-play key={item.slug} type="button" onClick={() => play(item)}
                   aria-label={`Redă demonstrația ${item.name}`} className={s.coverCard}>
                   <span className={s.coverArt}>
-                    <Image fill src="/servicii-media/herastrau-poster-wide.webp"
+                    <Image fill src={`/servicii-media/${item.slug}-poster-wide.webp`}
                       sizes="(max-width: 700px) 92vw, 92vw"
-                      alt="Copertă: Stil de viață, Fără compromis, Prima seară" />
+                      alt={item.coverAlt} />
                     <PlayIcon />
                   </span>
-                  <span className={s.coverCaption}><strong>{item.name}</strong> Demonstrație locală · {item.duration}</span>
+                  <span className={s.coverCaption}>
+                    <strong>{item.name}</strong> {item.kind === "creative" ? "Demo creativ" : "Demonstrație locală"} · {item.duration}
+                    {item.credit ? <small>{item.credit}</small> : null}
+                  </span>
                 </button>
               ))}
             </div>
