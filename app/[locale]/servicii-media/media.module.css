@@ -85,6 +85,7 @@
 .story { display:grid; grid-template-columns:64% 11% 25%; align-items:center; }
 .story > svg { justify-self:center; width:38%; height:auto; }
 .originals { display:grid; grid-template-columns:1fr 1fr; gap:1vw; }
+.originals[data-count="3"] { grid-template-columns:1fr 1fr 1fr; }
 .originals span,.story button,.gallery button,.cover { position:relative; display:block; overflow:hidden; border-radius:var(--radius); }
 .originals span { aspect-ratio:1.1; }
 .story button { aspect-ratio:9/15; width:94%; }
@@ -180,6 +181,7 @@
 }
 
 .listing { grid-template-columns:1fr 1fr; gap:8%; }
+.listing:not(:has(.listingPreview)) { grid-template-columns:1fr; max-width:42em; }
 .listing dl { display:flex; gap:7%; margin-block:2em; }
 .listing dt { font-weight:750; font-size:1.65em; letter-spacing:-.05em; }
 .listing dd span { display:block; font-size:.8em; color:#575757; margin-top:.3em; }
@@ -217,6 +219,8 @@
 .gallery button.coverCard .coverArt img { object-fit:contain; object-position:center; }
 .gallery button.coverCard::before { display:none; }
 .gallery button.coverCard > .coverCaption { position:static; display:block; margin-top:.7em; padding:0; color:#111; text-align:left; }
+.gallery button.coverCard > .coverCaption small { display:block; margin-top:.25em; color:#5f5f5f; font-size:.86em; font-weight:600; }
+.credit { margin:.2em 0 0; color:#cfcfcf; font-size:.74em; }
 .gallery button.coverCard .play { z-index:2; }
 .gallery button > .pair { display:grid; position:absolute; inset:0; grid-template-columns:58fr 42fr; gap:3px; z-index:0; }
 .pair > span { position:relative; overflow:hidden; }
@@ -358,6 +362,8 @@
   .story { grid-template-columns:57% 11% 32%; }
   .originals { gap:1.8vw; grid-template-columns:1fr; }
   .originals span { aspect-ratio:2.1; }
+  .originals[data-count="3"] { grid-template-columns:1fr 1fr 1fr; }
+  .originals[data-count="3"] span { aspect-ratio:3/4; }
   .story button { width:100%; aspect-ratio:9/16; }
   .story > svg { width:66%; }
   .story figcaption { font-size:12px; padding-right:0; }
