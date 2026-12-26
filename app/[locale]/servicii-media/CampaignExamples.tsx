@@ -15,7 +15,6 @@ export type Example = {
   coverAlt: string;
   id?: string;
   listingRoOnly?: boolean;
-  credit?: string;
 };
 
 export const examples: { Imobiliare: Example[]; Auto: Example[] } = {
@@ -46,7 +45,6 @@ export const examples: { Imobiliare: Example[]; Auto: Example[] } = {
       duration: "00:16",
       lazy: true,
       kind: "creative",
-      credit: "Material sursă: RNG Design",
       coverAlt: "Copertă: Prezență, Fără compromis, Prima drumeție",
     },
   ],
@@ -107,7 +105,6 @@ export function Player({ item, close }: { item: Example; close: () => void }) {
           <div>
             <strong id="clip-title">{item.name}</strong>
             <p>{item.kind === "creative" ? "Demo creativ" : "Demonstrație locală"} · 9∶16 · {item.duration}</p>
-            {item.credit ? <p className={s.credit}>{item.credit}</p> : null}
           </div>
           <button type="button" aria-label="Închide" onClick={close}><X /></button>
         </div>
@@ -338,7 +335,10 @@ export function CampaignExamples({ category, select, current, choose, play, loca
               <Photo item={current} shot="poster" sizes="(max-width: 760px) 26vw, 15vw" />
               <PlayIcon />
             </button>
-            <figcaption>{current.kind === "creative" ? current.credit : "Fotografii din anunț"} <span>Clip demonstrativ</span></figcaption>
+            <figcaption data-solo={current.kind === "creative" || undefined}>
+              {current.kind === "creative" ? null : "Fotografii din anunț"}
+              <span>Clip demonstrativ</span>
+            </figcaption>
           </figure>
         ) : (
           <EmptyExamples category={category} />
@@ -369,7 +369,6 @@ export function CampaignExamples({ category, select, current, choose, play, loca
                   </span>
                   <span className={s.coverCaption}>
                     <strong>{item.name}</strong> {item.kind === "creative" ? "Demo creativ" : "Demonstrație locală"} · {item.duration}
-                    {item.credit ? <small>{item.credit}</small> : null}
                   </span>
                 </button>
               ))}
