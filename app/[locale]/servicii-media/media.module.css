@@ -88,6 +88,7 @@
 .originals[data-count="3"] { grid-template-columns:1fr 1fr 1fr; }
 .originals span,.story button,.gallery button,.cover { position:relative; display:block; overflow:hidden; border-radius:var(--radius); }
 .originals span { aspect-ratio:1.1; }
+.originals .loop { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#111; }
 .story button { aspect-ratio:9/15; width:94%; }
 .story .play,.gallery .play { position:absolute; inset:0; margin:auto; }
 .story figcaption { grid-column:1/-1; display:flex; justify-content:space-between; margin-top:1.2em; font-size:.8em; color:#595959; padding-right:1.5%; }

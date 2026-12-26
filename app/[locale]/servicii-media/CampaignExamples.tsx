@@ -130,6 +130,44 @@ function Photo({ item, shot, sizes }: { item: Example; shot: number | "poster"; 
   );
 }
 
+function LoopFrame({ item, shot, sizes }: { item: Example; shot: number; sizes: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [motionOk, setMotionOk] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setMotionOk(!media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !motionOk) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void video.play().catch(() => undefined);
+      else video.pause();
+    }, { threshold: 0.2 });
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [motionOk]);
+
+  if (!motionOk) return <Photo item={item} shot={shot} sizes={sizes} />;
+
+  return (
+    <video ref={ref} className={s.loop} muted loop playsInline preload="metadata"
+      poster={`/servicii-media/${item.slug}-${shot}.webp`}
+      aria-label={item.photos[shot - 1]}>
+      <source src={`/servicii-media/${item.slug}-${shot}.webm`} type="video/webm" />
+      <source src={`/servicii-media/${item.slug}-${shot}.mp4`} type="video/mp4" />
+    </video>
+  );
+}
+
 const channels = ["facebook", "tiktok", "instagram", "youtube", "x_corporate"] as const;
 
 function PlatformIcon({ channel }: { channel: typeof channels[number] }) {
@@ -327,7 +365,11 @@ export function CampaignExamples({ category, select, current, choose, play, loca
           <figure key={current.slug} className={s.story}>
             <div className={s.originals} data-count={current.photos.length}>
               {current.photos.map((_, index) => (
-                <span key={index}><Photo item={current} shot={index + 1} sizes="(max-width: 760px) 30vw, 19vw" /></span>
+                <span key={index}>
+                  {current.kind === "creative"
+                    ? <LoopFrame item={current} shot={index + 1} sizes="(max-width: 760px) 30vw, 19vw" />
+                    : <Photo item={current} shot={index + 1} sizes="(max-width: 760px) 30vw, 19vw" />}
+                </span>
               ))}
             </div>
             <ArrowRight aria-hidden strokeWidth={1.2} />
