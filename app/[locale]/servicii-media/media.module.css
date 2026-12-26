@@ -363,7 +363,7 @@
   .originals { gap:1.8vw; grid-template-columns:1fr; }
   .originals span { aspect-ratio:2.1; }
   .originals[data-count="3"] { grid-template-columns:1fr 1fr 1fr; }
-  .originals[data-count="3"] span { aspect-ratio:3/4; }
+  .originals[data-count="3"] span { aspect-ratio:1.1; }
   .story button { width:100%; aspect-ratio:9/16; }
   .story > svg { width:66%; }
   .story figcaption { font-size:12px; padding-right:0; }

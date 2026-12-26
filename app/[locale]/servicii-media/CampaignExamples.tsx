@@ -38,9 +38,9 @@ export const examples: { Imobiliare: Example[]; Auto: Example[] } = {
       slug: "x5",
       name: "Noul X5, 3 unghiuri de vânzare",
       photos: [
-        "Imagine ilustrativă: SUV în fața unei case, la apus",
-        "Imagine ilustrativă: detaliu de far și caroserie",
-        "Imagine ilustrativă: vedere din habitaclu spre un drum de coastă",
+        "Detaliu: grila iluminată a BMW X5",
+        "Prezență: BMW X5 alb, vedere trei sferturi",
+        "BMW X5 alb, frontal, pe un drum de pădure",
       ],
       description: "Demo creativ. Trei unghiuri de vânzare: Prezență, Fără compromis și Prima drumeție.",
       duration: "00:16",
@@ -338,7 +338,7 @@ export function CampaignExamples({ category, select, current, choose, play, loca
               <Photo item={current} shot="poster" sizes="(max-width: 760px) 26vw, 15vw" />
               <PlayIcon />
             </button>
-            <figcaption>{current.kind === "creative" ? "Imagini ilustrative" : "Fotografii din anunț"} <span>Clip demonstrativ</span></figcaption>
+            <figcaption>{current.kind === "creative" ? current.credit : "Fotografii din anunț"} <span>Clip demonstrativ</span></figcaption>
           </figure>
         ) : (
           <EmptyExamples category={category} />
