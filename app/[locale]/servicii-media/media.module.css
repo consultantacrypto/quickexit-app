@@ -205,7 +205,7 @@
 .page .emptyExamples p { max-width:38ch; margin:0; }
 .page .emptyTitle { font-size:clamp(22px,2vw,34px); font-weight:750; letter-spacing:-.04em; color:#0a0a0a; line-height:1.15; }
 .emptyExamples .primary { margin-top:.35em; }
-.portfolio .emptyExamples { margin-top:2.2em; }
+.portfolio .emptyExamples { margin-top:2.2em; width:100%; }
 .portfolio { background:#f6f6f4; }
 .headingRow { display:flex; align-items:end; justify-content:space-between; gap:1em; }
 .headingRow h2 { max-width:14em; }
