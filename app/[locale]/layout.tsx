@@ -15,6 +15,7 @@ import MicrosoftClarity from "../components/MicrosoftClarity";
 import { defaultShareImage } from "@/lib/shareImage";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { routing } from "@/src/i18n/routing";
+import { isTechCatalogVisible } from "@/lib/techRecomandat";
 
 const siteUrl = getSiteUrl();
 
@@ -71,6 +72,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const showTechRecomandat = isTechCatalogVisible();
 
   return (
     <html lang={locale}>
@@ -100,7 +102,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
             <ConsentedPageViewTracker />
             <AuthHashCleaner />
             <StructuredData siteUrl={siteUrl} />
-            <Header />
+            <Header showTechRecomandat={showTechRecomandat} />
 
             <main className="flex-grow pt-16 md:pt-32">
               <div className="px-4 pt-4">
@@ -109,7 +111,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
               {children}
             </main>
 
-            <Footer />
+            <Footer showTechRecomandat={showTechRecomandat} />
             <ConsentBanner />
           </ConsentProvider>
         </NextIntlClientProvider>

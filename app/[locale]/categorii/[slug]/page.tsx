@@ -11,6 +11,8 @@ import { isListingCategorySlug, listingCategoryDbName } from "@/lib/listingCateg
 import { toPublicListingPayloads } from "@/lib/publicListingPayload";
 import { listingRows, queryToleratingMissingVerifiedQe } from "@/lib/verifiedQe";
 import CategorieClient from "./CategorieClient";
+import TechGadgetsBanner from "@/app/components/TechGadgetsBanner";
+import { isTechCatalogVisible } from "@/lib/techRecomandat";
 
 type CategoryMeta = { label: string };
 
@@ -134,6 +136,9 @@ export default async function CategoryPage({ params }: PageProps) {
           type="application/ld+json"
         />
       )}
+      {slug === "gadgets" && locale === "ro" && isTechCatalogVisible() ? (
+        <TechGadgetsBanner locale={locale} />
+      ) : null}
       <CategorieClient initialListings={initialListings} initialDemands={initialDemands} />
     </>
   );

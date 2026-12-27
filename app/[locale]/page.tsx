@@ -1,5 +1,4 @@
 import AdCard from "@/app/components/AdCard";
-import DemandCard from "@/app/components/DemandCard";
 import type { Metadata } from "next";
 import TrackedLink from "@/app/components/TrackedLink";
 import GlobalStats from "@/app/components/GlobalStats";
@@ -14,15 +13,10 @@ import { Link } from "@/src/i18n/navigation";
 import { categoryPath, listingsIndexPath } from "@/src/i18n/paths";
 import { getNumberLocale } from "@/lib/i18n/format";
 import { adCardPricingProps } from "@/lib/listingPrice";
-import {
-  fetchPublicActiveDemands,
-  formatDemandBudget,
-  summarizePublicDemandCapital,
-  HOME_PUBLIC_ACTIVE_DEMANDS_LIMIT,
-} from "@/lib/publicDemands";
 import { isPublicAuctionOpen } from "@/lib/auctionOpen";
 import HeroSearchBar from "@/app/components/HeroSearchBar";
 import HomeWalletShelf from "@/app/components/HomeWalletShelf";
+import HomeTechShelf from "@/app/components/HomeTechShelf";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { listingRows, queryToleratingMissingVerifiedQe, readVerifiedQe } from "@/lib/verifiedQe";
 import { toPublicListingPayloads } from "@/lib/publicListingPayload";
@@ -156,10 +150,6 @@ export default async function Home({ params }: HomePageProps) {
     tHome("listings.title"),
     tHome("listings.titleHighlight"),
   );
-  const capitalTitle = splitHighlightedPhrase(
-    tHome("capital.title"),
-    tHome("capital.titleHighlight"),
-  );
   const auctionsTitle = splitHighlightedPhrase(
     tHome("auctions.title"),
     tHome("auctions.titleHighlight"),
@@ -197,16 +187,6 @@ export default async function Home({ params }: HomePageProps) {
         .limit(12),
     homeListingFields,
   );
-
-  const allActiveDemandsForStats = await fetchPublicActiveDemands(200);
-  const homeDemands = allActiveDemandsForStats.slice(0, HOME_PUBLIC_ACTIVE_DEMANDS_LIMIT);
-  const capitalSummary = summarizePublicDemandCapital(allActiveDemandsForStats);
-  const hasActiveCapital = homeDemands.length > 0;
-  const capitalTotalLabel = new Intl.NumberFormat(locale === "en" ? "en-GB" : "ro-RO", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(capitalSummary.totalBudgetEur);
 
   const homeListings = toPublicListingPayloads(listingRows(realListings));
   const homeAuctions = toPublicListingPayloads(listingRows(openAuctionListings));
@@ -373,90 +353,7 @@ export default async function Home({ params }: HomePageProps) {
 
       <HomeWalletShelf locale={locale === "en" ? "en" : "ro"} />
 
-      {hasActiveCapital ? (
-      <section
-        id="active-capital"
-        className="border-t border-gray-100 bg-[#FDFCF8] px-4 py-16 md:py-24"
-      >
-        <div className="mx-auto max-w-[1440px]">
-          <div className="mb-12">
-            <div className="mb-4 flex flex-col items-start justify-between gap-5 md:flex-row md:items-end">
-              <h2 className="text-3xl font-black uppercase italic tracking-tight text-black md:text-4xl">
-                {capitalTitle.before}
-                <span className="text-[#FFD100]">{capitalTitle.highlight}</span>
-                {capitalTitle.after}
-              </h2>
-              <TrackedLink
-                href="/capital-disponibil"
-                eventName="click_capital_available"
-                eventParams={{ interaction_source: "home_capital_section" }}
-                className="whitespace-nowrap border-b-2 border-transparent text-[11px] font-black uppercase tracking-widest text-neutral-600 underline-offset-4 transition hover:border-black hover:text-black md:text-xs"
-              >
-                {tHome("capital.viewAll")}
-              </TrackedLink>
-            </div>
-            <p className="max-w-2xl text-sm font-bold leading-relaxed text-neutral-600">
-              {tHome("capital.description")}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-4">
-              <p className="rounded-xl border-2 border-black bg-white px-4 py-2 text-sm font-black tracking-tight text-black">
-                {capitalTotalLabel}{" "}
-                <span className="font-bold text-neutral-600">
-                  {tHome("capital.totalCapitalLabel")}
-                </span>
-              </p>
-              <p className="rounded-xl border-2 border-black bg-black px-4 py-2 text-sm font-black text-[#FFD100]">
-                {capitalSummary.activeCount}{" "}
-                <span className="font-bold text-white/80">
-                  {tHome("capital.activeBuyersLabel")}
-                </span>
-              </p>
-              <Link
-                href="/posteaza-cerere"
-                className="inline-flex items-center justify-center rounded-xl border-2 border-black bg-[#FFD100] px-4 py-2 text-[11px] font-black uppercase tracking-widest text-black"
-              >
-                {tHome("capital.publishCta")}
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
-            {homeDemands.map((demand) => (
-              <DemandCard
-                key={demand.id}
-                id={demand.id}
-                targetAsset={demand.target_asset}
-                category={demand.category ?? ""}
-                budget={formatDemandBudget(
-                  demand.budget_min,
-                  demand.budget,
-                  locale === "en" ? "en" : "ro",
-                )}
-                description={demand.description ?? ""}
-                requirements={demand.requirements}
-                buyerVerified={demand.buyer_verified}
-                expiresAt={demand.expires_at}
-                locale={locale === "en" ? "en" : "ro"}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-      ) : (
-      <section className="border-t border-gray-100 bg-[#FDFCF8] px-4 py-8 md:py-10">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <p className="text-sm font-black uppercase italic tracking-tight text-black md:text-base">
-            {tHome("capital.emptyStripTitle")}
-          </p>
-          <Link
-            href="/posteaza-cerere"
-            className="inline-flex items-center justify-center rounded-2xl border-[3px] border-black bg-white px-6 py-3 text-[11px] font-black uppercase tracking-widest text-black shadow-[6px_6px_0_0_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#FFD100] md:text-xs"
-          >
-            {tHome("capital.emptyStripCta")}
-          </Link>
-        </div>
-      </section>
-      )}
+      <HomeTechShelf locale={locale === "en" ? "en" : "ro"} />
 
       <section className="border-t border-gray-100 bg-white px-4 py-16 md:py-24">
         <div className="mx-auto max-w-7xl">

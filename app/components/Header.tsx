@@ -30,7 +30,7 @@ function mediaServicesHeaderHref(locale: string): string {
   return `${origin}?${MEDIA_HEADER_UTM}`;
 }
 
-export default function Header() {
+export default function Header({ showTechRecomandat = false }: { showTechRecomandat?: boolean }) {
   const t = useTranslations("Navigation");
   const locale = useLocale();
   const pathname = usePathname();
@@ -81,6 +81,11 @@ export default function Header() {
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
               </Link>
+              {showTechRecomandat ? (
+                <Link href="/tech-recomandat" className={navLinkClass}>
+                  {t("techRecommended")}
+                </Link>
+              ) : null}
               <Link
                 href="/capital-disponibil"
                 className="group flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-neutral-700 italic transition-colors hover:text-black xl:text-xs"
@@ -250,6 +255,16 @@ export default function Header() {
               <Wallet className="h-4 w-4" aria-hidden />
               {t("wallets")}
             </Link>
+
+            {showTechRecomandat ? (
+              <Link
+                href="/tech-recomandat"
+                onClick={() => setIsOpen(false)}
+                className="inline-flex items-center justify-center py-1 text-sm font-semibold uppercase tracking-[0.16em] text-neutral-600"
+              >
+                {t("techRecommended")}
+              </Link>
+            ) : null}
 
             <Link
               href="/pune-anunt"

@@ -115,7 +115,7 @@ function DiditKycTrustBadge({ className = "" }: { className?: string }) {
   );
 }
 
-export default function Footer() {
+export default function Footer({ showTechRecomandat = false }: { showTechRecomandat?: boolean }) {
   const t = useTranslations("Footer");
   const tNav = useTranslations("Navigation");
   const tCat = useTranslations("Categories");
@@ -157,6 +157,13 @@ export default function Footer() {
                   {tNav("wallets")}
                 </Link>
               </li>
+              {showTechRecomandat ? (
+                <li>
+                  <Link href="/tech-recomandat" className={footerLink}>
+                    {tNav("techRecommended")}
+                  </Link>
+                </li>
+              ) : null}
               <li>
                 <Link href="/tarife" className={footerLink}>
                   {t("platform.pricing")}

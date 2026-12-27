@@ -14,6 +14,7 @@
     "signIn": "Sign In",
     "languageSwitcher": "Change language",
     "wallets": "Crypto wallets",
+    "techRecommended": "Recommended tech",
     "mediaServices": "Media services"
   },
   "Wallets": {
@@ -413,6 +414,23 @@
       "disclosure": "We don't sell them and we don't hold stock: you buy from the official shop. We may earn a commission, at no extra cost to you.",
       "cardCta": "View {brand}",
       "seeAll": "See all crypto wallets"
+    },
+    "tech": {
+      "title": "Recommended Tech & Robots",
+      "titleHighlight": "Robots",
+      "disclosure": "Partner links: QuickExit may earn a commission if you buy through these links, at no extra cost to you.",
+      "seeAll": "See all",
+      "partner": "Partner link",
+      "pending": "Awaiting approval",
+      "ctaBrand": "View product at {brand}",
+      "ctaEmag": "View product on eMAG",
+      "shortTitles": {
+        "bluetti-apex-300": "BLUETTI Apex 300",
+        "eufymake-e1": "eufyMake E1",
+        "mammotion-luba-4-awd": "Mammotion LUBA 4 AWD",
+        "anker-solix-s2000": "Anker SOLIX S2000",
+        "roborock-saros-20": "Roborock Saros 20"
+      }
     },
     "capital": {
       "title": "Buyer capital now",
