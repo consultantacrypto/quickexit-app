@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/src/i18n/navigation";
 import {
   HeaderAuthDesktop,
@@ -21,9 +21,20 @@ const AuthModal = dynamic(() => import("./AuthModal"), {
 const navLinkClass =
   "text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
 
+const MEDIA_HEADER_UTM =
+  "utm_source=quickexit_ro&utm_medium=nav&utm_campaign=header_servicii_media";
+
+function mediaServicesHeaderHref(locale: string): string {
+  const origin =
+    locale === "en" ? "https://quickexitmedia.com/en/" : "https://quickexitmedia.com/";
+  return `${origin}?${MEDIA_HEADER_UTM}`;
+}
+
 export default function Header() {
   const t = useTranslations("Navigation");
+  const locale = useLocale();
   const pathname = usePathname();
+  const mediaHeaderHref = mediaServicesHeaderHref(locale);
   const mediaActive = pathname === "/servicii-media" || pathname.startsWith("/servicii-media/");
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -58,13 +69,15 @@ export default function Header() {
 
           <div className="hidden items-center gap-3 lg:flex xl:gap-6">
             <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
-              <Link
-                href="/servicii-media"
+              <a
+                href={mediaHeaderHref}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-current={mediaActive ? "page" : undefined}
                 className={`${navLinkClass} ${mediaActive ? "border-b-2 border-[#FFD100] pb-0.5 text-black" : "border-b-2 border-transparent pb-0.5"}`}
               >
                 {t("mediaServices")}
-              </Link>
+              </a>
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
               </Link>
@@ -183,14 +196,16 @@ export default function Header() {
           </div>
 
           <div className="flex flex-grow flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-8">
-            <Link
-              href="/servicii-media"
+            <a
+              href={mediaHeaderHref}
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setIsOpen(false)}
               aria-current={mediaActive ? "page" : undefined}
               className={`w-full rounded-[2rem] border-4 border-black py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)] ${mediaActive ? "bg-[#FFD100]" : "bg-white"}`}
             >
               {t("mediaServices")}
-            </Link>
+            </a>
 
             <Link
               href="/cum-functioneaza"
