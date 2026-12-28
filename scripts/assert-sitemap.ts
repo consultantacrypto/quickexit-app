@@ -103,6 +103,10 @@ const removed = [
   "/en/posteaza-cerere",
   "/bmk",
   "/dealeri",
+  "/ro/bmk",
+  "/en/bmk",
+  "/ro/dealeri",
+  "/en/dealeri",
 ];
 for (const path of removed) {
   assert(!staticUrls.includes(`${PRODUCTION_SITE_URL}${path}`), `${path} removed from sitemap`);
@@ -119,6 +123,14 @@ assert(
 assert(
   !staticAndCategorySitemapPaths().includes("/posteaza-cerere"),
   "buyer-request form is not a sitemap path",
+);
+assert(
+  !staticAndCategorySitemapPaths().includes("/bmk"),
+  "bmk path is not a sitemap path",
+);
+assert(
+  !staticAndCategorySitemapPaths().includes("/dealeri"),
+  "dealeri path is not a sitemap path",
 );
 
 assert(
@@ -162,20 +174,24 @@ assert(
   "static urls are production canonical",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/bmk`),
-  "ro bmk present",
+  !staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/bmk`),
+  "ro bmk absent",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/bmk`),
-  "en bmk present",
+  !staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/bmk`),
+  "en bmk absent",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/dealeri`),
-  "ro dealeri present",
+  !staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/dealeri`),
+  "ro dealeri absent",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/dealeri`),
-  "en dealeri present",
+  !staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/dealeri`),
+  "en dealeri absent",
+);
+assert(
+  !staticUrls.some((url) => /\/(?:ro\/|en\/)?(?:bmk|dealeri)(?:\/|$)/.test(url.replace(PRODUCTION_SITE_URL, ""))),
+  "prefixed and unprefixed bmk/dealeri urls are absent",
 );
 
 const merged = mergeSitemapEntries(staticEntries, entries, [
