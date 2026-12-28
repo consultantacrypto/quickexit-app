@@ -34,6 +34,15 @@ export function generateStaticParams() {
   );
 }
 
+const categoryBreadcrumbLabels: Record<string, { ro: string; en: string }> = {
+  auto: { ro: "Auto", en: "Cars" },
+  imobiliare: { ro: "Imobiliare", en: "Real estate" },
+  lux: { ro: "Lux", en: "Luxury" },
+  gadgets: { ro: "Gadgets", en: "Gadgets" },
+  foto: { ro: "Foto", en: "Photo" },
+  business: { ro: "Business", en: "Business" },
+};
+
 export async function generateMetadata({
   params,
 }: {
@@ -118,8 +127,7 @@ export default async function CategoryPage({ params }: PageProps) {
   const copy = getCategoryPageCopy(slug, loc);
   const numberLocale = getNumberLocale(loc);
   const siteUrl = getSiteUrl();
-  const categoryPath = `${siteUrl}/${loc}/categorii/${slug}`;
-  const shortLabel = getCategoryShortLabel(slug, loc) ?? copy.heading;
+  const categoryLabel = categoryBreadcrumbLabels[slug]?.[loc] ?? copy.heading;
 
   const visibleListings = initialListings.filter(
     (item) => isPublicListingSitemapId(item.id) && String(item.title ?? "").trim(),
@@ -138,8 +146,14 @@ export default async function CategoryPage({ params }: PageProps) {
       {
         "@type": "ListItem",
         position: 2,
-        name: shortLabel,
-        item: categoryPath,
+        name: loc === "en" ? "Listings" : "Anunțuri",
+        item: `${siteUrl}/${loc}/anunturi`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: categoryLabel,
+        item: `${siteUrl}/${loc}/categorii/${slug}`,
       },
     ],
   };

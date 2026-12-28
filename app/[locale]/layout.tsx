@@ -101,7 +101,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
           <ConsentProvider>
             <ConsentedPageViewTracker />
             <AuthHashCleaner />
-            <StructuredData siteUrl={siteUrl} />
+            <StructuredData siteUrl={siteUrl} locale={locale} />
             <Header showTechRecomandat={showTechRecomandat} />
 
             <main className="flex-grow pt-16 md:pt-32">

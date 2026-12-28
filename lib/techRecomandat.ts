@@ -1,6 +1,7 @@
 import "server-only";
 
 import catalogJson from "@/lib/data/tech-recomandat.json";
+import { techProductEnglishCopy } from "@/lib/techRecomandatCopy";
 import {
   resolveTechOutbound,
   type TechCurrency,
@@ -13,6 +14,7 @@ export {
   TECH_AFFILIATE_DISCLOSURE_RO,
   TECH_OFFICIAL_REL,
   TECH_OUTBOUND_REL,
+  TECH_PRICE_NOTE_EN,
   TECH_PRICE_NOTE_RO,
   resolveTechOutbound,
 } from "@/lib/techRecomandatPublic";
@@ -378,6 +380,29 @@ export function shortTechTitle(title: string): string {
   return cut || title;
 }
 
+function localizedCatalogFields(product: TechCatalogRecord, localeTag: string) {
+  if (localeTag.toLowerCase().startsWith("en")) {
+    const english = techProductEnglishCopy(product.slug);
+    if (!english) {
+      throw new Error(`tech ${product.slug} is missing English catalog copy`);
+    }
+    return {
+      title: english.title,
+      category: english.category,
+      variant: english.variant,
+      description: english.description,
+      specs: english.specs,
+    };
+  }
+  return {
+    title: product.titlu_ro,
+    category: product.categorie,
+    variant: product.varianta,
+    description: product.descriere_card_ro,
+    specs: product.specificatii_cheie,
+  };
+}
+
 function toPublicProduct(product: TechCatalogRecord, localeTag: string): TechPublicProduct {
   const validAffiliateUrl = hasApprovedAffiliate(product) ? product.affiliate_url : null;
   const validOfficialUrl = hasValidOfficialUrl(product) ? product.official_url : null;
@@ -388,18 +413,19 @@ function toPublicProduct(product: TechCatalogRecord, localeTag: string): TechPub
   if (!resolved.outboundUrl) {
     throw new Error(`tech ${product.slug} has no valid outbound URL`);
   }
+  const localized = localizedCatalogFields(product, localeTag);
   return {
     id: product.id,
     slug: product.slug,
-    titlu_ro: product.titlu_ro,
-    titlu_scurt: shortTechTitle(product.titlu_ro),
+    titlu_ro: localized.title,
+    titlu_scurt: shortTechTitle(localized.title),
     brand: product.brand,
-    categorie: product.categorie,
-    varianta: product.varianta,
+    categorie: localized.category,
+    varianta: localized.variant,
     pret_verificat: product.pret_verificat,
     pret_formatat: formatTechPrice(product.pret_verificat.valoare, product.pret_verificat.moneda, localeTag),
-    descriere_card_ro: product.descriere_card_ro,
-    specificatii_cheie: product.specificatii_cheie,
+    descriere_card_ro: localized.description,
+    specificatii_cheie: localized.specs,
     verifiedAt: product.verificare.data,
     imagineUrl: product.imagine_url,
     outboundUrl: resolved.outboundUrl,

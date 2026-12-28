@@ -72,6 +72,18 @@ jobs:
       - name: SEO permanent redirects
         run: npm run assert:seo-redirects
 
+      - name: Sitemap hygiene
+        run: npm run assert:sitemap
+
+      - name: Robots.txt private routes
+        run: npm run assert:robots
+
+      - name: Tech catalog SEO/AEO
+        run: npm run assert:tech-recomandat
+
+      - name: Global SEO/AEO JSON-LD
+        run: npm run assert:seo-aeo
+
       - name: Default social share image
         run: npm run assert:share-image
 

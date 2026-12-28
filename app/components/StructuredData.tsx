@@ -2,15 +2,26 @@ import { companyInfo } from "@/lib/company";
 
 type StructuredDataProps = {
   siteUrl: string;
+  locale?: string;
 };
 
-export default function StructuredData({ siteUrl }: StructuredDataProps) {
+export const ORGANIZATION_SAME_AS = [
+  "https://x.com/QuickExitRo",
+  "https://quickexitmedia.com",
+  "https://www.tiktok.com/@quickexitro",
+] as const;
+
+export default function StructuredData({ siteUrl, locale }: StructuredDataProps) {
+  const inLanguage = locale === "en" ? "en-GB" : "ro-RO";
+
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Quick Exit",
+    legalName: companyInfo.legalName,
     url: siteUrl,
     logo: `${siteUrl}/brand/logo-horizontal-light.svg`,
+    sameAs: [...ORGANIZATION_SAME_AS],
     ...(companyInfo.publicEmail
       ? {
           contactPoint: [
@@ -30,7 +41,7 @@ export default function StructuredData({ siteUrl }: StructuredDataProps) {
     "@type": "WebSite",
     name: "Quick Exit",
     url: siteUrl,
-    inLanguage: "ro-RO",
+    inLanguage,
   };
 
   const service = {
