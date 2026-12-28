@@ -1,0 +1,57 @@
+# QuickExit
+
+> Quick Exit — platformă de lichiditate rapidă pentru active. Quick Exit conectează vânzătorii care vor lichiditate rapidă cu cumpărători și investitori pregătiți pentru achiziții.
+
+Adresa oficială: https://www.quickexit.ro
+
+Quick Exit este platforma din România pentru vânzare rapidă de active. Conectăm vânzători care vor lichiditate cu investitori care au capital disponibil.
+
+## Secțiuni
+
+- [Acasă](https://www.quickexit.ro/ro): Pagina principală Quick Exit, în română.
+- [Home](https://www.quickexit.ro/en): Quick Exit homepage, in English.
+- [Toate anunțurile](https://www.quickexit.ro/ro/anunturi): Anunțurile publice active de pe Quick Exit.
+- [All listings](https://www.quickexit.ro/en/anunturi): Public active listings on Quick Exit.
+- [Auto & Moto](https://www.quickexit.ro/ro/categorii/auto): Active din categoria Auto & Moto.
+- [Cars](https://www.quickexit.ro/en/categorii/auto): Listings in the Auto & Moto category.
+- [Imobiliare](https://www.quickexit.ro/ro/categorii/imobiliare): Active din categoria Imobiliare.
+- [Real estate](https://www.quickexit.ro/en/categorii/imobiliare): Listings in the Real Estate category.
+- [Lux & Ceasuri](https://www.quickexit.ro/ro/categorii/lux): Active din categoria Lux & Ceasuri.
+- [Luxury & Watches](https://www.quickexit.ro/en/categorii/lux): Listings in the Luxury & Watches category.
+- [Afaceri de vânzare](https://www.quickexit.ro/ro/categorii/business): Active din categoria Afaceri de vânzare.
+- [Businesses for sale](https://www.quickexit.ro/en/categorii/business): Listings in the Businesses for Sale category.
+- [Gadgets](https://www.quickexit.ro/ro/categorii/gadgets): Active din categoria Gadgets.
+- [Gadgets (EN)](https://www.quickexit.ro/en/categorii/gadgets): Listings in the Gadgets category.
+- [Foto & Audio](https://www.quickexit.ro/ro/categorii/foto): Active din categoria Foto & Audio.
+- [Photo & Audio](https://www.quickexit.ro/en/categorii/foto): Listings in the Photo & Audio category.
+- [Pentru vânzători](https://www.quickexit.ro/ro/pentru-vanzatori): Pentru vânzători care vor lichiditate rapidă.
+- [For sellers](https://www.quickexit.ro/en/pentru-vanzatori): For sellers who want fast liquidity.
+- [Pentru investitori](https://www.quickexit.ro/ro/pentru-investitori): Active listate cu preț de exit pentru cumpărători și investitori.
+- [For investors](https://www.quickexit.ro/en/pentru-investitori): Exit-price listings for buyers and investors.
+- [Cum funcționează](https://www.quickexit.ro/ro/cum-functioneaza): Cum funcționează Quick Exit pentru vânzători și cumpărători.
+- [How it works](https://www.quickexit.ro/en/cum-functioneaza): How Quick Exit works for sellers and buyers.
+- [Ghid: prețul de exit](https://www.quickexit.ro/ro/ghid/exit-price): Ce este prețul de exit pe Quick Exit.
+- [Guide: exit price](https://www.quickexit.ro/en/ghid/exit-price): What an exit price is on Quick Exit.
+- [Ghid: active sub prețul pieței](https://www.quickexit.ro/ro/ghid/active-sub-pretul-pietei): Cum să analizezi prudent activele listate pentru lichiditate rapidă.
+- [Guide: below-market assets](https://www.quickexit.ro/en/ghid/active-sub-pretul-pietei): How to analyze below-market assets carefully.
+- [Portofele crypto](https://www.quickexit.ro/ro/wallets): Catalog de portofele hardware recomandate. Quick Exit nu ține stoc și nu vinde aceste produse.
+- [Crypto wallets](https://www.quickexit.ro/en/wallets): Hardware wallet recommendation catalog. Quick Exit does not hold stock and does not sell these products.
+- [Contact](https://www.quickexit.ro/ro/contact): Contact Quick Exit pentru suport utilizatori, parteneriate și informații legale ale companiei.
+- [Contact (EN)](https://www.quickexit.ro/en/contact): Contact Quick Exit for user support, partnerships, and legal company information.
+- [Termeni și condiții](https://www.quickexit.ro/ro/termeni): Termenii de folosire a platformei Quick Exit.
+- [Terms and conditions](https://www.quickexit.ro/en/termeni): Terms of use for the Quick Exit platform.
+- [Confidențialitate](https://www.quickexit.ro/ro/confidentialitate): Politica de confidențialitate Quick Exit.
+- [Privacy policy](https://www.quickexit.ro/en/confidentialitate): Quick Exit privacy policy.
+- [Cookie-uri](https://www.quickexit.ro/ro/cookies): Politica cookies Quick Exit.
+- [Cookies](https://www.quickexit.ro/en/cookies): Quick Exit cookie policy.
+
+## De reținut
+
+- Anunțuri: https://www.quickexit.ro/ro/anunt/{id}
+- Hartă completă: https://www.quickexit.ro/sitemap.xml
+- Platforma Quick Exit este operată de QuickExit, LLC, o societate de tip Delaware Limited Liability Company, cu registered office la 131 Continental Dr, Suite 305, Newark, DE 19713, New Castle County, United States, având registered agent Legalinc Corporate Services Inc.
+- Datele legale publice sunt pe pagina de contact: https://www.quickexit.ro/ro/contact
+
+## Contact
+
+- https://www.quickexit.ro/ro/contact

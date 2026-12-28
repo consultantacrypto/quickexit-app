@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { Link } from "@/src/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname } from "@/src/i18n/navigation";
 import {
   HeaderAuthDesktop,
   HeaderAuthMobile,
@@ -21,9 +21,21 @@ const AuthModal = dynamic(() => import("./AuthModal"), {
 const navLinkClass =
   "text-[11px] font-black uppercase tracking-widest text-neutral-700 transition-colors hover:text-black xl:text-xs";
 
-export default function Header() {
+const MEDIA_HEADER_UTM =
+  "utm_source=quickexit_ro&utm_medium=nav&utm_campaign=header_servicii_media";
+
+function mediaServicesHeaderHref(locale: string): string {
+  const origin =
+    locale === "en" ? "https://quickexitmedia.com/en/" : "https://quickexitmedia.com/";
+  return `${origin}?${MEDIA_HEADER_UTM}`;
+}
+
+export default function Header({ showTechRecomandat = false }: { showTechRecomandat?: boolean }) {
   const t = useTranslations("Navigation");
-  const tFooter = useTranslations("Footer");
+  const locale = useLocale();
+  const pathname = usePathname();
+  const mediaHeaderHref = mediaServicesHeaderHref(locale);
+  const mediaActive = pathname === "/servicii-media" || pathname.startsWith("/servicii-media/");
   const [isOpen, setIsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const { user, logout } = useHeaderAuth();
@@ -41,27 +53,39 @@ export default function Header() {
           <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/"
-              className="relative block h-11 w-40 transition-transform hover:scale-105 sm:h-12 sm:w-44 md:h-16 md:w-60 lg:h-16 lg:w-56 xl:h-20 xl:w-72"
+              className="mr-3 block shrink-0 transition-transform hover:scale-105 lg:mr-6"
             >
               <Image
-                src="/logo.webp"
+                src="/brand/logo-horizontal-light.svg"
                 alt={t("logoAlt")}
-                fill
-                sizes="(max-width: 768px) 160px, (max-width: 1280px) 224px, 288px"
-                className="object-contain object-left"
+                width={1041}
+                height={249}
+                className="h-9 w-auto sm:h-10 md:h-12 lg:h-10 xl:h-12"
                 priority
+                unoptimized
               />
             </Link>
           </div>
 
           <div className="hidden items-center gap-3 lg:flex xl:gap-6">
             <nav className="flex items-center gap-4 xl:gap-5" aria-label={t("mainMenu")}>
-              <Link href="/" className={navLinkClass}>
-                {t("home")}
-              </Link>
+              <a
+                href={mediaHeaderHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-current={mediaActive ? "page" : undefined}
+                className={`${navLinkClass} ${mediaActive ? "border-b-2 border-[#FFD100] pb-0.5 text-black" : "border-b-2 border-transparent pb-0.5"}`}
+              >
+                {t("mediaServices")}
+              </a>
               <Link href="/cum-functioneaza" className={navLinkClass}>
                 {t("howItWorks")}
               </Link>
+              {showTechRecomandat ? (
+                <Link href="/tech-recomandat" className={navLinkClass}>
+                  {t("techRecommended")}
+                </Link>
+              ) : null}
               <Link
                 href="/capital-disponibil"
                 className="group flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-neutral-700 italic transition-colors hover:text-black xl:text-xs"
@@ -144,9 +168,14 @@ export default function Header() {
       >
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between border-b border-black/10 px-4 md:px-6">
-            <div className="relative h-8 w-32 font-black text-xl italic text-black">
-              {tFooter("brandName")}
-            </div>
+            <Image
+              src="/brand/logo-horizontal-light.svg"
+              alt={t("logoAlt")}
+              width={1041}
+              height={249}
+              className="h-8 w-auto sm:h-9 md:h-10"
+              unoptimized
+            />
             <button
               type="button"
               onClick={() => setIsOpen(false)}
@@ -172,13 +201,16 @@ export default function Header() {
           </div>
 
           <div className="flex flex-grow flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-8">
-            <Link
-              href="/"
+            <a
+              href={mediaHeaderHref}
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setIsOpen(false)}
-              className="w-full rounded-[2rem] border-4 border-black bg-white py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)]"
+              aria-current={mediaActive ? "page" : undefined}
+              className={`w-full rounded-[2rem] border-4 border-black py-4 text-center text-lg font-black uppercase tracking-widest italic shadow-[6px_6px_0_0_rgba(0,0,0,1)] ${mediaActive ? "bg-[#FFD100]" : "bg-white"}`}
             >
-              {t("home")}
-            </Link>
+              {t("mediaServices")}
+            </a>
 
             <Link
               href="/cum-functioneaza"
@@ -223,6 +255,16 @@ export default function Header() {
               <Wallet className="h-4 w-4" aria-hidden />
               {t("wallets")}
             </Link>
+
+            {showTechRecomandat ? (
+              <Link
+                href="/tech-recomandat"
+                onClick={() => setIsOpen(false)}
+                className="inline-flex items-center justify-center py-1 text-sm font-semibold uppercase tracking-[0.16em] text-neutral-600"
+              >
+                {t("techRecommended")}
+              </Link>
+            ) : null}
 
             <Link
               href="/pune-anunt"

@@ -11,6 +11,7 @@ import {
 } from "@/lib/dealerSubscription";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { resolvePageLocale } from "@/lib/seo";
+import { defaultShareImage, defaultShareImageUrl } from "@/lib/shareImage";
 import { Link } from "@/src/i18n/navigation";
 import DealerSubscribeButton from "./DealerSubscribeButton";
 
@@ -59,13 +60,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       siteName: "Quick Exit",
       locale: loc === "en" ? "en_GB" : "ro_RO",
-      images: [{ url: "/logo.png", alt: "Quick Exit" }],
+      images: [defaultShareImage()],
     },
     twitter: {
       card: "summary_large_image",
       title: PAGE_TITLE,
       description: PAGE_DESCRIPTION,
-      images: ["/logo.png"],
+      images: [defaultShareImageUrl()],
     },
   };
 }

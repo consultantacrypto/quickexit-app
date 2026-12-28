@@ -38,7 +38,9 @@ import { Wallet, Inbox, PlusCircle, Search, Settings, Power, Play, PiggyBank, Cl
 import KycBanner from "@/app/components/KycBanner";
 import ConnectedIdentities from "@/app/components/ConnectedIdentities";
 import { startKycVerification } from "@/lib/kycClient";
+import { resolveCheckoutAttribution } from "@/lib/offerAttribution";
 import { getPriceIdForPackageId } from "@/lib/stripePackages";
+import BaseUsdcCheckoutGate from "@/app/components/base-usdc/BaseUsdcCheckoutGate";
 import { normalizePhone } from "@/lib/financingLead";
 import { DemandOfferMediaImage } from "@/components/DemandOfferMediaImage";
 import {
@@ -77,6 +79,11 @@ function DashboardContent() {
   const [userProfile, setUserProfile] = useState<any>(null);
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
+  const [baseUsdcTarget, setBaseUsdcTarget] = useState<
+    | { type: "listing"; listingId: string }
+    | { type: "demand"; demandId: string }
+    | null
+  >(null);
 
   const [myListings, setMyListings] = useState<any[]>([]);
   const [myOffers, setMyOffers] = useState<any[]>([]);
@@ -390,6 +397,7 @@ function DashboardContent() {
       });
 
       // Price derived server-side — omit client Price IDs.
+      const attribution = resolveCheckoutAttribution();
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -400,6 +408,7 @@ function DashboardContent() {
           demandId: targetDemandId,
           type: "demand",
           locale: locale === "en" ? "en" : "ro",
+          ...(attribution ? { attribution } : {}),
         }),
       });
 
@@ -467,6 +476,7 @@ function DashboardContent() {
       const mediaFromDraft =
         mediaCheckoutEnabled && draft?.mediaPackage ? draft.mediaPackage : null;
 
+      const attribution = resolveCheckoutAttribution();
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
@@ -479,6 +489,7 @@ function DashboardContent() {
           locale: locale === "en" ? "en" : "ro",
           mediaPackage: mediaFromDraft,
           ...(priceId ? { priceId } : {}),
+          ...(attribution ? { attribution } : {}),
         }),
       });
 
@@ -1474,6 +1485,23 @@ function DashboardContent() {
                       </button>
                     )}
                   </div>
+                  {item.status === "pending_payment" ? (
+                    <div className="mt-3">
+                      <BaseUsdcCheckoutGate
+                        open={baseUsdcTarget?.type === "listing" && baseUsdcTarget.listingId === item.id}
+                        type="listing"
+                        listingId={item.id}
+                        locale={locale === "en" ? "en" : "ro"}
+                        defaultEmail={sessionEmail}
+                        onOpen={() => setBaseUsdcTarget({ type: "listing", listingId: item.id })}
+                        onCancel={() => setBaseUsdcTarget(null)}
+                        onPaid={() => {
+                          window.location.href = `/dashboard?payment=success&type=listing&listingId=${item.id}`;
+                        }}
+                        buttonClassName="w-full rounded-lg border-2 border-black bg-white py-2.5 text-xs font-black uppercase text-black"
+                      />
+                    </div>
+                  ) : null}
                   {mediaOrdersByListingId[item.id] ? (
                     <div className="mt-3">
                       <MediaPaymentStatusBanner
@@ -1569,6 +1597,7 @@ function DashboardContent() {
                   </div>
                   <div className="mt-6 pt-4 border-t-2 border-gray-100">
                     {demand.status === 'pending_payment' ? (
+                      <div className="space-y-3">
                       <button
                         type="button"
                         disabled={checkoutLoadingId === demand.id}
@@ -1579,6 +1608,20 @@ function DashboardContent() {
                           ? tDash("finalizePaymentLoading")
                           : "Finalizează plata — 49 RON"}
                       </button>
+                      <BaseUsdcCheckoutGate
+                        open={baseUsdcTarget?.type === "demand" && baseUsdcTarget.demandId === demand.id}
+                        type="demand"
+                        demandId={demand.id}
+                        locale={locale === "en" ? "en" : "ro"}
+                        defaultEmail={sessionEmail}
+                        onOpen={() => setBaseUsdcTarget({ type: "demand", demandId: demand.id })}
+                        onCancel={() => setBaseUsdcTarget(null)}
+                        onPaid={() => {
+                          window.location.href = `/dashboard?payment=success&type=demand&demandId=${demand.id}`;
+                        }}
+                        buttonClassName="w-full rounded-lg border-2 border-black bg-white py-3 text-xs font-black uppercase text-black"
+                      />
+                      </div>
                     ) : demand.status === 'resolved' ? (
                       <button className="w-full bg-[#FDFCF8] border-2 border-neutral-300 py-3 rounded-lg text-xs font-black uppercase text-neutral-500 cursor-not-allowed">
                         Cerere rezolvată

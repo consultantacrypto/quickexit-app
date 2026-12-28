@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { reportWalletMeasure } from "@/lib/walletTrafficClient";
 
 type HomeWalletRailProps = {
   children: ReactNode;
@@ -32,6 +33,35 @@ export default function HomeWalletRail({ children }: HomeWalletRailProps) {
       rail.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const sendImpression = () => {
+      reportWalletMeasure({
+        eventType: "view",
+        placement: "home_band",
+        partner: null,
+        product: null,
+        slotIndex: null,
+      });
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    let idleId = 0;
+    let timeoutId = 0;
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      idleId = idleWindow.requestIdleCallback(sendImpression, { timeout: 2000 });
+    } else {
+      timeoutId = window.setTimeout(sendImpression, 1);
+    }
+    return () => {
+      if (idleId && typeof idleWindow.cancelIdleCallback === "function") idleWindow.cancelIdleCallback(idleId);
+      if (timeoutId) window.clearTimeout(timeoutId);
     };
   }, []);
 

@@ -13,7 +13,9 @@
     "signOut": "Sign Out",
     "signIn": "Sign In",
     "languageSwitcher": "Change language",
-    "wallets": "Crypto wallets"
+    "wallets": "Crypto wallets",
+    "techRecommended": "Recommended tech",
+    "mediaServices": "Media services"
   },
   "Wallets": {
     "eyebrow": "Catalog",
@@ -213,6 +215,7 @@
     "finalizePayment": "Complete payment",
     "finalizePaymentLoading": "Opening checkout…",
     "finalizePaymentError": "We couldn't create the payment session. Please try again.",
+    "payWithUsdc": "Pay with USDC on Base",
     "promoteWithMedia": "Promote with QuickExit Media",
     "mediaPaymentStatus": {
       "processing": "Payment was received and is being confirmed.",
@@ -345,7 +348,7 @@
     "publishListing": "Publish listing",
     "backHome": "← Back to home",
     "sellerPackagesTitle": "Seller listing packages",
-    "socialPromoPromise": "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X",
+    "socialPromoPromise": "Your listing appears on YouTube, TikTok, Instagram and X within one hour of payment (between 08:00 and 22:00). If you pay at night, it appears by 09:00 in the morning.",
     "auctionSectionTitle": "Open auction — 30 days",
     "extendedVisibility": "Extended visibility",
     "auctionListingFee": "Auction listing fee",
@@ -411,6 +414,25 @@
       "disclosure": "We don't sell them and we don't hold stock: you buy from the official shop. We may earn a commission, at no extra cost to you.",
       "cardCta": "View {brand}",
       "seeAll": "See all crypto wallets"
+    },
+    "tech": {
+      "title": "Recommended Tech & Robots",
+      "titleHighlight": "Robots",
+      "disclosure": "Some links in this catalog are or will become partner links, marked clearly on each card. QuickExit may earn a commission on purchases through partner links, at no extra cost to you. Products are sold and shipped by the official or partner stores.",
+      "seeAll": "See all",
+      "partner": "Partner link",
+      "official": "Official page",
+      "emag": "eMAG listing",
+      "pending": "Awaiting approval",
+      "ctaBrand": "View at {brand}",
+      "ctaEmag": "View on eMAG",
+      "shortTitles": {
+        "bluetti-apex-300": "BLUETTI Apex 300",
+        "eufymake-e1": "eufyMake E1",
+        "mammotion-luba-4-awd": "Mammotion LUBA 4 AWD",
+        "anker-solix-s2000": "Anker SOLIX S2000",
+        "roborock-saros-20": "Roborock Saros 20"
+      }
     },
     "capital": {
       "title": "Buyer capital now",
@@ -503,6 +525,7 @@
     },
     "details": "Details",
     "marketPrice": "Market price",
+    "askedPrice": "Original price",
     "liquidityScore": "Liquidity score",
     "highestOffer": "Highest offer",
     "favoriteAdd": "Add \"{title}\" to favorites",
@@ -545,7 +568,33 @@
     "finalPublishTitle": "Publish request — 49 RON / 30 days",
     "finalPublishSupport": "Your buying request will be published for 30 days.",
     "finalPayCta": "Publish request — 49 RON / 30 days",
+    "payWithUsdc": "Pay with USDC on Base",
     "preparingPayment": "Preparing payment..."
+  },
+  "BaseUsdcCheckout": {
+    "payWithUsdc": "Pay with USDC on Base",
+    "eyebrow": "Onchain payment",
+    "title": "USDC on Base",
+    "subtitle": "Pay the QuickExit fee in USDC on Base. The quote is locked for 15 minutes. Card checkout stays available.",
+    "emailLabel": "Email for the receipt",
+    "emailPlaceholder": "name@example.com",
+    "lockQuote": "Lock the USDC amount",
+    "lockingQuote": "Locking the quote…",
+    "quoteLine": "Amount due: {usdc} USDC ({ron} RON)",
+    "quoteExpires": "This quote is valid until {time}.",
+    "connectWallet": "Connect {name}",
+    "connectFirst": "Connect a wallet before paying.",
+    "disconnect": "Disconnect",
+    "payNow": "Send USDC",
+    "paying": "Processing…",
+    "awaitingWallet": "Confirm in your wallet…",
+    "verifying": "Verifying the transaction…",
+    "cancel": "Back to card payment",
+    "authRequired": "Your session expired. Please sign in again.",
+    "createFailed": "We couldn't prepare the USDC payment.",
+    "payFailed": "The USDC payment could not be sent.",
+    "verifyFailed": "We couldn't confirm the USDC payment.",
+    "confirmTimeout": "Onchain confirmation took too long. Check your wallet and try again."
   },
   "Consent": {
     "bannerTitle": "Your privacy matters",
@@ -619,7 +668,13 @@
     },
     "securePayments": "Listing publication payments secured by Stripe.",
     "visa": "VISA",
-    "mastercard": "MASTERCARD"
+    "mastercard": "MASTERCARD",
+    "backedBy": {
+      "label": "Backed by startup programs",
+      "cartesiaAlt": "Cartesia Startups",
+      "cloudflareAlt": "Cloudflare for Startups",
+      "amplitudeAlt": "Amplitude Startup Program"
+    }
   },
   "Kyc": {
     "bannerTitle": "Account verification recommended",
@@ -713,6 +768,7 @@
       "back": "Back",
       "backToPrice": "← Back to price",
       "payAndPublish": "Pay and publish listing",
+      "payWithUsdc": "Pay with USDC on Base",
       "preparingPayment": "Preparing payment..."
     },
     "validation": {
@@ -807,7 +863,7 @@
       "setWatchBox": "Watch + box"
     },
     "packages": {
-      "socialPromoPromise": "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X",
+      "socialPromoPromise": "Your listing appears on YouTube, TikTok, Instagram and X within one hour of payment (between 08:00 and 22:00). If you pay at night, it appears by 09:00 in the morning.",
       "economy": {
         "title": "Maximum exposure",
         "duration": "30 days",
@@ -1060,7 +1116,8 @@
     }
   },
   "ListingDetail": {
-    "socialPromoPromise": "Promoted within max. 1 hour of payment for payments between 08:00 and 22:00. Before 08:00 or after 22:00, by 09:00 (Bucharest time): a clip on YouTube, TikTok, Instagram + a post on X",
+    "socialPromoBadge": "Promoted on YouTube, TikTok, Instagram and X",
+    "socialPromoSellerCta": "Want your listing promoted too? List it on quickexit.ro",
     "meta": {
       "unavailableTitle": "Listing unavailable | Quick Exit",
       "unavailableDescription": "This listing is not publicly available at the moment.",
@@ -1172,6 +1229,7 @@
     "pricing": {
       "potentialProfit": "Potential profit",
       "marketPrice": "Estimated market price",
+      "askedPrice": "Original price",
       "exitPrice": "Fast sale price",
       "discountFromMarket": "Discount vs market: −{percent}%",
       "requestDetails": "Request details"
@@ -1220,11 +1278,16 @@
         "marketReference": "Market reference",
         "estimatedSavings": "Estimated savings",
         "savingsLabel": "You save",
+        "versusOriginalPrice": "vs original price",
         "positionedCopy": "Price positioned below the available market reference.",
         "disclaimer": "References may vary by configuration, taxes, availability and documentation."
       },
       "cta": {
         "primaryMakeOffer": "Make an offer",
+        "primaryScheduleViewing": "Schedule a viewing",
+        "primaryScheduleViewingWhatsApp": "Schedule a viewing on WhatsApp",
+        "secondaryLeaveNumber": "or leave us a number",
+        "secondaryMakeOffer": "or make an offer",
         "primaryRequestDetails": "Request details",
         "primaryCatalogOffer": "Request price and availability",
         "primaryAuction": "Send offer",
@@ -1232,7 +1295,9 @@
         "secondarySendOffer": "Send offer",
         "secondaryAuctionTerms": "View auction terms",
         "secondaryFinancing": "Calculate financing",
-        "otherOptions": "Other options"
+        "otherOptions": "Other options",
+        "scheduleViewingTestDrive": "or a test drive",
+        "scheduleViewingHint": "Pick a day and time · we'll call to confirm"
       },
       "trust": {
         "title": "Trust",
@@ -1259,12 +1324,17 @@
       "acceptSubmitFailed": "We couldn't submit your confirmation. Please try again.",
       "inquirySubmitFailed": "We couldn't record your request. Please try again.",
       "inquiryInvalidPhone": "Enter a valid phone number.",
+      "viewingNameRequired": "Enter your name.",
+      "viewingSlotRequired": "Choose when you want the viewing.",
+      "viewingDateInvalid": "Choose a valid day.",
+      "viewingTimeInvalid": "Choose a valid time.",
       "inquiryMessageTooLong": "The message is too long.",
       "inquiryRateLimited": "Too many requests. Please try again later.",
       "inquiryDuplicate": "You already sent a recent request for this listing.",
       "inquiryListingUnavailable": "This listing is not available.",
       "inquiryOriginRejected": "The request could not be validated.",
-      "inquiryConsentRequired": "Contact consent is required."
+      "inquiryConsentRequired": "Contact consent is required.",
+      "viewingWhatsAppFailed": "We couldn't open WhatsApp. Leave us a number and we'll contact you."
     },
     "safety": {
       "warning": "Do not send money in advance and do not enter card details via links from other users. Verify the asset and details directly with the seller.",
@@ -1298,6 +1368,8 @@
     "mobileCta": {
       "label": "Actions for this listing",
       "offerAria": "Make an offer on this listing",
+      "scheduleViewingAria": "Schedule a viewing for this listing",
+      "scheduleViewingWhatsAppAria": "Schedule a viewing on WhatsApp for this listing",
       "whatsappAria": "Open WhatsApp with this listing title and link"
     },
     "financing": {
@@ -1501,6 +1573,31 @@
         "successSent": "Your request was recorded.",
         "successHqFallback": "Your request was recorded."
       },
+      "viewing": {
+        "title": "Schedule",
+        "titleHighlight": "a viewing",
+        "intro": "Tell us when you want to see “{title}”. This is not a price offer.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Your name",
+        "phoneLabel": "Phone",
+        "phonePlaceholder": "Phone number",
+        "slotLabel": "Preferred time",
+        "dateLabel": "Preferred day",
+        "timeLabel": "Preferred time of day",
+        "exactHint": "Pick a day and a time, or a quick window.",
+        "successRefLabel": "Reference",
+        "slots": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "this_week": "This week"
+        },
+        "messageLabel": "Message (optional)",
+        "messagePlaceholder": "Anything useful for the viewing",
+        "submitting": "Sending...",
+        "submit": "Send viewing request",
+        "successTitle": "Request recorded.",
+        "successBody": "We'll call you to set the exact time."
+      },
       "offer": {
         "title": "Submit",
         "titleHighlight": "offer",
@@ -1513,6 +1610,18 @@
         "phonePlaceholder": "Phone number",
         "emailPlaceholder": "Email (optional)",
         "messagePlaceholder": "Message for the seller (e.g. payment terms, response deadline)...",
+        "heardFromLabel": "How did you hear about QuickExit?",
+        "heardFromPlaceholder": "How did you hear about QuickExit? (optional)",
+        "heardFromOptions": {
+          "youtube": "YouTube",
+          "tiktok": "TikTok",
+          "instagram": "Instagram",
+          "facebook": "Facebook",
+          "x": "X (Twitter)",
+          "google": "Google search",
+          "friend": "A friend",
+          "other": "Something else"
+        },
         "submitting": "Submitting...",
         "submit": "Submit offer"
       }

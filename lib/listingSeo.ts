@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isPubliclyAvailableStatus, PUBLIC_AVAILABILITY_OR } from "@/lib/listingInventory";
 import { queryToleratingMissingVerifiedQe } from "@/lib/verifiedQe";
+import { toPublicListingPayload, toPublicListingPayloads } from "@/lib/publicListingPayload";
 
 export type ListingSeoRow = {
   id: string;
@@ -34,6 +35,8 @@ export type PublicListingRow = ListingSeoRow & {
   listing_kind?: string | null;
   availability_status?: string | null;
   verified_qe?: boolean | null;
+  /** Set only on sanitized public payloads. Not a database column. */
+  scheduleViewingCta?: boolean;
   [key: string]: unknown;
 };
 
@@ -144,7 +147,7 @@ export async function fetchPublicListingSeoRow(id: string): Promise<ListingSeoRo
     return null;
   }
   if (!data) return null;
-  return data as unknown as ListingSeoRow;
+  return toPublicListingPayload(data as unknown as ListingSeoRow);
 }
 
 export async function fetchPublicListingDetail(id: string): Promise<PublicListingRow | null> {
@@ -171,7 +174,7 @@ export async function fetchPublicListingDetail(id: string): Promise<PublicListin
   if (!isPubliclyAvailableStatus((data as { availability_status?: unknown }).availability_status)) {
     return null;
   }
-  return data as unknown as PublicListingRow;
+  return toPublicListingPayload(data as unknown as PublicListingRow);
 }
 
 export async function fetchListingSellerContext(
@@ -214,7 +217,7 @@ export async function fetchListingSellerContext(
 
   return {
     profile: (profileRes.data as SellerProfileRow | null) ?? null,
-    otherListings: (othersRes.data ?? []) as unknown as PublicListingRow[],
+    otherListings: toPublicListingPayloads((othersRes.data ?? []) as unknown as PublicListingRow[]),
     activeCount: countRes.count ?? null,
   };
 }
@@ -240,7 +243,7 @@ export async function fetchSimilarListings(
     LISTING_CARD_FIELDS,
   );
 
-  return (data ?? []) as unknown as PublicListingRow[];
+  return toPublicListingPayloads((data ?? []) as unknown as PublicListingRow[]);
 }
 
 export async function fetchFutureMobilityListings(): Promise<PublicListingRow[]> {
@@ -269,5 +272,5 @@ export async function fetchFutureMobilityListings(): Promise<PublicListingRow[]>
     return [];
   }
 
-  return (data ?? []) as unknown as PublicListingRow[];
+  return toPublicListingPayloads((data ?? []) as unknown as PublicListingRow[]);
 }

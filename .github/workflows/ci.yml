@@ -72,14 +72,38 @@ jobs:
       - name: SEO permanent redirects
         run: npm run assert:seo-redirects
 
+      - name: Default social share image
+        run: npm run assert:share-image
+
       - name: Publish EN i18n
         run: npx tsx scripts/assert-publish-en-i18n.ts
 
       - name: Offer-first CTA and UTM
         run: npx tsx scripts/assert-offer-cta-utm.ts
 
+      - name: Schedule-viewing CTA and public redaction
+        run: npx tsx scripts/assert-schedule-viewing-cta.ts
+
+      - name: Public listing images skip locale redirects
+        run: npx tsx scripts/assert-public-media-locale.ts
+
+      - name: Public listing payload unit
+        run: npx tsx scripts/assert-public-listing-payload.ts
+
+      - name: Public market price comparison
+        run: npx tsx scripts/assert-public-market-price.ts
+
+      - name: Viewing request form
+        run: npx tsx scripts/assert-viewing-request.ts
+
+      - name: WhatsApp viewing CTA
+        run: npx tsx scripts/assert-viewing-whatsapp.ts
+
       - name: Listing traffic UTM visits
         run: npx tsx scripts/assert-listing-traffic.ts
+
+      - name: Offer and checkout attribution
+        run: npm run assert:offer-attribution
 
       - name: Hardware wallet catalog
         run: npm run assert:wallets
@@ -90,5 +114,54 @@ jobs:
       - name: Stripe payment ledger webhook
         run: npm run assert:payment-ledger
 
+      - name: Base USDC checkout (Phase 1)
+        run: npm run assert:base-usdc
+
       - name: Verificat QE badge
         run: npx tsx scripts/assert-verified-qe.ts
+
+      - name: Wallet traffic measurement
+        run: npx tsx scripts/assert-wallet-traffic.ts
+
+      - name: Lead follow-up SLA
+        run: npm run assert:lead-sla
+
+  wallet-click-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: quickexit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d quickexit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Apply wallet migrations and assert daily views
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: quickexit
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          SQL
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202191000_wallet_traffic_events.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261203153000_wallet_click_daily_v2.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/wallet_click_daily_v2.sql

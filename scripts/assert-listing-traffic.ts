@@ -5,9 +5,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { mergeOfferUtm } from "../lib/offerAttribution";
 import {
+  LISTING_TRAFFIC_DIRECT_SOURCE,
   LISTING_TRAFFIC_PRODUCTION_SUPABASE_HOST,
+  externalListingReferrerHost,
   hasListingUtm,
+  listingTrafficUtmSourceForWrite,
   listingTrafficWriteAllowed,
+  normalizeListingTrafficSource,
   parseListingTrafficBody,
   recordListingTrafficEvent,
   sanitizeListingReferrer,
@@ -89,6 +93,9 @@ assert(
   "referrer drops query and hash",
 );
 const insert = toListingTrafficInsert(parsed.event);
+assert(insert.utm_source === "yt", "write normalizes youtube to yt");
+assert(parsed.event.utm.utm_source === "youtube", "parse keeps the original utm token");
+assert(insert.utm_medium === "social" && insert.utm_campaign === "shorts", "other utm fields stay");
 const insertKeys = Object.keys(insert).sort();
 assert(!insertKeys.includes("email"), "insert has no email");
 assert(!insertKeys.includes("phone"), "insert has no phone");
@@ -96,26 +103,178 @@ assert(!insertKeys.includes("ip"), "insert has no ip");
 assert(!JSON.stringify(insert).includes("person@example.com"), "referrer query email is dropped");
 assert(!JSON.stringify(insert).includes("203.0.113.10"), "ip is not copied into the row");
 
+const emailUtm = parseListingTrafficBody({
+  event_type: "pageview",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+  utm_source: "not an email @x",
+});
+assert(emailUtm.ok, "pageview with a rejected utm still parses");
+assert(emailUtm.ok && !emailUtm.event.utm.utm_source, "utm with @ is dropped");
 assert(
-  !parseListingTrafficBody({
+  emailUtm.ok &&
+    toListingTrafficInsert(emailUtm.event).utm_source === "(direct)" &&
+    !JSON.stringify(toListingTrafficInsert(emailUtm.event)).includes("@"),
+  "dropped email utm is not stored",
+);
+assert(sanitizeListingUtmValue("gclid_abc") === undefined, "click id values are rejected");
+const barePageview = parseListingTrafficBody({
+  event_type: "pageview",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+});
+assert(barePageview.ok, "pageview without utm parses");
+if (!barePageview.ok) fail("unreachable");
+assert(barePageview.event.referrer === null, "missing referrer stays null");
+assert(!hasListingUtm(barePageview.event.utm), "bare pageview has no utm");
+assert(
+  listingTrafficUtmSourceForWrite(barePageview.event) === LISTING_TRAFFIC_DIRECT_SOURCE,
+  "missing referrer source is (direct)",
+);
+assert(
+  toListingTrafficInsert(barePageview.event).utm_source === "(direct)",
+  "write stores (direct) when nothing else is known",
+);
+
+const googleReferrer =
+  "https://www.google.com/search?q=voyah+dreamer&email=person@example.com";
+const organic = parseListingTrafficBody({
+  event_type: "pageview",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+  referrer: googleReferrer,
+});
+assert(organic.ok, "external referrer pageview parses");
+if (!organic.ok) fail("unreachable");
+assert(externalListingReferrerHost(googleReferrer) === "google.com", "external host drops www");
+assert(
+  organic.event.referrer === "https://www.google.com/search",
+  "stored referrer drops the query",
+);
+const organicInsert = toListingTrafficInsert(organic.event);
+assert(organicInsert.utm_source === "google.com", "external referrer becomes the host only");
+assert(!organicInsert.utm_source?.includes("/"), "derived source has no path");
+assert(!organicInsert.utm_source?.includes("?"), "derived source has no query");
+assert(!JSON.stringify(organicInsert).includes("person@example.com"), "derived source drops the query email");
+assert(!JSON.stringify(organicInsert).includes("q=voyah"), "derived source drops the search query");
+
+const chatgpt = parseListingTrafficBody({
+  event_type: "pageview",
+  session_id: SESSION,
+  path: "/en/anunt/voyah-dreamer",
+  referrer: "https://chatgpt.com/c/private-thread?q=secret",
+});
+assert(
+  chatgpt.ok && toListingTrafficInsert(chatgpt.event).utm_source === "chatgpt.com",
+  "chatgpt referrer is the host only",
+);
+assert(
+  chatgpt.ok && !toListingTrafficInsert(chatgpt.event).utm_source?.includes("private-thread"),
+  "chatgpt path is not stored as the source",
+);
+assert(
+  chatgpt.ok && !toListingTrafficInsert(chatgpt.event).utm_source?.includes("secret"),
+  "chatgpt query is not stored as the source",
+);
+
+for (const referrer of [
+  "https://www.quickexit.ro/ro/anunt/other?utm_source=yt",
+  "https://quickexit.ro/",
+  "https://staging.quickexit.ro/ro/anunt/voyah-dreamer",
+]) {
+  const internal = parseListingTrafficBody({
     event_type: "pageview",
     session_id: SESSION,
     path: "/ro/anunt/voyah-dreamer",
-    utm_source: "not an email @x",
-  }).ok,
-  "utm with @ is rejected",
-);
-assert(sanitizeListingUtmValue("gclid_abc") === undefined, "click id values are rejected");
+    referrer,
+  });
+  assert(internal.ok, `internal referrer parses: ${referrer}`);
+  if (!internal.ok) fail("unreachable");
+  assert(externalListingReferrerHost(referrer) === null, `internal host is not a source: ${referrer}`);
+  assert(
+    toListingTrafficInsert(internal.event).utm_source === "(direct)",
+    `internal referrer is (direct): ${referrer}`,
+  );
+  assert(
+    !String(toListingTrafficInsert(internal.event).utm_source).includes("/"),
+    "internal source has no path",
+  );
+}
+
+const credentialReferrer = parseListingTrafficBody({
+  event_type: "pageview",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+  referrer: "https://user:secret@example.com/path",
+});
 assert(
-  !parseListingTrafficBody({
-    ...SHORTS,
-    utm_source: undefined,
-    utm_medium: undefined,
-    utm_campaign: undefined,
-    utm_content: undefined,
-    utm_term: undefined,
-  }).ok,
-  "pageview without utm is rejected",
+  credentialReferrer.ok &&
+    credentialReferrer.event.referrer === null &&
+    toListingTrafficInsert(credentialReferrer.event).utm_source === "(direct)",
+  "referrer credentials are not turned into a source",
+);
+
+const partialUtm = parseListingTrafficBody({
+  event_type: "pageview",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+  utm_medium: "social",
+  referrer: "https://www.google.com/search?q=voyah",
+});
+assert(
+  partialUtm.ok && toListingTrafficInsert(partialUtm.event).utm_source === null,
+  "a pageview that already has utm does not take the referrer host",
+);
+
+assert(normalizeListingTrafficSource("YouTube") === "yt", "YouTube normalizes to yt");
+assert(normalizeListingTrafficSource("INSTAGRAM") === "ig", "INSTAGRAM normalizes to ig");
+assert(normalizeListingTrafficSource("facebook") === "fb", "facebook normalizes to fb");
+assert(normalizeListingTrafficSource("youtube.com") === "youtube.com", "a host is not a campaign alias");
+assert(normalizeListingTrafficSource("yt") === "yt", "yt stays yt");
+
+for (const [raw, expected] of [
+  ["YouTube", "yt"],
+  ["instagram", "ig"],
+  ["Facebook", "fb"],
+] as const) {
+  const tagged = parseListingTrafficBody({
+    event_type: "pageview",
+    session_id: SESSION,
+    path: "/ro/anunt/voyah-dreamer",
+    utm_source: raw,
+    utm_medium: "social",
+    referrer: "https://www.google.com/search?q=voyah",
+  });
+  assert(tagged.ok && tagged.event.utm.utm_source === raw, `parse keeps ${raw}`);
+  assert(
+    tagged.ok && toListingTrafficInsert(tagged.event).utm_source === expected,
+    `write normalizes ${raw} to ${expected}`,
+  );
+  assert(
+    tagged.ok && toListingTrafficInsert(tagged.event).utm_medium === "social",
+    `normalization leaves utm_medium for ${raw}`,
+  );
+}
+
+const phoneBare = parseListingTrafficBody({
+  event_type: "phone_click",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+  referrer: "https://www.google.com/search?q=voyah",
+});
+assert(
+  phoneBare.ok && toListingTrafficInsert(phoneBare.event).utm_source === null,
+  "phone_click without utm does not become (direct)",
+);
+const phoneTagged = parseListingTrafficBody({
+  event_type: "phone_click",
+  session_id: SESSION,
+  path: "/ro/anunt/voyah-dreamer",
+  utm_source: "YouTube",
+});
+assert(
+  phoneTagged.ok && toListingTrafficInsert(phoneTagged.event).utm_source === "yt",
+  "phone_click normalizes utm_source at write",
 );
 assert(!parseListingTrafficBody({ ...SHORTS, path: "/ro/pune-anunt" }).ok, "non-listing path is rejected");
 const pathWithQuery = parseListingTrafficBody({
@@ -379,7 +538,21 @@ assert(hasListingUtm(storedUtm), "stored visit utm is usable");
 fetches.length = 0;
 sessionStorage.clear();
 reportListingPageview();
-assert(fetches.length === 0, "listing without utm does not send");
+reportListingPageview();
+assert(fetches.length === 1, "listing without utm still sends one pageview");
+assert(fetches[0]?.body.utm_source === null, "client leaves utm_source empty when the url has none");
+assert(fetches[0]?.body.utm_medium === null, "client leaves utm_medium empty when the url has none");
+assert(
+  fetches[0]?.body.referrer === "https://www.youtube.com/shorts/abc?email=person@example.com",
+  "client still forwards the raw referrer",
+);
+const directView = parseListingTrafficBody(fetches[0]?.body);
+assert(directView.ok, "server accepts a pageview without utm");
+if (!directView.ok) fail("unreachable");
+const directInsert = toListingTrafficInsert(directView.event);
+assert(directInsert.utm_source === "youtube.com", "www.youtube.com referrer becomes the host");
+assert(!directInsert.utm_source?.includes("shorts"), "derived source has no path");
+assert(!JSON.stringify(directInsert).includes("person@example.com"), "derived row has no email");
 
 globalThis.fetch = (async () => {
   throw new Error("offline");
@@ -487,6 +660,75 @@ try {
 }
 assert(!clickThrew, "click fetch failure does not throw");
 
+const beaconBlobs: Blob[] = [];
+const phoneFetches: Record<string, unknown>[] = [];
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: {
+    sendBeacon(url: string, data: Blob) {
+      assert(url === "/api/traffic/listing-visit", "phone beacon posts to the traffic route");
+      beaconBlobs.push(data);
+      return true;
+    },
+  },
+});
+Object.defineProperty(globalThis, "window", {
+  configurable: true,
+  value: {
+    sessionStorage: memoryStorage(),
+    location: {
+      pathname: "/ro/anunt/phone-listing",
+      search: "?href=tel%3A%2B40722111222",
+    },
+  },
+});
+Object.defineProperty(globalThis, "document", {
+  configurable: true,
+  value: { referrer: "https://www.quickexit.ro/ro" },
+});
+globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+  phoneFetches.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+  return new Response(null, { status: 204 });
+}) as typeof fetch;
+
+reportListingTrafficClick("phone_click", "tel:+40722111222");
+reportListingTrafficClick("phone_click", "tel:+40722111222");
+assert(phoneFetches.length === 0, "a queued phone beacon does not also fetch");
+assert(beaconBlobs.length === 1, "phone click queues one beacon");
+const beaconBody = JSON.parse(await beaconBlobs[0]!.text()) as Record<string, unknown>;
+assert(beaconBody.event_type === "phone_click", "beacon event type is phone_click");
+assert(beaconBody.conversion === null, "beacon conversion is null");
+assert(beaconBody.path === "/ro/anunt/phone-listing", "tel argument is not the path");
+assert(beaconBody.referrer === null, "phone click does not send the referrer");
+const beaconJson = JSON.stringify(beaconBody);
+assert(!beaconJson.includes("tel:"), "phone beacon has no tel href");
+assert(!beaconJson.includes("40722111222"), "phone beacon has no phone number");
+assert(!beaconJson.includes("href"), "phone beacon has no href");
+const beaconParsed = parseListingTrafficBody(beaconBody);
+assert(
+  beaconParsed.ok && beaconParsed.event.eventType === "phone_click",
+  "server accepts the phone beacon",
+);
+assert(
+  beaconParsed.ok && toListingTrafficInsert(beaconParsed.event).utm_source === null,
+  "phone beacon without utm stays null at write",
+);
+
+reportListingTrafficClick("whatsapp_click");
+assert(phoneFetches.length === 1, "whatsapp click still uses fetch while a beacon is available");
+assert(phoneFetches[0]?.event_type === "whatsapp_click", "fetch click is whatsapp_click");
+
+(globalThis.navigator as { sendBeacon: () => boolean }).sendBeacon = () => false;
+(globalThis.window as { location: { pathname: string; search: string } }).location = {
+  pathname: "/ro/anunt/phone-fallback",
+  search: "",
+};
+reportListingTrafficClick("phone_click", "tel:+40700000000");
+assert(phoneFetches.length === 2, "phone click falls back to fetch when the beacon is not queued");
+assert(phoneFetches[1]?.event_type === "phone_click", "fallback event type is phone_click");
+assert(!JSON.stringify(phoneFetches[1]).includes("40700000000"), "fallback payload has no phone number");
+delete (globalThis as { navigator?: unknown }).navigator;
+
 const page = readFileSync(resolve("app/[locale]/anunt/[id]/page.tsx"), "utf8");
 const beacon = readFileSync(resolve("app/components/ListingTrafficBeacon.tsx"), "utf8");
 const route = readFileSync(resolve("app/api/traffic/listing-visit/route.ts"), "utf8");
@@ -591,6 +833,13 @@ assert(!premiumPhone.includes("phoneHref") && !premiumPhone.includes("href"), "p
 assert(!premiumWhatsApp.includes("whatsappUrl") && !premiumWhatsApp.includes("href"), "whatsapp handler does not read the href");
 assert((sticky.match(/reportListingTrafficClick\("whatsapp_click"\)/g) ?? []).length === 1, "sticky has one whatsapp click");
 assert((premium.match(/reportListingTrafficClick\("whatsapp_click"\)/g) ?? []).length === 1, "premium has one whatsapp click");
+assert((premium.match(/reportListingTrafficClick\("phone_click"\)/g) ?? []).length === 1, "premium has one phone click");
+assert(!listing.includes("tel:"), "AnuntClient has no tel link of its own");
+assert(!listing.includes("phone_click"), "AnuntClient does not record phone_click; the premium card does");
+assert(listing.includes("<PremiumSellerCard"), "AnuntClient mounts the card that records phone_click");
+const clientSource = readFileSync(resolve("lib/listingTrafficClient.ts"), "utf8");
+assert(clientSource.includes('type === "phone_click" ? "unload"'), "only phone_click uses the unload transport");
+assert(!clientSource.includes(".from("), "client does not query or update stored rows");
 
 console.log("OK listing-traffic");
 }

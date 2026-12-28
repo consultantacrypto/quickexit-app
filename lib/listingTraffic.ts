@@ -138,6 +138,62 @@ export function hasListingUtm(utm: ListingTrafficUtm | null | undefined): boolea
   return LISTING_TRAFFIC_UTM_KEYS.some((key) => Boolean(utm[key]));
 }
 
+/** Written when a pageview has no UTM and no external referrer. */
+export const LISTING_TRAFFIC_DIRECT_SOURCE = "(direct)";
+
+const LISTING_TRAFFIC_OWN_HOST = "quickexit.ro";
+const LISTING_TRAFFIC_SOURCE_ALIASES: Readonly<Record<string, string>> = {
+  youtube: "yt",
+  instagram: "ig",
+  facebook: "fb",
+};
+const LISTING_TRAFFIC_HOST_RE = /^[a-z0-9.-]+$/;
+
+/**
+ * Campaign tokens only. Hosts such as youtube.com stay as the host.
+ * Case-insensitive. Unknown values are returned trimmed, not lowercased.
+ */
+export function normalizeListingTrafficSource(value: string): string {
+  const trimmed = value.trim();
+  return LISTING_TRAFFIC_SOURCE_ALIASES[trimmed.toLowerCase()] ?? trimmed;
+}
+
+/**
+ * Hostname of an external referrer, with no path, query, port, or userinfo.
+ * A leading www. is removed. quickexit.ro and its subdomains are not a source.
+ */
+export function externalListingReferrerHost(referrer: string | null | undefined): string | null {
+  if (!referrer) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(referrer);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+  let host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
+  if (host.startsWith("www.")) host = host.slice(4);
+  if (!host || host.length > MAX_LISTING_TRAFFIC_UTM_LENGTH) return null;
+  if (!LISTING_TRAFFIC_HOST_RE.test(host)) return null;
+  if (host === LISTING_TRAFFIC_OWN_HOST || host.endsWith(`.${LISTING_TRAFFIC_OWN_HOST}`)) {
+    return null;
+  }
+  return host;
+}
+
+/**
+ * Source stored on a new row. Explicit utm_source wins and is normalized.
+ * A pageview with no UTM at all takes the external referrer host, or (direct).
+ * Clicks and leads are not given a host or (direct).
+ */
+export function listingTrafficUtmSourceForWrite(event: ListingTrafficEvent): string | null {
+  if (event.utm.utm_source) return normalizeListingTrafficSource(event.utm.utm_source);
+  if (event.eventType !== "pageview" || hasListingUtm(event.utm)) return null;
+  const host = externalListingReferrerHost(event.referrer);
+  return normalizeListingTrafficSource(host ?? LISTING_TRAFFIC_DIRECT_SOURCE);
+}
+
 export function parseListingTrafficBody(
   raw: unknown,
 ): { ok: true; event: ListingTrafficEvent } | { ok: false; reason: string } {
@@ -174,7 +230,7 @@ export function parseListingTrafficBody(
   }
 
   const utm = readUtm(body);
-  if ((eventType === "pageview" || eventType === "lead") && !hasListingUtm(utm)) {
+  if (eventType === "lead" && !hasListingUtm(utm)) {
     return { ok: false, reason: "missing_utm" };
   }
 
@@ -199,7 +255,7 @@ export function toListingTrafficInsert(event: ListingTrafficEvent): ListingTraff
     session_id: event.sessionId,
     path: event.path,
     listing_id: event.listingId,
-    utm_source: event.utm.utm_source ?? null,
+    utm_source: listingTrafficUtmSourceForWrite(event),
     utm_medium: event.utm.utm_medium ?? null,
     utm_campaign: event.utm.utm_campaign ?? null,
     utm_content: event.utm.utm_content ?? null,

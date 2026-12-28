@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/src/i18n/navigation";
 import HomeWalletRail from "@/app/components/HomeWalletRail";
+import HomeWalletCardLink from "@/app/components/HomeWalletCardLink";
 import { WALLET_BRANDS, type WalletBrandProfile } from "@/lib/walletBrands";
 import { brandStartingPrice } from "@/lib/walletBrandSpecs";
 import type { WalletBrandSlug, WalletLocale } from "@/lib/walletCatalog";
@@ -65,7 +66,7 @@ export default async function HomeWalletShelf({ locale }: { locale: WalletLocale
         </div>
 
         <HomeWalletRail>
-          {brands.map((brand) => {
+          {brands.map((brand, slotIndex) => {
             const price = brandStartingPrice(brand.slug, locale);
             const alt = locale === "en" ? brand.image.altEn : brand.image.altRo;
             const blurb = brand.shortDescription?.[locale === "en" ? "en" : "ro"];
@@ -104,9 +105,14 @@ export default async function HomeWalletShelf({ locale }: { locale: WalletLocale
                       ) : null}
                     </p>
                   ) : null}
-                  <Link href={`/wallets#brand-${brand.slug}`} className={CARD_BUTTON}>
+                  <HomeWalletCardLink
+                    href={`/wallets#brand-${brand.slug}`}
+                    className={CARD_BUTTON}
+                    partner={brand.slug}
+                    slotIndex={slotIndex}
+                  >
                     {t("wallets.cardCta", { brand: brand.name })}
-                  </Link>
+                  </HomeWalletCardLink>
                 </div>
               </article>
             );

@@ -3,6 +3,7 @@ import { Link } from "@/src/i18n/navigation";
 import { WALLET_OUTBOUND_REL } from "@/lib/walletCatalog";
 import type { WalletSeoLanding, WalletSeoLink } from "@/lib/walletSeoLandings";
 import CopyCheckoutCode from "./CopyCheckoutCode";
+import WalletMeasureAnchor from "../WalletMeasureAnchor";
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
@@ -60,7 +61,7 @@ export default function WalletSeoLandingView({ landing }: { landing: WalletSeoLa
             {landing.priceHeading}
           </h2>
           <ul className="mt-3 divide-y divide-black/10 border-y border-black/10">
-            {landing.lines.map((line) => (
+            {landing.lines.map((line, slotIndex) => (
               <li key={line.slug} className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
                   {line.imageSrc ? (
@@ -93,10 +94,12 @@ export default function WalletSeoLandingView({ landing }: { landing: WalletSeoLa
                     {line.checkedLabel ? <p className="text-xs text-neutral-700">{line.checkedLabel}</p> : null}
                   </div>
                 </div>
-                <a
+                <WalletMeasureAnchor
                   href={line.outboundUrl}
-                  target="_blank"
                   rel={WALLET_OUTBOUND_REL}
+                  partner={line.brandSlug}
+                  product={line.slug}
+                  slotIndex={slotIndex}
                   className={`inline-flex min-h-12 w-full shrink-0 items-center justify-center rounded-2xl bg-neutral-950 px-4 text-center text-[11px] font-bold uppercase tracking-widest text-white hover:bg-[#FFD100] hover:text-neutral-950 sm:w-auto ${FOCUS}`}
                 >
                   {labels.buyOfficial}
@@ -104,7 +107,7 @@ export default function WalletSeoLandingView({ landing }: { landing: WalletSeoLa
                     {" "}
                     {line.name} ({labels.newTab})
                   </span>
-                </a>
+                </WalletMeasureAnchor>
               </li>
             ))}
           </ul>
@@ -118,7 +121,13 @@ export default function WalletSeoLandingView({ landing }: { landing: WalletSeoLa
                   {labels.codeLabel}: <span className="font-mono font-semibold text-neutral-950">{code}</span>
                   <span className="mt-1 block text-neutral-700">{labels.applyCode}</span>
                 </p>
-                <CopyCheckoutCode code={code} copyLabel={labels.copyCode} copiedLabel={labels.copied} />
+                <CopyCheckoutCode
+                  code={code}
+                  copyLabel={labels.copyCode}
+                  copiedLabel={labels.copied}
+                  partner={landing.products.find((product) => product.affiliateCode === code)?.brandSlug ?? null}
+                  product={landing.products.find((product) => product.affiliateCode === code)?.slug ?? null}
+                />
               </div>
             ))}
           </section>

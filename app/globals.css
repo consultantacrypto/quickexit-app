@@ -27,6 +27,9 @@
   body:has([data-listing-mobile-cta]) {
     padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
+  body:has([data-listing-mobile-cta="schedule"]) {
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Wallets hero. Decorative only: the headline and device photo paint without these. */
@@ -142,6 +145,50 @@
   }
 
   .home-wallet-rail > article {
+    width: auto;
+  }
+}
+
+.home-tech-rail {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  padding-right: 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  padding-bottom: 0.5rem;
+}
+
+.home-tech-rail::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.home-tech-rail > article {
+  flex: 0 0 auto;
+  width: calc((100vw - 2rem - 0.75rem) / 1.35);
+  max-width: none;
+}
+
+@media (min-width: 1024px) {
+  .home-tech-rail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding-right: 0;
+    overflow: visible;
+    touch-action: auto;
+    padding-bottom: 0;
+  }
+
+  .home-tech-rail > article {
     width: auto;
   }
 }

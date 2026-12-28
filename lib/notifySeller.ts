@@ -67,23 +67,50 @@ export function sanitizeEmailHeaderValue(value: string, max = 80): string {
     .slice(0, max);
 }
 
+const VIEWING_SLOT_LABELS = {
+  today: { ro: "AZI", en: "TODAY" },
+  tomorrow: { ro: "MÂINE", en: "TOMORROW" },
+  this_week: { ro: "SĂPTĂMÂNA ASTA", en: "THIS WEEK" },
+} as const;
+
+export type ViewingEmailSlot = keyof typeof VIEWING_SLOT_LABELS;
+
+export function viewingSlotLabel(
+  slot: ViewingEmailSlot | null | undefined,
+  locale: "ro" | "en",
+): string | null {
+  if (!slot || !(slot in VIEWING_SLOT_LABELS)) return null;
+  return VIEWING_SLOT_LABELS[slot][locale];
+}
+
 export function buildInquiryEmailPayload(input: {
   from: string;
   recipient: string;
   listingTitle: string;
   locale?: "ro" | "en";
+  kind?: "contact" | "viewing";
+  preferredSlot?: ViewingEmailSlot | null;
 }): InquiryEmailPayload {
   const title = sanitizeEmailHeaderValue(input.listingTitle) || "Anunț QuickExit";
   const locale = input.locale === "en" ? "en" : "ro";
+  const viewing = input.kind === "viewing";
+  const slotLabel = viewing ? viewingSlotLabel(input.preferredSlot, locale) : null;
   if (locale === "en") {
     return {
       from: input.from,
       to: [input.recipient],
-      subject: `Details request: ${title}`,
+      subject: viewing
+        ? `Viewing request${slotLabel ? ` (${slotLabel})` : ""}: ${title}`
+        : `Details request: ${title}`,
       text: [
-        "You received a details request on QuickExit.",
+        viewing
+          ? "You received a viewing request on QuickExit."
+          : "You received a details request on QuickExit.",
+        ...(slotLabel ? [`Preferred time: ${slotLabel}.`] : []),
         `Listing: ${title}`,
-        "Open your dashboard for the buyer's phone number.",
+        viewing
+          ? "Open your dashboard for the phone number."
+          : "Open your dashboard for the buyer's phone number.",
         "QuickExit does not process the transaction price and does not hold funds in custody.",
       ].join("\n"),
     };
@@ -91,11 +118,18 @@ export function buildInquiryEmailPayload(input: {
   return {
     from: input.from,
     to: [input.recipient],
-    subject: `Solicitare detalii: ${title}`,
+    subject: viewing
+      ? `Solicitare de vizionare${slotLabel ? ` (${slotLabel})` : ""}: ${title}`
+      : `Solicitare detalii: ${title}`,
     text: [
-      "Ai primit o solicitare de detalii pe QuickExit.",
+      viewing
+        ? "Ai primit o solicitare de vizionare pe QuickExit."
+        : "Ai primit o solicitare de detalii pe QuickExit.",
+      ...(slotLabel ? [`Interval: ${slotLabel}.`] : []),
       `Anunț: ${title}`,
-      "Deschide dashboard-ul pentru telefonul cumpărătorului.",
+      viewing
+        ? "Deschide dashboard-ul pentru numărul de telefon."
+        : "Deschide dashboard-ul pentru telefonul cumpărătorului.",
       "QuickExit nu procesează prețul tranzacției și nu ține fonduri în custodie.",
     ].join("\n"),
   };
@@ -107,6 +141,8 @@ export async function notifySellerOfInquiry(
     listingTitle: string;
     listingId: string;
     locale?: "ro" | "en";
+    kind?: "contact" | "viewing";
+    preferredSlot?: ViewingEmailSlot | null;
   },
   deps?: NotifySellerDeps,
 ): Promise<SellerNotifyResult> {
@@ -135,6 +171,8 @@ export async function notifySellerOfInquiry(
     recipient,
     listingTitle: input.listingTitle,
     locale: input.locale,
+    kind: input.kind,
+    preferredSlot: input.preferredSlot,
   });
 
   try {

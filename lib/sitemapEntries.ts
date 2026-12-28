@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { AI_ANSWER_LANDING_PATHS } from "@/lib/aiAnswerLanding";
 import { PRODUCTION_SITE_URL } from "@/lib/siteUrl";
 import { walletSeoLandingSitemapPaths } from "@/lib/walletSeoLandings";
+import techCatalogJson from "@/lib/data/tech-recomandat.json";
 
 export const SITEMAP_LOCALES = ["ro", "en"] as const;
 export const SITEMAP_DEFAULT_LISTING_LOCALE = "ro";
@@ -50,8 +51,19 @@ export function localizedSitemapUrl(siteUrl: string, locale: string, path: strin
   return `${origin}/${locale}${normalized}`;
 }
 
+function catalogHasPublishedTechProducts(): boolean {
+  if (!Array.isArray(techCatalogJson)) return false;
+  return techCatalogJson.some((row) => {
+    if (!row || typeof row !== "object") return false;
+    const item = row as { published?: unknown; affiliate_url?: unknown; official_url?: unknown };
+    const affiliateOk = typeof item.affiliate_url === "string" && item.affiliate_url.startsWith("https://");
+    const officialOk = typeof item.official_url === "string" && item.official_url.startsWith("https://");
+    return item.published === true && (affiliateOk || officialOk);
+  });
+}
+
 export function staticAndCategorySitemapPaths(): string[] {
-  return [
+  const paths = [
     "/",
     "/evaluare",
     "/pune-anunt",
@@ -66,6 +78,7 @@ export function staticAndCategorySitemapPaths(): string[] {
     "/cauta",
     "/tarife",
     "/media",
+    "/servicii-media",
     "/cum-functioneaza",
     "/wallets",
     "/future-mobility",
@@ -83,6 +96,10 @@ export function staticAndCategorySitemapPaths(): string[] {
     "/categorii/foto",
     "/categorii/business",
   ];
+  if (catalogHasPublishedTechProducts()) {
+    paths.splice(paths.indexOf("/wallets") + 1, 0, "/tech-recomandat");
+  }
+  return paths;
 }
 
 export function buildStaticSitemapEntries(

@@ -11,8 +11,11 @@ import { ConsentProvider } from "../components/ConsentProvider";
 import ConsentedPageViewTracker from "../components/ConsentedPageViewTracker";
 import ConsentBanner from "../components/ConsentBanner";
 import VercelWebAnalytics from "../components/VercelWebAnalytics";
+import MicrosoftClarity from "../components/MicrosoftClarity";
+import { defaultShareImage } from "@/lib/shareImage";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { routing } from "@/src/i18n/routing";
+import { isTechCatalogVisible } from "@/lib/techRecomandat";
 
 const siteUrl = getSiteUrl();
 
@@ -43,7 +46,7 @@ export const metadata: Metadata = {
     siteName: "Quick Exit",
     type: "website",
     locale: "ro_RO",
-    images: [{ url: "/logo.png" }],
+    images: [defaultShareImage()],
   },
   robots: {
     index: true,
@@ -69,6 +72,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const showTechRecomandat = isTechCatalogVisible();
 
   return (
     <html lang={locale}>
@@ -85,19 +89,20 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <link
           rel="preload"
           as="image"
-          href="/logo.webp"
-          type="image/webp"
+          href="/brand/logo-horizontal-light.svg"
+          type="image/svg+xml"
           fetchPriority="high"
         />
       </head>
       <body className="bg-white text-black antialiased min-h-screen flex flex-col">
         <VercelWebAnalytics />
+        <MicrosoftClarity />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ConsentProvider>
             <ConsentedPageViewTracker />
             <AuthHashCleaner />
             <StructuredData siteUrl={siteUrl} />
-            <Header />
+            <Header showTechRecomandat={showTechRecomandat} />
 
             <main className="flex-grow pt-16 md:pt-32">
               <div className="px-4 pt-4">
@@ -106,7 +111,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
               {children}
             </main>
 
-            <Footer />
+            <Footer showTechRecomandat={showTechRecomandat} />
             <ConsentBanner />
           </ConsentProvider>
         </NextIntlClientProvider>

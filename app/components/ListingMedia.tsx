@@ -15,6 +15,8 @@ type ListingMediaProps = {
   alt: string;
   sizes: string;
   priority?: boolean;
+  /** Homepage grid opts in so below-the-fold covers are not left on the neutral placeholder. */
+  loading?: "eager" | "lazy";
   containerAspect?: number;
   className?: string;
   imgClassName?: string;
@@ -28,6 +30,7 @@ function ListingMediaInner({
   alt,
   sizes,
   priority,
+  loading,
   containerAspect,
   className,
   imgClassName,
@@ -38,6 +41,7 @@ function ListingMediaInner({
   alt: string;
   sizes: string;
   priority: boolean;
+  loading?: "eager" | "lazy";
   containerAspect: number;
   className: string;
   imgClassName: string;
@@ -70,6 +74,7 @@ function ListingMediaInner({
           fill
           sizes={sizes}
           priority={priority}
+          loading={priority ? undefined : loading}
           onLoad={onLoad}
           onError={onError}
           className={`${fit === "cover" ? "object-cover object-center" : "object-contain object-center"} ${imgClassName}`.trim()}
@@ -84,6 +89,7 @@ export default function ListingMedia({
   alt,
   sizes,
   priority = false,
+  loading,
   containerAspect = LISTING_CARD_ASPECT,
   className = "",
   imgClassName = "",
@@ -98,6 +104,7 @@ export default function ListingMedia({
       alt={alt}
       sizes={sizes}
       priority={priority}
+      loading={loading}
       containerAspect={containerAspect}
       className={className}
       imgClassName={imgClassName}

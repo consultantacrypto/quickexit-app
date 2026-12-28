@@ -37,6 +37,7 @@ import {
   type ChooserStyle,
 } from "@/lib/walletChooser";
 import { reportWalletClick } from "@/lib/walletAffiliateTrafficClient";
+import { reportWalletMeasure } from "@/lib/walletTrafficClient";
 import { walletPromoCopy, walletPromoForBrand, type WalletPromo } from "@/lib/walletPromos";
 
 const TRUST_ARTICLE_URL =
@@ -185,7 +186,7 @@ function BrandCard({
         <p className="mt-3 text-sm leading-relaxed text-neutral-800">{positioning}</p>
         <SecurityBadges brand={brand} />
         <ul className="mt-5 border-t border-black/10">
-          {models.map((model) => {
+          {models.map((model, slotIndex) => {
             const name = walletModelName(model, locale);
             return (
               <li key={model.slug} className="border-b border-black/10">
@@ -194,7 +195,16 @@ function BrandCard({
                   target="_blank"
                   rel={WALLET_OUTBOUND_REL}
                   aria-label={t("variantLink", { brand: brand.name, variant: name })}
-                  onClick={() => reportWalletClick({ brandSlug: model.brandSlug, slug: model.slug })}
+                  onClick={() => {
+                    reportWalletClick({ brandSlug: model.brandSlug, slug: model.slug });
+                    reportWalletMeasure({
+                      eventType: "click",
+                      placement: "wallets_page",
+                      partner: model.brandSlug,
+                      product: model.slug,
+                      slotIndex,
+                    });
+                  }}
                   className={`flex min-h-11 items-start justify-between gap-4 py-3 ${FOCUS}`}
                 >
                   <span className="min-w-0">
@@ -219,7 +229,9 @@ function BrandCard({
             <p className="text-xs leading-relaxed text-neutral-800">{walletPromoCopy(promo, locale)}</p>
           ) : null}
           {promo ? <DiscountCodeButton code={promo.code} /> : null}
-          {discountCode && discountCode !== promo?.code ? <DiscountCodeButton code={discountCode} /> : null}
+          {discountCode && discountCode !== promo?.code ? (
+            <DiscountCodeButton code={discountCode} partner={brand.slug} product={lead?.slug ?? null} />
+          ) : null}
           <a
             href={href}
             target="_blank"
@@ -227,6 +239,13 @@ function BrandCard({
             onClick={() => {
               if (!lead) return;
               reportWalletClick({ brandSlug: lead.brandSlug, slug: lead.slug });
+              reportWalletMeasure({
+                eventType: "click",
+                placement: "wallets_page",
+                partner: lead.brandSlug,
+                product: lead.slug,
+                slotIndex: 0,
+              });
             }}
             className={`inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-neutral-950 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-widest text-white transition hover:bg-[#FFD100] hover:text-neutral-950 ${FOCUS}`}
           >
@@ -239,7 +258,15 @@ function BrandCard({
   );
 }
 
-function DiscountCodeButton({ code }: { code: string }) {
+function DiscountCodeButton({
+  code,
+  partner = null,
+  product = null,
+}: {
+  code: string;
+  partner?: string | null;
+  product?: string | null;
+}) {
   const t = useTranslations("Wallets");
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
@@ -255,6 +282,15 @@ function DiscountCodeButton({ code }: { code: string }) {
       type="button"
       aria-label={t("copyDiscount", { code })}
       onClick={() => {
+        if (partner) {
+          reportWalletMeasure({
+            eventType: "code_copy",
+            placement: "wallets_page",
+            partner,
+            product,
+            slotIndex: null,
+          });
+        }
         void navigator.clipboard.writeText(code).then(
           () => {
             setCopied(true);
@@ -957,9 +993,16 @@ export default function WalletCatalog({ activePromoIds = [] }: { activePromoIds?
                 href={buildWalletOutboundUrl(firstComparedLead)}
                 target="_blank"
                 rel={WALLET_OUTBOUND_REL}
-                onClick={() =>
-                  reportWalletClick({ brandSlug: firstComparedLead.brandSlug, slug: firstComparedLead.slug })
-                }
+                onClick={() => {
+                  reportWalletClick({ brandSlug: firstComparedLead.brandSlug, slug: firstComparedLead.slug });
+                  reportWalletMeasure({
+                    eventType: "click",
+                    placement: "wallets_page",
+                    partner: firstComparedLead.brandSlug,
+                    product: firstComparedLead.slug,
+                    slotIndex: 0,
+                  });
+                }}
                 className={`inline-flex min-h-12 items-center rounded-2xl border border-neutral-950 px-3 text-center text-[11px] font-bold uppercase tracking-wide text-neutral-950 ${FOCUS}`}
               >
                 {t("buyOfficial")}

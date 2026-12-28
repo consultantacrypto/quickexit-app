@@ -5,6 +5,8 @@
  * Romanian URL. A permanent redirect has one target, so Accept-Language and
  * NEXT_LOCALE do not choose `/en` here. English stays on `/en/...`.
  * `/bmk` and `/dealeri` stay unprefixed: those paths are already canonical.
+ * `/media/listings/...` is a first-party image route with no locale page.
+ * It is not redirected at all: no `/ro` prefix and no host canonicalisation.
  *
  * The apex host only reaches this code after `quickexit.ro` is attached to
  * the deployment. Until then Vercel answers the apex with its own redirect.
@@ -60,6 +62,16 @@ function isUnprefixedCanonical(pathname: string): boolean {
   return pathname === "/bmk" || pathname === "/dealeri";
 }
 
+/**
+ * Public listing images (`/media/listings/{id}/{index}`) are served by a
+ * route outside `[locale]`. Prefixing `/ro` makes og:image and JSON-LD 404.
+ * The marketing page `/media` is not this path and still gains `/ro`.
+ */
+export function isPublicListingMediaPath(pathname: string): boolean {
+  const bare = stripTrailingSlash(pathname);
+  return bare === "/media/listings" || bare.startsWith("/media/listings/");
+}
+
 function isOutsideLocaleRouting(pathname: string): boolean {
   return (
     pathname === "/api" ||
@@ -113,6 +125,8 @@ export function requestUrlForRedirect(input: {
  * Query string is copied unchanged.
  */
 export function canonicalRedirectUrl(current: URL): URL | null {
+  if (isPublicListingMediaPath(current.pathname)) return null;
+
   const hostname = current.hostname.toLowerCase();
   const apex = hostname === APEX_HOST;
 
@@ -155,7 +169,12 @@ export function rewriteXDefaultLinkHeader(link: string): string {
       return full;
     }
     const bare = stripTrailingSlash(url.pathname);
-    if (isUnprefixedCanonical(bare) || hasLocalePrefix(bare) || isOutsideLocaleRouting(url.pathname)) {
+    if (
+      isUnprefixedCanonical(bare) ||
+      hasLocalePrefix(bare) ||
+      isOutsideLocaleRouting(url.pathname) ||
+      isPublicListingMediaPath(url.pathname)
+    ) {
       return full;
     }
     url.pathname = withDefaultLocale(bare);

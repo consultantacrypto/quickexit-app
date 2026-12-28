@@ -102,6 +102,14 @@ assert(
   "en media present",
 );
 assert(
+  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/servicii-media`),
+  "ro servicii-media present",
+);
+assert(
+  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/servicii-media`),
+  "en servicii-media present",
+);
+assert(
   staticEntries.every((e) => e.url.startsWith(PRODUCTION_SITE_URL)),
   "static urls are production canonical",
 );

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import type { PublicListingRow, SellerProfileRow } from "@/lib/listingSeo";
 import { formatEurAmount } from "@/lib/i18n/format";
+import { OFFER_HEARD_FROM_OPTIONS } from "@/lib/offerAttribution";
 import {
   labelBase,
   inputBase,
@@ -30,6 +31,8 @@ export type ListingModalsProps = {
   buyerPhone: string;
   buyerEmail: string;
   offerMessage: string;
+  offerHeardFrom: string;
+  onOfferHeardFromChange: (value: string) => void;
   offerPrice: number;
   minOffer: number;
   maxOffer: number;
@@ -74,6 +77,8 @@ export default function ListingModals({
   buyerPhone,
   buyerEmail,
   offerMessage,
+  offerHeardFrom,
+  onOfferHeardFromChange,
   offerPrice,
   minOffer,
   maxOffer,
@@ -490,6 +495,19 @@ export default function ListingModals({
                     rows={3}
                     className={`${inputBase} resize-none font-medium normal-case`}
                   />
+                  <select
+                    value={offerHeardFrom}
+                    onChange={(e) => onOfferHeardFromChange(e.target.value)}
+                    aria-label={t("modals.offer.heardFromLabel")}
+                    className={`${inputBase} normal-case`}
+                  >
+                    <option value="">{t("modals.offer.heardFromPlaceholder")}</option>
+                    {OFFER_HEARD_FROM_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {t(`modals.offer.heardFromOptions.${option}`)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <button

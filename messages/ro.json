@@ -13,7 +13,9 @@
     "signOut": "Ieși din cont",
     "signIn": "Intră în cont",
     "languageSwitcher": "Schimbă limba",
-    "wallets": "Portofele crypto"
+    "wallets": "Portofele crypto",
+    "techRecommended": "Tech recomandat",
+    "mediaServices": "Servicii media"
   },
   "Wallets": {
     "eyebrow": "Catalog",
@@ -213,6 +215,7 @@
     "finalizePayment": "Finalizează plata",
     "finalizePaymentLoading": "Se deschide plata…",
     "finalizePaymentError": "Nu am putut crea sesiunea de plată. Te rugăm să încerci din nou.",
+    "payWithUsdc": "Plătește cu USDC pe Base",
     "promoteWithMedia": "Promovează cu QuickExit Media",
     "mediaPaymentStatus": {
       "processing": "Plata a fost primită și este în curs de confirmare.",
@@ -345,7 +348,7 @@
     "publishListing": "Publică anunț",
     "backHome": "← Înapoi acasă",
     "sellerPackagesTitle": "Pachete pentru publicare anunț",
-    "socialPromoPromise": "Promovat în max. 1 oră de la plată, pentru plăți între 08:00 și 22:00. Înainte de 08:00 sau după 22:00, până la 09:00 (ora Bucureștiului): clip pe YouTube, TikTok, Instagram + post pe X",
+    "socialPromoPromise": "Anunțul tău apare pe YouTube, TikTok, Instagram și X în cel mult o oră de la plată (între 08:00 și 22:00). Dacă plătești noaptea, apare până la 09:00 dimineața.",
     "auctionSectionTitle": "Licitație deschisă 30 zile",
     "extendedVisibility": "Vizibilitate extinsă",
     "auctionListingFee": "Taxă listare licitație",
@@ -411,6 +414,25 @@
       "disclosure": "Nu vindem și nu ținem stoc: cumperi din magazinul oficial. Putem primi un comision, fără cost în plus pentru tine.",
       "cardCta": "Vezi {brand}",
       "seeAll": "Vezi toate portofelele crypto"
+    },
+    "tech": {
+      "title": "Tech & Roboți recomandați",
+      "titleHighlight": "Roboți",
+      "disclosure": "Unele linkuri din acest catalog sunt sau vor deveni linkuri de partener, marcate clar pe fiecare card. QuickExit poate primi un comision la achizițiile prin linkuri de partener, fără costuri suplimentare pentru tine. Produsele sunt vândute și livrate de magazinele oficiale sau partenere.",
+      "seeAll": "Vezi toate",
+      "partner": "Link partener",
+      "official": "Pagină oficială",
+      "emag": "Ofertă eMAG",
+      "pending": "În așteptarea aprobării",
+      "ctaBrand": "Vezi produsul la {brand}",
+      "ctaEmag": "Vezi produsul pe eMAG",
+      "shortTitles": {
+        "bluetti-apex-300": "BLUETTI Apex 300",
+        "eufymake-e1": "eufyMake E1",
+        "mammotion-luba-4-awd": "Mammotion LUBA 4 AWD",
+        "anker-solix-s2000": "Anker SOLIX S2000",
+        "roborock-saros-20": "Roborock Saros 20"
+      }
     },
     "capital": {
       "title": "Capital disponibil acum",
@@ -503,6 +525,7 @@
     },
     "details": "Detalii",
     "marketPrice": "Preț piață",
+    "askedPrice": "Preț inițial",
     "liquidityScore": "Scor Lichiditate",
     "highestOffer": "Cea mai mare ofertă",
     "favoriteAdd": "Adaugă „{title}” la favorite",
@@ -545,7 +568,33 @@
     "finalPublishTitle": "Publică cererea — 49 RON / 30 zile",
     "finalPublishSupport": "Anunțul tău de cumpărare va fi publicat timp de 30 de zile.",
     "finalPayCta": "Publică cererea — 49 RON / 30 zile",
+    "payWithUsdc": "Plătește cu USDC pe Base",
     "preparingPayment": "Se pregătește plata..."
+  },
+  "BaseUsdcCheckout": {
+    "payWithUsdc": "Plătește cu USDC pe Base",
+    "eyebrow": "Plată onchain",
+    "title": "USDC pe Base",
+    "subtitle": "Plătești taxa QuickExit în USDC pe Base. Cursul este blocat 15 minute. Stripe rămâne disponibil.",
+    "emailLabel": "E-mail pentru confirmare",
+    "emailPlaceholder": "nume@exemplu.ro",
+    "lockQuote": "Blochează suma USDC",
+    "lockingQuote": "Se blochează cursul…",
+    "quoteLine": "De plată: {usdc} USDC ({ron} RON)",
+    "quoteExpires": "Cursul este valabil până la {time}.",
+    "connectWallet": "Conectează {name}",
+    "connectFirst": "Conectează un wallet înainte de plată.",
+    "disconnect": "Deconectează",
+    "payNow": "Trimite USDC",
+    "paying": "Se procesează…",
+    "awaitingWallet": "Confirmă în wallet…",
+    "verifying": "Verificăm tranzacția…",
+    "cancel": "Înapoi la plata cu cardul",
+    "authRequired": "Sesiunea a expirat. Autentifică-te din nou.",
+    "createFailed": "Nu am putut pregăti plata USDC.",
+    "payFailed": "Plata USDC nu a putut fi trimisă.",
+    "verifyFailed": "Nu am putut confirma plata USDC.",
+    "confirmTimeout": "Confirmarea onchain a durat prea mult. Verifică wallet-ul și reîncearcă."
   },
   "Consent": {
     "bannerTitle": "Confidențialitatea ta contează",
@@ -619,7 +668,13 @@
     },
     "securePayments": "Plăți securizate prin Stripe pentru publicarea anunțurilor.",
     "visa": "VISA",
-    "mastercard": "MASTERCARD"
+    "mastercard": "MASTERCARD",
+    "backedBy": {
+      "label": "Susținut de programele pentru startupuri",
+      "cartesiaAlt": "Cartesia Startups",
+      "cloudflareAlt": "Cloudflare for Startups",
+      "amplitudeAlt": "Amplitude Startup Program"
+    }
   },
   "Kyc": {
     "bannerTitle": "Verificare cont recomandată",
@@ -713,6 +768,7 @@
       "back": "Înapoi",
       "backToPrice": "← Înapoi la preț",
       "payAndPublish": "Plătește și publică anunțul",
+      "payWithUsdc": "Plătește cu USDC pe Base",
       "preparingPayment": "Se pregătește plata..."
     },
     "validation": {
@@ -807,7 +863,7 @@
       "setWatchBox": "Ceas + Cutie"
     },
     "packages": {
-      "socialPromoPromise": "Promovat în max. 1 oră de la plată, pentru plăți între 08:00 și 22:00. Înainte de 08:00 sau după 22:00, până la 09:00 (ora Bucureștiului): clip pe YouTube, TikTok, Instagram + post pe X",
+      "socialPromoPromise": "Anunțul tău apare pe YouTube, TikTok, Instagram și X în cel mult o oră de la plată (între 08:00 și 22:00). Dacă plătești noaptea, apare până la 09:00 dimineața.",
       "economy": {
         "title": "Expunere Maximă",
         "duration": "30 zile",
@@ -1060,7 +1116,8 @@
     }
   },
   "ListingDetail": {
-    "socialPromoPromise": "Promovat în max. 1 oră de la plată, pentru plăți între 08:00 și 22:00. Înainte de 08:00 sau după 22:00, până la 09:00 (ora Bucureștiului): clip pe YouTube, TikTok, Instagram + post pe X",
+    "socialPromoBadge": "Promovat pe YouTube, TikTok, Instagram și X",
+    "socialPromoSellerCta": "Vrei și tu anunțul promovat? Listează pe quickexit.ro",
     "meta": {
       "unavailableTitle": "Anunț indisponibil | Quick Exit",
       "unavailableDescription": "Acest anunț nu este disponibil public momentan.",
@@ -1172,6 +1229,7 @@
     "pricing": {
       "potentialProfit": "Profit potențial",
       "marketPrice": "Preț estimat de piață",
+      "askedPrice": "Preț inițial",
       "exitPrice": "Preț de vânzare rapidă",
       "discountFromMarket": "Reducere față de piață: −{percent}%",
       "requestDetails": "Solicită detalii"
@@ -1220,11 +1278,16 @@
         "marketReference": "Referință piață",
         "estimatedSavings": "Economie estimată",
         "savingsLabel": "Economisești",
+        "versusOriginalPrice": "față de prețul inițial",
         "positionedCopy": "Preț poziționat sub referința de piață disponibilă.",
         "disclaimer": "Referințele pot varia în funcție de configurație, taxe, disponibilitate și documente."
       },
       "cta": {
         "primaryMakeOffer": "Fă o ofertă",
+        "primaryScheduleViewing": "Programează o vizionare",
+        "primaryScheduleViewingWhatsApp": "Programează vizionarea pe WhatsApp",
+        "secondaryLeaveNumber": "sau lasă-ne un număr",
+        "secondaryMakeOffer": "sau fă o ofertă",
         "primaryRequestDetails": "Solicită detalii",
         "primaryCatalogOffer": "Solicită prețul și disponibilitatea",
         "primaryAuction": "Trimite ofertă",
@@ -1232,7 +1295,9 @@
         "secondarySendOffer": "Trimite ofertă",
         "secondaryAuctionTerms": "Vezi condițiile licitației",
         "secondaryFinancing": "Calculează rata",
-        "otherOptions": "Alte opțiuni"
+        "otherOptions": "Alte opțiuni",
+        "scheduleViewingTestDrive": "sau test drive",
+        "scheduleViewingHint": "Alegi ziua și ora · te sunăm pentru confirmare"
       },
       "trust": {
         "title": "Încredere",
@@ -1259,12 +1324,17 @@
       "acceptSubmitFailed": "Nu am putut trimite confirmarea. Te rugăm să reîncerci.",
       "inquirySubmitFailed": "Nu am putut înregistra solicitarea. Te rugăm să reîncerci.",
       "inquiryInvalidPhone": "Introdu un număr de telefon valid.",
+      "viewingNameRequired": "Introdu numele.",
+      "viewingSlotRequired": "Alege când vrei vizionarea.",
+      "viewingDateInvalid": "Alege o zi validă.",
+      "viewingTimeInvalid": "Alege o oră validă.",
       "inquiryMessageTooLong": "Mesajul este prea lung.",
       "inquiryRateLimited": "Prea multe solicitări. Încearcă mai târziu.",
       "inquiryDuplicate": "Ai trimis deja o solicitare recentă pentru acest anunț.",
       "inquiryListingUnavailable": "Anunțul nu este disponibil.",
       "inquiryOriginRejected": "Cererea nu a putut fi validată.",
-      "inquiryConsentRequired": "Este necesar acordul pentru contact."
+      "inquiryConsentRequired": "Este necesar acordul pentru contact.",
+      "viewingWhatsAppFailed": "Nu am putut deschide WhatsApp. Lasă-ne un număr și te contactăm noi."
     },
     "safety": {
       "warning": "Nu trimite bani în avans și nu introduce datele cardului în linkuri primite de la alți utilizatori. Verifică activul și detaliile direct cu vânzătorul.",
@@ -1298,6 +1368,8 @@
     "mobileCta": {
       "label": "Acțiuni pentru acest anunț",
       "offerAria": "Fă o ofertă pentru acest anunț",
+      "scheduleViewingAria": "Programează o vizionare pentru acest anunț",
+      "scheduleViewingWhatsAppAria": "Programează vizionarea pe WhatsApp pentru acest anunț",
       "whatsappAria": "Deschide WhatsApp cu titlul și linkul anunțului"
     },
     "financing": {
@@ -1501,6 +1573,31 @@
         "successSent": "Solicitarea ta a fost înregistrată.",
         "successHqFallback": "Solicitarea ta a fost înregistrată."
       },
+      "viewing": {
+        "title": "Programează",
+        "titleHighlight": "o vizionare",
+        "intro": "Spune-ne când vrei să vezi „{title}”. Nu este o ofertă de preț.",
+        "nameLabel": "Nume",
+        "namePlaceholder": "Numele tău",
+        "phoneLabel": "Telefon",
+        "phonePlaceholder": "Număr de telefon",
+        "slotLabel": "Interval preferat",
+        "dateLabel": "Zi preferată",
+        "timeLabel": "Oră preferată",
+        "exactHint": "Poți alege o zi și o oră, sau un interval rapid.",
+        "successRefLabel": "Referință",
+        "slots": {
+          "today": "Azi",
+          "tomorrow": "Mâine",
+          "this_week": "Săptămâna asta"
+        },
+        "messageLabel": "Mesaj (opțional)",
+        "messagePlaceholder": "Detalii utile pentru vizionare",
+        "submitting": "Se trimite...",
+        "submit": "Trimite cererea de vizionare",
+        "successTitle": "Cerere înregistrată.",
+        "successBody": "Te sunăm pentru ora exactă."
+      },
       "offer": {
         "title": "Trimite",
         "titleHighlight": "ofertă",
@@ -1513,6 +1610,18 @@
         "phonePlaceholder": "Număr de telefon",
         "emailPlaceholder": "E-mail (opțional)",
         "messagePlaceholder": "Mesaj pentru vânzător (ex.: termeni de plată, termen de răspuns)...",
+        "heardFromLabel": "Cum ai aflat de QuickExit?",
+        "heardFromPlaceholder": "Cum ai aflat de QuickExit? (opțional)",
+        "heardFromOptions": {
+          "youtube": "YouTube",
+          "tiktok": "TikTok",
+          "instagram": "Instagram",
+          "facebook": "Facebook",
+          "x": "X (Twitter)",
+          "google": "Căutare Google",
+          "friend": "De la un prieten",
+          "other": "Altceva"
+        },
         "submitting": "Se trimite...",
         "submit": "Trimite oferta"
       }

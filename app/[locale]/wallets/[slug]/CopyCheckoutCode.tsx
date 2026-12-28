@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { reportWalletMeasure } from "@/lib/walletTrafficClient";
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
@@ -9,10 +10,14 @@ export default function CopyCheckoutCode({
   code,
   copyLabel,
   copiedLabel,
+  partner = null,
+  product = null,
 }: {
   code: string;
   copyLabel: string;
   copiedLabel: string;
+  partner?: string | null;
+  product?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
@@ -28,6 +33,15 @@ export default function CopyCheckoutCode({
       type="button"
       aria-label={`${copyLabel} ${code}`}
       onClick={() => {
+        if (partner) {
+          reportWalletMeasure({
+            eventType: "code_copy",
+            placement: "wallets_page",
+            partner,
+            product,
+            slotIndex: null,
+          });
+        }
         void navigator.clipboard.writeText(code).then(
           () => {
             setCopied(true);

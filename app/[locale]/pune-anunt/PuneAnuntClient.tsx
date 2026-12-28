@@ -10,6 +10,7 @@ import { Loader2, Search, Star, X } from "lucide-react";
 import CarBrandCombobox from "@/app/components/CarBrandCombobox";
 import CryptoPaymentFields from "@/app/components/CryptoPaymentFields";
 import SocialPromoPromise from "@/app/components/SocialPromoPromise";
+import BaseUsdcCheckoutGate from "@/app/components/base-usdc/BaseUsdcCheckoutGate";
 import {
   parseCryptoPayment,
   type CryptoAsset,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/cryptoPayment";
 import PublishDraftRecoveryDialog from "./PublishDraftRecoveryDialog";
 import { trackEvent } from "@/lib/analytics";
+import { resolveCheckoutAttribution } from "@/lib/offerAttribution";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
 import EvaluateTurnstile, { type EvaluateTurnstileHandle } from "@/components/EvaluateTurnstile";
 import { isEvaluateTurnstileUiEnabled } from "@/lib/turnstilePublic";
@@ -166,6 +168,9 @@ export default function PuneAnuntClient({ initialPackage }: PuneAnuntClientProps
 
   const [isSaving, setIsSaving] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const checkoutMethodRef = useRef<"stripe" | "base">("stripe");
+  const [baseUsdcListingId, setBaseUsdcListingId] = useState<string | null>(null);
+  const [baseUsdcOpen, setBaseUsdcOpen] = useState(false);
   const [hasTrackedStart, setHasTrackedStart] = useState(false);
   const [flowError, setFlowError] = useState<string | null>(null);
   const [listingTurnstileToken, setListingTurnstileToken] = useState<string | null>(null);
@@ -1048,6 +1053,14 @@ export default function PuneAnuntClient({ initialPackage }: PuneAnuntClientProps
 
     const mediaForCheckout =
       mediaCheckoutEnabled && effectiveMediaPackage !== null ? effectiveMediaPackage : null;
+
+    if (checkoutMethodRef.current === "base") {
+      setBaseUsdcListingId(listingId);
+      setBaseUsdcOpen(true);
+      setIsSaving(false);
+      return;
+    }
+
     const checkoutBody: Record<string, unknown> = {
       priceId,
       listingId,
@@ -1059,6 +1072,8 @@ export default function PuneAnuntClient({ initialPackage }: PuneAnuntClientProps
       // Non-authoritative fingerprint only — server quote remains source of truth.
       checkoutBody.expectedMediaAmountRon = mediaQuote.amountRon;
     }
+    const checkoutAttribution = resolveCheckoutAttribution();
+    if (checkoutAttribution) checkoutBody.attribution = checkoutAttribution;
 
     const res = await fetch("/api/stripe/checkout", {
       method: "POST",
@@ -3013,12 +3028,47 @@ export default function PuneAnuntClient({ initialPackage }: PuneAnuntClientProps
 
               <button
                 type="button"
-                onClick={handleFinalSubmit}
+                onClick={() => {
+                  checkoutMethodRef.current = "stripe";
+                  void handleFinalSubmit();
+                }}
                 disabled={isSaving || mediaBlocksCheckout}
                 className="w-full bg-black py-5 text-[#FFD100] border-[3px] border-black rounded-2xl font-black uppercase tracking-widest text-sm italic transition-transform hover:scale-[1.01] shadow-[8px_8px_0_0_rgba(0,0,0,1)] active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:scale-100"
               >
                 {isSaving ? tPost("actions.preparingPayment") : tPost("actions.payAndPublish")}
               </button>
+
+              {baseUsdcListingId && baseUsdcOpen ? (
+                <BaseUsdcCheckoutGate
+                  open
+                  type="listing"
+                  listingId={baseUsdcListingId}
+                  mediaPackage={
+                    mediaCheckoutEnabled && effectiveMediaPackage !== null
+                      ? effectiveMediaPackage
+                      : null
+                  }
+                  locale={locale}
+                  onOpen={() => setBaseUsdcOpen(true)}
+                  onCancel={() => setBaseUsdcOpen(false)}
+                  onPaid={() => {
+                    window.location.href = `/dashboard?payment=success&type=listing&listingId=${baseUsdcListingId}`;
+                  }}
+                />
+              ) : (
+                <BaseUsdcCheckoutGate
+                  open={false}
+                  type="listing"
+                  listingId={baseUsdcListingId ?? undefined}
+                  locale={locale}
+                  onOpen={() => {
+                    checkoutMethodRef.current = "base";
+                    void handleFinalSubmit();
+                  }}
+                  onCancel={() => setBaseUsdcOpen(false)}
+                  onPaid={() => undefined}
+                />
+              )}
 
               {mediaBlocksCheckout ? (
                 <button
@@ -3032,6 +3082,7 @@ export default function PuneAnuntClient({ initialPackage }: PuneAnuntClientProps
                         mediaPackage: null,
                       }),
                     );
+                    checkoutMethodRef.current = "stripe";
                     void handleFinalSubmit();
                   }}
                   disabled={isSaving}

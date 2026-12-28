@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations, useLocale } from "next-intl";
 import { Link, useRouter } from "@/src/i18n/navigation";
-import { MessagesSquare, Loader2 } from "lucide-react";
+import { Calendar, MessagesSquare, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import AuthModal from "@/app/components/AuthModal";
 import AdCard from "@/app/components/AdCard";
@@ -17,8 +17,9 @@ import { parseListingOfferCount } from "@/utils/auctionListingUi";
 import { buildSocialShareKit } from "@/lib/socialShare";
 import { trackEvent } from "@/lib/analytics";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
-import { resolveOfferAttribution } from "@/lib/offerAttribution";
+import { resolveOfferSubmitAttribution, resolveViewingAttribution } from "@/lib/offerAttribution";
 import { reportListingTrafficClick, reportListingTrafficLead } from "@/lib/listingTrafficClient";
+import { readOrCreateVisitSessionId } from "@/lib/listingTrafficSession";
 import { isListingOfferDeepLink } from "@/lib/offerDeepLink";
 import { insertListingOfferRow } from "@/lib/listingOfferInsert";
 import { categoryLabelToTrackingKey } from "@/lib/evaluationTracking";
@@ -30,11 +31,13 @@ import {
   getNumberLocale,
 } from "@/lib/i18n/format";
 import { getListingKeyFacts } from "@/lib/listingKeyFacts";
-import { getListingPriceAdvantage } from "@/lib/listingPriceAdvantage";
 import { getListingCtaMode, isOfferFirstListingCta } from "@/lib/listingCta";
 import {
   adCardPricingProps,
+  hasPublicMarketComparison,
   isValidPrice,
+  publicAskedPrice,
+  publicListingPriceAdvantage,
 } from "@/lib/listingPrice";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { readVerifiedQe } from "@/lib/verifiedQe";
@@ -76,6 +79,12 @@ import { isCatalogOffer } from "@/lib/listingInventory";
 import { isListingMobileCtaEligible } from "@/lib/listingWhatsApp";
 import PremiumSellerCard from "./PremiumSellerCard";
 import StickyContactBar from "./StickyContactBar";
+import ViewingRequestModal, { type ViewingSlotValue } from "./ViewingRequestModal";
+import {
+  bucharestISODate,
+  listingCategoryIsAuto,
+  slotForPreferredDate,
+} from "@/lib/viewingSchedule";
 
 const ListingModals = dynamic(() => import("./ListingModals"), {
   ssr: false,
@@ -317,6 +326,7 @@ export default function AnuntClient({
     [adData.category, adData.sale_strategy, locale],
   );
   const listingViewOnceRef = useRef(false);
+  const whatsappLock = useRef(false);
 
   const fm = useMemo(
     () => getFutureMobilityDetails(adData.details),
@@ -376,6 +386,7 @@ export default function AnuntClient({
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [offerMessage, setOfferMessage] = useState("");
+  const [offerHeardFrom, setOfferHeardFrom] = useState("");
   const [isSubmittingOffer, setIsSubmittingOffer] = useState(false);
   const [offerSuccess, setOfferSuccess] = useState(false);
   const [offerActionMessage, setOfferActionMessage] = useState<{ type: "error"; text: string } | null>(null);
@@ -392,6 +403,30 @@ export default function AnuntClient({
   const [isSubmittingInquiry, setIsSubmittingInquiry] = useState(false);
   const [inquirySuccess, setInquirySuccess] = useState(false);
   const [inquiryActionMessage, setInquiryActionMessage] = useState<{ type: "error"; text: string } | null>(null);
+  const [viewingOpen, setViewingOpen] = useState(false);
+  const [viewingName, setViewingName] = useState("");
+  const [viewingPhone, setViewingPhone] = useState("");
+  const [viewingSlot, setViewingSlot] = useState<ViewingSlotValue | "">("");
+  const [viewingMessage, setViewingMessage] = useState("");
+  const [viewingConsent, setViewingConsent] = useState(false);
+  const [isSubmittingViewing, setIsSubmittingViewing] = useState(false);
+  const [viewingSuccess, setViewingSuccess] = useState(false);
+  const [viewingActionMessage, setViewingActionMessage] = useState<{ type: "error"; text: string } | null>(null);
+  const [scheduleLeadOpen, setScheduleLeadOpen] = useState(false);
+  const [scheduleName, setScheduleName] = useState("");
+  const [schedulePhone, setSchedulePhone] = useState("");
+  const [scheduleSlot, setScheduleSlot] = useState<ViewingSlotValue | "">("");
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [scheduleTime, setScheduleTime] = useState("");
+  const [scheduleMessage, setScheduleMessage] = useState("");
+  const [scheduleConsent, setScheduleConsent] = useState(false);
+  const [isSubmittingScheduleLead, setIsSubmittingScheduleLead] = useState(false);
+  const [scheduleLeadSuccess, setScheduleLeadSuccess] = useState(false);
+  const [scheduleLeadRef, setScheduleLeadRef] = useState<string | null>(null);
+  const [scheduleLeadActionMessage, setScheduleLeadActionMessage] = useState<{
+    type: "error";
+    text: string;
+  } | null>(null);
 
   const router = useRouter();
   const [isOpeningRoom, setIsOpeningRoom] = useState(false);
@@ -558,14 +593,14 @@ export default function AnuntClient({
     return () => window.clearTimeout(timer);
   }, [canUseClassicOfferFlow, openOfferModal]);
 
-  const insertOfferRow = async (row: Record<string, unknown>) => {
+  const insertOfferRow = async (row: Record<string, unknown>, heardFrom?: string | null) => {
     const result = await insertListingOfferRow(
       async (payload) => {
         const { error } = await supabase.from("listing_offers").insert(payload);
         return { error };
       },
       row,
-      resolveOfferAttribution(),
+      resolveOfferSubmitAttribution(heardFrom),
     );
     return result.error;
   };
@@ -586,7 +621,7 @@ export default function AnuntClient({
         buyer_email: buyerEmail,
         message: offerMessage,
         status: "new",
-      });
+      }, offerHeardFrom);
       if (error) throw error;
       reportListingTrafficLead("offer");
       trackEvent("submit_listing_offer", {
@@ -602,6 +637,7 @@ export default function AnuntClient({
       setBuyerPhone("");
       setBuyerEmail("");
       setOfferMessage("");
+      setOfferHeardFrom("");
     } catch (err) {
       console.error(err);
       setOfferActionMessage({
@@ -751,7 +787,9 @@ export default function AnuntClient({
     timeLeft: t("detailV2.keyFacts.labels.timeLeft"),
   };
   const keyFacts = getListingKeyFacts(adData, locale, keyFactLabels);
-  const priceAdvantage = getListingPriceAdvantage(adData);
+  const askedPrice = publicAskedPrice(adData.details, adData.exit_price);
+  const formattedAskedPrice = formatListingPrice(askedPrice);
+  const priceAdvantage = publicListingPriceAdvantage(adData);
   const catalogOffer = isCatalogOffer(adData.listing_kind);
   const ctaMode = getListingCtaMode({
     category: adData.category ?? null,
@@ -764,9 +802,21 @@ export default function AnuntClient({
     ctaMode,
     canUseClassicOfferFlow,
   });
+  const scheduleViewingCta = adData.scheduleViewingCta === true;
+  const scheduleTestDrive = listingCategoryIsAuto(adData.category);
+  const primaryOfferLabel = scheduleViewingCta
+    ? t("detailV2.cta.primaryScheduleViewingWhatsApp")
+    : t("detailV2.cta.primaryMakeOffer");
+  const offerAriaLabel = scheduleViewingCta
+    ? t("mobileCta.scheduleViewingWhatsAppAria")
+    : t("mobileCta.offerAria");
   const showMobileCta = isListingMobileCtaEligible(adData);
 
   const onMobileMakeOffer = () => {
+    if (scheduleViewingCta) {
+      void scheduleViewingOnWhatsApp("mobile_sticky_bar");
+      return;
+    }
     trackEvent("click_listing_offer_sticky", {
       listing_id: adData.id,
       category: adData.category || "unknown",
@@ -948,6 +998,158 @@ export default function AnuntClient({
     setInquiryActionMessage(null);
   };
 
+  const openScheduleViewing = () => {
+    void openViewingModal();
+  };
+
+  const openViewingModal = () => {
+    setViewingOpen(true);
+    setViewingSuccess(false);
+    setViewingActionMessage(null);
+  };
+
+  const viewingErrorCopy = (errorCode: unknown) => {
+    if (errorCode === "invalid_phone") return t("errors.inquiryInvalidPhone");
+    if (errorCode === "name_required") return t("errors.viewingNameRequired");
+    if (errorCode === "invalid_slot") return t("errors.viewingSlotRequired");
+    if (errorCode === "invalid_date") return t("errors.viewingDateInvalid");
+    if (errorCode === "invalid_time") return t("errors.viewingTimeInvalid");
+    if (errorCode === "consent_required") return t("errors.inquiryConsentRequired");
+    if (errorCode === "message_too_long") return t("errors.inquiryMessageTooLong");
+    if (errorCode === "rate_limited") return t("errors.inquiryRateLimited");
+    if (errorCode === "duplicate_inquiry") return t("errors.inquiryDuplicate");
+    if (errorCode === "own_listing") return t("errors.ownListing");
+    if (errorCode === "listing_unavailable") return t("errors.inquiryListingUnavailable");
+    if (errorCode === "origin_rejected") return t("errors.inquiryOriginRejected");
+    return t("errors.inquirySubmitFailed");
+  };
+
+  const scheduleViewingOnWhatsApp = async (source: "listing_detail" | "mobile_sticky_bar") => {
+    if (whatsappLock.current) return;
+    whatsappLock.current = true;
+    trackEvent("click_schedule_viewing_whatsapp", {
+      listing_id: adData.id,
+      category: adData.category || "unknown",
+      interaction_source: source,
+    });
+    const showForm = () => {
+      openScheduleViewing();
+      setViewingActionMessage({ type: "error", text: t("errors.viewingWhatsAppFailed") });
+    };
+    try {
+      let sessionId: string | null = null;
+      try {
+        sessionId = readOrCreateVisitSessionId(window.sessionStorage, () => crypto.randomUUID());
+      } catch {
+        sessionId = null;
+      }
+      const attribution = resolveViewingAttribution();
+      const response = await fetch(`/api/listings/${adData.id}/viewing-whatsapp`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locale: locale === "en" ? "en" : "ro",
+          session_id: sessionId,
+          path: window.location.pathname,
+          utm: attribution.utm,
+          attribution_first: attribution.attribution_first,
+          attribution_last: attribution.attribution_last,
+          heard_from: attribution.heard_from,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as { href?: unknown } | null;
+      if (!response.ok || typeof payload?.href !== "string" || !payload.href.startsWith("https://wa.me/")) {
+        showForm();
+        return;
+      }
+      const opened = window.open(payload.href, "_blank", "noopener,noreferrer");
+      if (!opened) window.location.assign(payload.href);
+    } catch {
+      showForm();
+    } finally {
+      whatsappLock.current = false;
+    }
+  };
+
+  const submitViewingRequest = async () => {
+    if (!viewingName.trim()) {
+      setViewingActionMessage({ type: "error", text: t("errors.viewingNameRequired") });
+      return;
+    }
+    if (!viewingPhone.trim()) {
+      setViewingActionMessage({ type: "error", text: t("errors.inquiryInvalidPhone") });
+      return;
+    }
+    if (!viewingSlot) {
+      setViewingActionMessage({ type: "error", text: t("errors.viewingSlotRequired") });
+      return;
+    }
+    if (!viewingConsent) {
+      setViewingActionMessage({ type: "error", text: t("errors.inquiryConsentRequired") });
+      return;
+    }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const attribution = resolveViewingAttribution();
+    setIsSubmittingViewing(true);
+    setViewingActionMessage(null);
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+    try {
+      const response = await fetch(`/api/listings/${adData.id}/inquiry`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers,
+        body: JSON.stringify({
+          kind: "viewing",
+          name: viewingName,
+          phone: viewingPhone,
+          preferred_slot: viewingSlot,
+          message: viewingMessage,
+          consent: viewingConsent,
+          locale: locale === "en" ? "en" : "ro",
+          utm: attribution.utm,
+          attribution_first: attribution.attribution_first,
+          attribution_last: attribution.attribution_last,
+          heard_from: attribution.heard_from,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw Object.assign(new Error("viewing_failed"), {
+          errorCode: payload?.error_code,
+        });
+      }
+      setViewingSuccess(true);
+      reportListingTrafficLead("inquiry");
+      setViewingName("");
+      setViewingPhone("");
+      setViewingSlot("");
+      setViewingMessage("");
+      setViewingConsent(false);
+      trackEvent("submit_viewing_request", {
+        listing_id: adData.id,
+        category: adData.category || "unknown",
+        status: "recorded",
+      });
+    } catch (err) {
+      const errorCode =
+        err && typeof err === "object" && "errorCode" in err
+          ? (err as { errorCode?: unknown }).errorCode
+          : null;
+      setViewingActionMessage({
+        type: "error",
+        text: viewingErrorCopy(errorCode),
+      });
+    } finally {
+      setIsSubmittingViewing(false);
+    }
+  };
+
   const inquiryErrorCopy = (errorCode: unknown) => {
     if (errorCode === "invalid_phone") return t("errors.inquiryInvalidPhone");
     if (errorCode === "message_too_long") return t("errors.inquiryMessageTooLong");
@@ -1021,14 +1223,125 @@ export default function AnuntClient({
     }
   };
 
+  const openScheduleLeadModal = () => {
+    setScheduleLeadOpen(true);
+    setScheduleLeadSuccess(false);
+    setScheduleLeadRef(null);
+    setScheduleLeadActionMessage(null);
+  };
+
+  const onScheduleSlotChange = (value: ViewingSlotValue) => {
+    setScheduleSlot(value);
+    if (value === "today") setScheduleDate(bucharestISODate());
+    else if (value === "tomorrow") setScheduleDate(bucharestISODate(new Date(), 1));
+    else setScheduleDate("");
+  };
+
+  const onScheduleDateChange = (value: string) => {
+    setScheduleDate(value);
+    const derived = value ? slotForPreferredDate(value) : null;
+    if (derived) setScheduleSlot(derived);
+  };
+
+  const submitScheduleLead = async () => {
+    if (!scheduleName.trim()) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.viewingNameRequired") });
+      return;
+    }
+    if (!schedulePhone.trim()) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.inquiryInvalidPhone") });
+      return;
+    }
+    if (!scheduleSlot && !scheduleDate) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.viewingSlotRequired") });
+      return;
+    }
+    if (!scheduleConsent) {
+      setScheduleLeadActionMessage({ type: "error", text: t("errors.inquiryConsentRequired") });
+      return;
+    }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const attribution = resolveViewingAttribution();
+    setIsSubmittingScheduleLead(true);
+    setScheduleLeadActionMessage(null);
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+    const slot =
+      scheduleSlot ||
+      (scheduleDate ? slotForPreferredDate(scheduleDate) : null) ||
+      "this_week";
+    try {
+      const response = await fetch(`/api/listings/${adData.id}/viewing-request`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers,
+        body: JSON.stringify({
+          kind: "viewing",
+          name: scheduleName,
+          phone: schedulePhone,
+          preferred_slot: slot,
+          preferred_date: scheduleDate || null,
+          preferred_time: scheduleTime || null,
+          message: scheduleMessage,
+          consent: scheduleConsent,
+          locale: locale === "en" ? "en" : "ro",
+          utm: attribution.utm,
+          attribution_first: attribution.attribution_first,
+          attribution_last: attribution.attribution_last,
+          heard_from: attribution.heard_from,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error_code?: unknown;
+        ref?: unknown;
+      } | null;
+      if (!response.ok) {
+        throw Object.assign(new Error("schedule_lead_failed"), {
+          errorCode: payload?.error_code,
+        });
+      }
+      setScheduleLeadRef(typeof payload?.ref === "string" ? payload.ref : null);
+      setScheduleLeadSuccess(true);
+      reportListingTrafficLead("inquiry");
+      setScheduleName("");
+      setSchedulePhone("");
+      setScheduleSlot("");
+      setScheduleDate("");
+      setScheduleTime("");
+      setScheduleMessage("");
+      setScheduleConsent(false);
+      trackEvent("submit_schedule_viewing_lead", {
+        listing_id: adData.id,
+        category: adData.category || "unknown",
+        status: "recorded",
+      });
+    } catch (err) {
+      const errorCode =
+        err && typeof err === "object" && "errorCode" in err
+          ? (err as { errorCode?: unknown }).errorCode
+          : null;
+      setScheduleLeadActionMessage({
+        type: "error",
+        text: viewingErrorCopy(errorCode),
+      });
+    } finally {
+      setIsSubmittingScheduleLead(false);
+    }
+  };
+
   const cryptoNotice = readListingCryptoPayment(adData);
   const renderConversionPanel = () => (
     <div className="rounded-[2rem] border-[3px] border-black bg-white p-5 shadow-[10px_10px_0_0_rgba(0,0,0,0.95)] md:p-6 md:shadow-[12px_12px_0_0_#FFD100]">
       <div className="mb-4 space-y-2.5">
-        {!priceAdvantage &&
+        {!askedPrice &&
+        !priceAdvantage &&
         !isFmOrderLike &&
         isEvaluatedPricing &&
-        isValidPrice(adData.market_price) ? (
+        hasPublicMarketComparison(adData) ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
             <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
               {t("pricing.marketPrice")}
@@ -1040,6 +1353,16 @@ export default function AnuntClient({
         ) : null}
         {(hasValidFmPrice || (!isFmOrderLike && hasValidExitPrice)) ? (
           <div className="flex w-full flex-col gap-0.5">
+            {formattedAskedPrice ? (
+              <p className="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+                  {t("pricing.askedPrice")}
+                </span>
+                <span className="font-black italic opacity-35 line-through [font-size:clamp(1rem,3vw,1.25rem)]">
+                  {formattedAskedPrice}
+                </span>
+              </p>
+            ) : null}
             <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
               {isFmOrderLike && hasValidFmPrice
                 ? t("futureMobility.guidancePriceFrom")
@@ -1050,7 +1373,7 @@ export default function AnuntClient({
             </span>
           </div>
         ) : null}
-        {showDiscount && !priceAdvantage ? (
+        {showDiscount && !priceAdvantage && askedPrice == null ? (
           <div className="inline-flex rounded-md border border-black/80 bg-black px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#FFD100]">
             {t("pricing.discountFromMarket", {
               percent: Math.round(Number(adData.discount)),
@@ -1102,6 +1425,7 @@ export default function AnuntClient({
         locale={locale}
         labels={{
           marketReference: t("detailV2.priceAdvantage.marketReference"),
+          versusOriginalPrice: t("detailV2.priceAdvantage.versusOriginalPrice"),
           disclaimer: t("detailV2.priceAdvantage.disclaimer"),
           savingsLabel: t("detailV2.priceAdvantage.savingsLabel"),
         }}
@@ -1110,7 +1434,37 @@ export default function AnuntClient({
       <div className="space-y-2.5">
         <button
           type="button"
+          data-schedule-viewing-lead=""
           onClick={() => {
+            trackEvent("click_schedule_viewing_lead", {
+              listing_id: adData.id,
+              category: adData.category || "unknown",
+              interaction_source: "listing_detail",
+            });
+            openScheduleLeadModal();
+          }}
+          className="w-full rounded-2xl border-[3px] border-black bg-[#FFD100] px-4 py-3.5 text-black shadow-[4px_4px_0_0_#000] transition duration-150 hover:brightness-105 motion-reduce:transition-none"
+        >
+          <span className="flex items-center justify-center gap-2 text-sm font-black uppercase tracking-wider">
+            <Calendar className="h-4 w-4 shrink-0" aria-hidden />
+            {t("detailV2.cta.primaryScheduleViewing")}
+          </span>
+          {scheduleTestDrive ? (
+            <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide">
+              {t("detailV2.cta.scheduleViewingTestDrive")}
+            </span>
+          ) : null}
+        </button>
+        <p className="text-center text-[11px] font-semibold leading-relaxed text-neutral-700">
+          {t("detailV2.cta.scheduleViewingHint")}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            if (scheduleViewingCta) {
+              void scheduleViewingOnWhatsApp("listing_detail");
+              return;
+            }
             if (offerFirstCta) {
               trackEvent("click_listing_offer", {
                 listing_id: adData.id,
@@ -1154,8 +1508,10 @@ export default function AnuntClient({
           }}
           className="w-full rounded-2xl border-[3px] border-black bg-black py-3.5 font-black uppercase tracking-wider text-[#FFD100] shadow-[5px_5px_0_0_#000] transition duration-150 hover:brightness-110 motion-reduce:transition-none md:py-4 md:text-sm"
         >
-          {offerFirstCta
-            ? t("detailV2.cta.primaryMakeOffer")
+          {scheduleViewingCta
+            ? primaryOfferLabel
+            : offerFirstCta
+            ? primaryOfferLabel
             : ctaMode === "catalog_offer"
             ? t("detailV2.cta.primaryCatalogOffer")
             : ctaMode === "auction"
@@ -1164,6 +1520,39 @@ export default function AnuntClient({
               ? t("detailV2.cta.primaryOnOrder")
               : t("detailV2.cta.primaryRequestDetails")}
         </button>
+        {scheduleViewingCta ? (
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent("click_schedule_viewing", {
+                listing_id: adData.id,
+                category: adData.category || "unknown",
+                interaction_source: "listing_detail",
+              });
+              openScheduleViewing();
+            }}
+            className="block w-full py-1 text-center text-sm font-bold text-neutral-800 underline decoration-black/40 underline-offset-4 transition hover:text-black"
+          >
+            {t("detailV2.cta.secondaryLeaveNumber")}
+          </button>
+        ) : null}
+        {scheduleViewingCta && canUseClassicOfferFlow ? (
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent("click_listing_offer", {
+                listing_id: adData.id,
+                category: adData.category || "unknown",
+                interaction_source: "listing_detail",
+                source: "viewing_secondary",
+              });
+              openOfferModal();
+            }}
+            className="block w-full py-1 text-center text-sm font-bold text-neutral-800 underline decoration-black/40 underline-offset-4 transition hover:text-black"
+          >
+            {t("detailV2.cta.secondaryMakeOffer")}
+          </button>
+        ) : null}
 
         {(ctaMode === "auto_financing" || ctaMode === "on_order") &&
         showFinancingCalculator &&
@@ -1405,7 +1794,15 @@ export default function AnuntClient({
                 {renderTitle(listingTitle)}
               </h1>
               {showSocialPromo ? (
-                <SocialPromoPromise text={t("socialPromoPromise")} className="mt-3" />
+                <div className="mt-3 space-y-2">
+                  <SocialPromoPromise text={t("socialPromoBadge")} />
+                  <Link
+                    href="/pune-anunt"
+                    className="inline-block max-w-full py-1 text-xs font-semibold leading-snug text-neutral-600 underline decoration-neutral-400 underline-offset-2 transition-colors hover:text-black hover:decoration-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  >
+                    {t("socialPromoSellerCta")}
+                  </Link>
+                </div>
               ) : null}
               {fm ? <FutureMobilityAvailabilityLine fm={fm} /> : null}
             </div>
@@ -1714,6 +2111,8 @@ export default function AnuntClient({
             buyerPhone={buyerPhone}
             buyerEmail={buyerEmail}
             offerMessage={offerMessage}
+            offerHeardFrom={offerHeardFrom}
+            onOfferHeardFromChange={setOfferHeardFrom}
             offerPrice={offerPrice}
             minOffer={minOffer}
             maxOffer={maxOffer}
@@ -1745,6 +2144,61 @@ export default function AnuntClient({
             }}
           />
         ) : null}
+        {viewingOpen ? (
+          <ViewingRequestModal
+            title={listingTitle.trim() || t("meta.listingFallback")}
+            name={viewingName}
+            phone={viewingPhone}
+            slot={viewingSlot}
+            message={viewingMessage}
+            consent={viewingConsent}
+            success={viewingSuccess}
+            submitting={isSubmittingViewing}
+            actionMessage={viewingActionMessage}
+            onNameChange={setViewingName}
+            onPhoneChange={setViewingPhone}
+            onSlotChange={setViewingSlot}
+            onMessageChange={setViewingMessage}
+            onConsentChange={setViewingConsent}
+            onSubmit={() => void submitViewingRequest()}
+            onClose={() => setViewingOpen(false)}
+            onSuccessClose={() => {
+              setViewingOpen(false);
+              setViewingSuccess(false);
+            }}
+          />
+        ) : null}
+        {scheduleLeadOpen ? (
+          <ViewingRequestModal
+            title={listingTitle.trim() || t("meta.listingFallback")}
+            name={scheduleName}
+            phone={schedulePhone}
+            slot={scheduleSlot}
+            message={scheduleMessage}
+            consent={scheduleConsent}
+            success={scheduleLeadSuccess}
+            submitting={isSubmittingScheduleLead}
+            actionMessage={scheduleLeadActionMessage}
+            showExactSchedule
+            exactDate={scheduleDate}
+            exactTime={scheduleTime}
+            reference={scheduleLeadRef}
+            onNameChange={setScheduleName}
+            onPhoneChange={setSchedulePhone}
+            onSlotChange={onScheduleSlotChange}
+            onExactDateChange={onScheduleDateChange}
+            onExactTimeChange={setScheduleTime}
+            onMessageChange={setScheduleMessage}
+            onConsentChange={setScheduleConsent}
+            onSubmit={() => void submitScheduleLead()}
+            onClose={() => setScheduleLeadOpen(false)}
+            onSuccessClose={() => {
+              setScheduleLeadOpen(false);
+              setScheduleLeadSuccess(false);
+              setScheduleLeadRef(null);
+            }}
+          />
+        ) : null}
       </div>
 
       {showMobileCta ? (
@@ -1753,13 +2207,28 @@ export default function AnuntClient({
           listingTitle={listingTitle.trim() || t("meta.listingFallback")}
           exitPrice={isValidPrice(adData.exit_price) ? Number(adData.exit_price) : null}
           locale={locale}
-          offerLabel={t("detailV2.cta.primaryMakeOffer")}
-          offerAriaLabel={t("mobileCta.offerAria")}
+          offerLabel={primaryOfferLabel}
+          offerAriaLabel={offerAriaLabel}
           whatsappLabel={t("premiumSeller.whatsapp")}
           whatsappAriaLabel={t("mobileCta.whatsappAria")}
           barLabel={t("mobileCta.label")}
+          scheduleLabel={t("detailV2.cta.primaryScheduleViewing")}
+          scheduleSubtitle={
+            scheduleTestDrive ? t("detailV2.cta.scheduleViewingTestDrive") : undefined
+          }
+          scheduleAriaLabel={t("mobileCta.scheduleViewingAria")}
+          onScheduleViewing={() => {
+            trackEvent("click_schedule_viewing_lead", {
+              listing_id: adData.id,
+              category: adData.category || "unknown",
+              interaction_source: "mobile_sticky_bar",
+            });
+            openScheduleLeadModal();
+          }}
           suspended={
             Boolean(activeModal) ||
+            viewingOpen ||
+            scheduleLeadOpen ||
             financingModalOpen ||
             imageLightboxOpen ||
             showAuthModal

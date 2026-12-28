@@ -170,15 +170,22 @@ async function main() {
   const ro = JSON.parse(readFileSync(resolve("messages/ro.json"), "utf8"));
   const en = JSON.parse(readFileSync(resolve("messages/en.json"), "utf8"));
 
+  const roListing = (ro as { ListingDetail: Record<string, unknown> }).ListingDetail;
+  const enListing = (en as { ListingDetail: Record<string, unknown> }).ListingDetail;
+  assert(roListing.socialPromoBadge === social.SOCIAL_PROMO_BADGE_RO, "RO buyer badge matches the approved sentence");
+  assert(enListing.socialPromoBadge === social.SOCIAL_PROMO_BADGE_EN, "EN buyer badge matches the translation");
   assert(
-    (ro as { ListingDetail: { socialPromoPromise: string } }).ListingDetail.socialPromoPromise ===
-      social.SOCIAL_PROMO_PROMISE_RO,
-    "RO copy matches the approved sentence",
+    roListing.socialPromoSellerCta === social.SOCIAL_PROMO_SELLER_CTA_RO,
+    "RO seller CTA matches",
   );
   assert(
-    (en as { ListingDetail: { socialPromoPromise: string } }).ListingDetail.socialPromoPromise ===
-      social.SOCIAL_PROMO_PROMISE_EN,
-    "EN copy matches the translation",
+    enListing.socialPromoSellerCta === social.SOCIAL_PROMO_SELLER_CTA_EN,
+    "EN seller CTA matches",
+  );
+  assert(!("socialPromoPromise" in roListing) && !("socialPromoPromise" in enListing), "buyer listing copy drops the timing promise");
+  assert(
+    !String(roListing.socialPromoBadge).includes("08:00") && !String(enListing.socialPromoBadge).includes("08:00"),
+    "buyer badge does not name the payment window",
   );
   assert(
     social.listingShowsSocialPromo({
@@ -263,15 +270,28 @@ async function main() {
   const proposed = "consultantacrypto-ro-zvkmya+qe-paid@mail.grokbot.com";
   assert(promo.parsePromoNotifyEmail(proposed) === proposed, "plus address is accepted");
   assert(promo.parsePromoNotifyEmail("not-an-email") === null, "invalid address is rejected");
-  assert(social.SOCIAL_PROMO_PROMISE_RO.includes("22:00") && social.SOCIAL_PROMO_PROMISE_RO.includes("09:00"), "RO names the cutoff");
-  assert(social.SOCIAL_PROMO_PROMISE_EN.includes("22:00") && social.SOCIAL_PROMO_PROMISE_EN.includes("09:00"), "EN names the cutoff");
+  assert(
+    social.SOCIAL_PROMO_PROMISE_RO.includes("08:00") &&
+      social.SOCIAL_PROMO_PROMISE_RO.includes("22:00") &&
+      social.SOCIAL_PROMO_PROMISE_RO.includes("09:00"),
+    "RO names the cutoff",
+  );
+  assert(
+    social.SOCIAL_PROMO_PROMISE_EN.includes("08:00") &&
+      social.SOCIAL_PROMO_PROMISE_EN.includes("22:00") &&
+      social.SOCIAL_PROMO_PROMISE_EN.includes("09:00"),
+    "EN names the cutoff",
+  );
+  const listingUi = readFileSync(resolve("app/[locale]/anunt/[id]/AnuntClient.tsx"), "utf8");
+  assert(listingUi.includes('t("socialPromoBadge")'), "listing page shows the buyer badge");
+  assert(listingUi.includes('t("socialPromoSellerCta")'), "listing page shows the seller CTA");
+  assert(listingUi.includes('href="/pune-anunt"'), "seller CTA links to the publish flow");
+  assert(!listingUi.includes('t("socialPromoPromise")'), "listing page does not render the timing promise");
   const roMessages = ro as {
-    ListingDetail: { socialPromoPromise: string };
     Pricing: { socialPromoPromise: string };
     PostListing: { packages: { socialPromoPromise: string } };
   };
   const enMessages = en as {
-    ListingDetail: { socialPromoPromise: string };
     Pricing: { socialPromoPromise: string };
     PostListing: { packages: { socialPromoPromise: string } };
   };
