@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { useEffect, useSyncExternalStore, Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/src/i18n/navigation";
 import AdCard from "@/app/components/AdCard";
@@ -13,8 +13,9 @@ import { getNumberLocale } from "@/lib/i18n/format";
 import { adCardPricingProps } from "@/lib/listingPrice";
 import { listingLocationLabelFromUnknown } from "@/lib/listingLocation";
 import { formatDemandBudgetCompact, readDemandBudgetAmount } from "@/lib/demandBudget";
+import { isListingCategorySlug } from "@/lib/listingCategories";
+import { getCategoryPageCopy } from "@/lib/categoryPageCopy";
 
-// Am extras subcategoriile EXACT cum apar ele în formularele tale din pune-anunt
 const categoryDataMap: Record<string, { name: string; subs: string[] }> = {
   auto: {
     name: "Auto & Moto",
@@ -27,52 +28,110 @@ const categoryDataMap: Record<string, { name: string; subs: string[] }> = {
   lux: {
     name: "Lux & Ceasuri",
     subs: ["Rolex", "Patek Philippe", "Audemars Piguet", "Bijuterii"],
-  }, // Ajustate pentru lux
+  },
   business: {
     name: "Afaceri de vânzare",
     subs: ["E-commerce", "Restaurant", "Producție", "HORECA"],
-  }, // Ajustate pentru business
+  },
   gadgets: { name: "Gadgets", subs: ["Apple", "Telefoane", "Laptopuri", "Tablete"] },
   foto: { name: "Foto & Audio", subs: ["Camere Foto", "Obiective", "Echipament Audio"] },
 };
 
 type CategoryRecord = Record<string, any>;
 
+type CategorieClientProps = {
+  initialListings: CategoryRecord[];
+  initialDemands: CategoryRecord[];
+  includeHero?: boolean;
+};
+
+function clientCopy(locale: string) {
+  if (locale === "en") {
+    return {
+      quickFilter: "Quick filter:",
+      allAssets: "All assets",
+      auctionTitle: "Open auction, 30 days",
+      auctionHint: "There is no automatic winner. Payment and handover are agreed directly between the parties.",
+      auctionBadge: "30 DAYS",
+      saleTitle: "Sale opportunities",
+      results: "results",
+      empty: "There are no active listings in this category right now.",
+      resetFilter: "Reset filter",
+      emptyCta: "Post the first listing",
+      investorsTitle: "Available capital (investors)",
+      cashReady: "CASH READY",
+      budget: "Available budget",
+      sellCta: "Sell them your asset",
+      sellAria: (asset: string) => `Sell your asset for this request: ${asset}`,
+      noDemands: "No buyer requests match this filter.",
+    };
+  }
+
+  return {
+    quickFilter: "Afișare rapidă:",
+    allAssets: "Toate activele",
+    auctionTitle: "Licitație deschisă 30 zile",
+    auctionHint: "Nu există câștigător automat. Plata și predarea se stabilesc direct între părți.",
+    auctionBadge: "30 ZILE",
+    saleTitle: "Oportunități de Vânzare",
+    results: "rezultate",
+    empty: "Nu există anunțuri active în această categorie momentan.",
+    resetFilter: "Resetează Filtrul",
+    emptyCta: "Publică primul anunț",
+    investorsTitle: "Capital Disponibil (Investitori)",
+    cashReady: "CASH PREGĂTIT",
+    budget: "Buget disponibil",
+    sellCta: "Vinde-i Activul Tău",
+    sellAria: (asset: string) => `Vinde-i activul tău pentru cererea: ${asset}`,
+    noDemands: "Nicio cerere de cumpărare găsită pentru acest filtru.",
+  };
+}
+
 function CategoryContent({
   initialListings,
   initialDemands,
-}: {
-  initialListings: CategoryRecord[];
-  initialDemands: CategoryRecord[];
-}) {
+  includeHero = true,
+}: CategorieClientProps) {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
   const locale = useLocale();
   const numberLocale = getNumberLocale(locale);
+  const ui = clientCopy(locale);
 
   const slug = params.slug as string;
-  const activeSub = searchParams.get("sub") || ""; // Citim subcategoria activă din URL
+  const activeSub = searchParams.get("sub") || "";
 
   const categoryConfig = categoryDataMap[slug] || { name: "Categorie Generală", subs: [] };
   const categoryName = categoryConfig.name;
+  const pageCopy = isListingCategorySlug(slug)
+    ? getCategoryPageCopy(slug, locale === "en" ? "en" : "ro")
+    : null;
 
   const listings = initialListings;
   const demands = initialDemands;
+  const enhanced = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
-  // LOGICA DE FILTRARE DINAMICĂ
+  useEffect(() => {
+    if (!enhanced) return;
+    document.getElementById("category-ssr-listings")?.setAttribute("hidden", "");
+    document.getElementById("category-ssr-empty")?.setAttribute("hidden", "");
+  }, [enhanced]);
+
   const filterBySubcategory = (items: any[]) => {
     if (!activeSub) return items;
 
     return items.filter((item) => {
-      // Căutăm cuvântul cheie în titlu sau în obiectul JSON 'details'
       const detailsValues = Object.values(item.details || {}).map((v) =>
         String(v).toLowerCase()
       );
       const titleMatch = item.title?.toLowerCase().includes(activeSub.toLowerCase());
-      const targetMatch = item.target_asset?.toLowerCase().includes(activeSub.toLowerCase()); // Pentru cereri de cumpărare
+      const targetMatch = item.target_asset?.toLowerCase().includes(activeSub.toLowerCase());
 
-      // La Auto & Moto, verificăm dacă bodyType sau make/model conține cuvântul
       return (
         detailsValues.includes(activeSub.toLowerCase()) || titleMatch || targetMatch
       );
@@ -82,23 +141,28 @@ function CategoryContent({
   const filteredListings = filterBySubcategory(listings);
   const filteredDemands = filterBySubcategory(demands);
 
+  if (!includeHero && !enhanced) return null;
+
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 overflow-x-hidden">
+      {includeHero ? (
       <section className="mb-10 border-[3px] border-black bg-black text-white rounded-[2rem] px-5 md:px-8 py-7 md:py-9 shadow-[8px_8px_0_0_rgba(255,209,0,1)]">
         <p className="text-xs font-black uppercase tracking-[0.2em] text-[#FFD100] mb-3">
-          Categorie Quick Exit
+          {pageCopy?.kicker ?? (locale === "en" ? "Quick Exit category" : "Categorie Quick Exit")}
         </p>
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
           <div className="max-w-3xl">
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase italic tracking-tight leading-tight">
-              Active din {categoryName}
+              {pageCopy?.heading ?? (locale === "en" ? `${categoryName} Listings` : `Active din ${categoryName}`)}
             </h1>
             <div className="mt-4 inline-flex items-center border-2 border-[#FFD100] px-3 py-1 rounded-full bg-[#FFD100] text-black text-xs font-black uppercase tracking-widest">
-              vânzare rapidă
+              {pageCopy?.badge ?? (locale === "en" ? "fast sale" : "vânzare rapidă")}
             </div>
             <p className="mt-4 text-sm md:text-base text-neutral-200 leading-relaxed">
-              Explorează active listate pentru lichiditate rapidă, cu prețuri orientate
-              spre oportunitate.
+              {pageCopy?.intro ??
+                (locale === "en"
+                  ? "Browse assets listed for fast liquidity, with prices aimed at opportunity."
+                  : "Explorează active listate pentru lichiditate rapidă, cu prețuri orientate spre oportunitate.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -106,30 +170,30 @@ function CategoryContent({
               href="/pune-anunt"
               className="inline-flex items-center justify-center border-[3px] border-black bg-[#FFD100] text-black px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-white transition-colors"
             >
-              Publică anunț
+              {pageCopy?.publish ?? (locale === "en" ? "Post listing" : "Publică anunț")}
             </Link>
             <Link
               href="/"
               className="inline-flex items-center justify-center border-[3px] border-white bg-transparent text-white px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-white hover:text-black transition-colors"
             >
-              ← Terminal lichiditate
+              {pageCopy?.back ?? (locale === "en" ? "← Liquidity terminal" : "← Terminal lichiditate")}
             </Link>
           </div>
         </div>
       </section>
+      ) : null}
 
-      {/* BARA DE SUBCATEGORII */}
       {categoryConfig.subs.length > 0 && (
         <div className="mb-10 flex flex-wrap gap-2 md:gap-3 items-center bg-[#FDFCF8] p-3 md:p-4 rounded-2xl border-[3px] border-black shadow-[6px_6px_0_0_rgba(255,209,0,0.9)]">
           <span className="text-xs font-black uppercase tracking-widest text-neutral-700 mr-2 italic">
-            Afișare rapidă:
+            {ui.quickFilter}
           </span>
 
           <button
             onClick={() => router.push(`/categorii/${slug}`)}
             className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest italic transition-all border-2 ${!activeSub ? "bg-black text-[#FFD100] border-black shadow-[2px_2px_0_0_rgba(255,209,0,1)]" : "bg-white text-neutral-700 border-black hover:text-black"}`}
           >
-            Toate activele
+            {ui.allAssets}
           </button>
 
           {categoryConfig.subs.map((sub) => (
@@ -145,18 +209,17 @@ function CategoryContent({
       )}
 
       <div className="space-y-20">
-          {/* 1. Licitație deschisă (strategie auction) */}
           {filteredListings.some((l) => normalizeSaleType(l.sale_strategy) === "auction") && (
             <section className="bg-[#FDFCF8] border-[3px] border-black rounded-[2rem] p-5 md:p-8 shadow-[6px_6px_0_0_rgba(255,209,0,0.8)]">
               <div className="mb-8 md:mb-10">
                 <div className="flex items-center gap-4 mb-2">
                   <div className="w-4 h-10 bg-red-600 border-2 border-black animate-pulse"></div>
                   <h2 className="text-3xl font-black uppercase italic tracking-tighter text-red-600">
-                    Licitație deschisă 30 zile
+                    {ui.auctionTitle}
                   </h2>
                 </div>
                 <p className="ml-[3.25rem] max-w-xl text-[10px] font-bold uppercase tracking-widest text-neutral-700">
-                  Nu există câștigător automat. Plata și predarea se stabilesc direct între părți.
+                  {ui.auctionHint}
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
@@ -165,7 +228,7 @@ function CategoryContent({
                   .map((item) => (
                     <div key={item.id} className="relative">
                       <div className="absolute -top-4 -right-4 z-20 bg-red-600 text-white px-4 py-2 font-black uppercase italic text-[10px] shadow-[4px_4px_0_0_rgba(0,0,0,1)] border-2 border-black animate-bounce">
-                        30 ZILE
+                        {ui.auctionBadge}
                       </div>
                       <AdCard
                         cryptoAccepted={listingAcceptsCrypto(item)}
@@ -190,13 +253,12 @@ function CategoryContent({
             </section>
           )}
 
-          {/* 2. SECȚIUNEA VÂNZĂRI STANDARD & URGENT */}
           <section className="bg-[#FDFCF8] border-[3px] border-black rounded-[2rem] p-5 md:p-8 shadow-[6px_6px_0_0_rgba(255,209,0,0.8)]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b-2 border-neutral-200 pb-4">
               <div className="flex items-center gap-4">
                 <div className="w-4 h-10 bg-[#FFD100] border-2 border-black"></div>
                 <h2 className="text-3xl font-black uppercase italic tracking-tighter">
-                  Oportunități de Vânzare
+                  {ui.saleTitle}
                 </h2>
               </div>
               <span className="text-xs font-black uppercase tracking-widest text-neutral-700 bg-white border-2 border-black px-3 py-1 rounded-md">
@@ -205,7 +267,7 @@ function CategoryContent({
                     (l) => normalizeSaleType(l.sale_strategy) !== "auction"
                   ).length
                 }{" "}
-                rezultate
+                {ui.results}
               </span>
             </div>
 
@@ -231,42 +293,40 @@ function CategoryContent({
                 ))}
             </div>
 
-            {/* Afișăm un mesaj dacă nu există rezultate pentru filtru */}
             {filteredListings.filter((l) => normalizeSaleType(l.sale_strategy) !== "auction")
               .length === 0 && (
               <div className="text-center py-16 border-[3px] border-black rounded-[2rem] bg-white shadow-[5px_5px_0_0_rgba(255,209,0,0.7)]">
                 <p className="font-black uppercase tracking-widest text-neutral-700 italic">
-                  Nu există anunțuri active în această categorie momentan.
+                  {ui.empty}
                 </p>
                 {activeSub && (
                   <button
                     onClick={() => router.push(`/categorii/${slug}`)}
                     className="mt-4 bg-black text-[#FFD100] px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest italic hover:scale-[1.02] transition-transform shadow-[4px_4px_0_0_rgba(0,0,0,1)]"
                   >
-                    Resetează Filtrul
+                    {ui.resetFilter}
                   </button>
                 )}
                 <Link
                   href="/pune-anunt"
                   className="mt-4 ml-2 inline-block bg-[#FFD100] text-black border-[3px] border-black px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest italic hover:bg-black hover:text-[#FFD100] transition-colors shadow-[4px_4px_0_0_rgba(0,0,0,1)]"
                 >
-                  Publică primul anunț
+                  {ui.emptyCta}
                 </Link>
               </div>
             )}
           </section>
 
-          {/* 3. SECȚIUNEA INVESTITORI (CERERI) */}
           <section className="bg-[#FDFCF8] border-[3px] border-black rounded-[2rem] p-5 md:p-8 shadow-[6px_6px_0_0_rgba(255,209,0,0.8)]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b-2 border-neutral-200 pb-4">
               <div className="flex items-center gap-4">
                 <div className="w-4 h-10 bg-black"></div>
                 <h2 className="text-3xl font-black uppercase italic tracking-tighter text-black">
-                  Capital Disponibil (Investitori)
+                  {ui.investorsTitle}
                 </h2>
               </div>
               <span className="text-xs font-black uppercase tracking-widest text-neutral-700 bg-white border-2 border-black px-3 py-1 rounded-md">
-                {filteredDemands.length} rezultate
+                {filteredDemands.length} {ui.results}
               </span>
             </div>
 
@@ -280,7 +340,7 @@ function CategoryContent({
                     <div>
                       <div className="flex justify-between items-start mb-8">
                         <span className="bg-black text-[#FFD100] px-3 py-1.5 rounded-lg text-[9px] font-black uppercase italic tracking-widest border border-black">
-                          CASH PREGĂTIT
+                          {ui.cashReady}
                         </span>
                         <span className="text-[11px] font-black uppercase text-neutral-600 italic tracking-widest">
                           ID: {demand.id.split("-")[0]}
@@ -296,7 +356,7 @@ function CategoryContent({
 
                     <div className="mt-4 pt-8 border-t-[3px] border-neutral-200">
                       <p className="text-[11px] font-black uppercase tracking-widest text-neutral-600 mb-2">
-                        Buget disponibil
+                        {ui.budget}
                       </p>
                       <p className="text-4xl font-black italic tracking-tighter text-black mb-8">
                         {(() => {
@@ -306,17 +366,17 @@ function CategoryContent({
                           return formatDemandBudgetCompact(
                             minBudget !== null && minBudget <= maxBudget ? minBudget : null,
                             maxBudget,
-                            "ro",
+                            locale === "en" ? "en" : "ro",
                           );
                         })()}
                       </p>
 
                       <Link
                         href={`/trimite-oferta/${demand.id}`}
-                        aria-label={`Vinde-i activul tău pentru cererea: ${demand.target_asset}`}
+                        aria-label={ui.sellAria(String(demand.target_asset ?? ""))}
                         className="w-full bg-[#FFD100] border-[3px] border-black text-black py-5 rounded-xl font-black uppercase tracking-widest text-[11px] italic hover:bg-black hover:text-[#FFD100] transition-colors shadow-[5px_5px_0_0_rgba(0,0,0,1)] active:shadow-none active:translate-y-1 block text-center"
                       >
-                        Vinde-i Activul Tău
+                        {ui.sellCta}
                       </Link>
                     </div>
                   </div>
@@ -324,7 +384,7 @@ function CategoryContent({
               ) : (
                 <div className="col-span-full py-16 text-center bg-white border-[3px] border-black rounded-[2rem] shadow-[5px_5px_0_0_rgba(255,209,0,0.7)]">
                   <p className="font-black uppercase italic text-neutral-700">
-                    Nicio cerere de cumpărare găsită pentru acest filtru.
+                    {ui.noDemands}
                   </p>
                 </div>
               )}
@@ -335,25 +395,18 @@ function CategoryContent({
   );
 }
 
-// Învelim componenta în Suspense pentru a fi compatibilă cu `useSearchParams` în Next.js
-export default function CategorieClient({
-  initialListings,
-  initialDemands,
-}: {
-  initialListings: CategoryRecord[];
-  initialDemands: CategoryRecord[];
-}) {
+export default function CategorieClient(props: CategorieClientProps) {
+  const content = (
+    <Suspense fallback={null}>
+      <CategoryContent {...props} />
+    </Suspense>
+  );
+
+  if (props.includeHero === false) return content;
+
   return (
     <div className="min-h-screen bg-[#F7F4EC] pt-20 pb-24 font-sans text-black antialiased">
-      <Suspense
-        fallback={
-          <div className="py-24 text-center italic font-black text-neutral-500 animate-pulse uppercase tracking-widest text-sm">
-            Sincronizare terminal...
-          </div>
-        }
-      >
-        <CategoryContent initialListings={initialListings} initialDemands={initialDemands} />
-      </Suspense>
+      {content}
     </div>
   );
 }

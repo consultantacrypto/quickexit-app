@@ -81,8 +81,6 @@ export function staticAndCategorySitemapPaths(): string[] {
     "/wallets",
     "/future-mobility",
     "/contact",
-    "/bmk",
-    "/dealeri",
     "/termeni",
     "/confidentialitate",
     "/cookies",
@@ -112,18 +110,13 @@ export function buildStaticSitemapEntries(
         path as (typeof AI_ANSWER_LANDING_PATHS)[number],
       );
       const isGuide = path.startsWith("/ghid/");
-      const isBmk = path === "/bmk";
-      const isDealeri = path === "/dealeri";
       const isTech = path === "/tech-recomandat";
       return {
         url: localizedSitemapUrl(origin, locale, path),
         lastModified,
         changeFrequency:
-          isGuide || isAiLanding || isBmk || isDealeri || isTech
-            ? ("monthly" as const)
-            : ("daily" as const),
-        priority:
-          path === "/" ? 1 : isBmk ? 0.6 : isDealeri || isGuide ? 0.7 : isAiLanding || isTech ? 0.75 : 0.8,
+          isGuide || isAiLanding || isTech ? ("monthly" as const) : ("daily" as const),
+        priority: path === "/" ? 1 : isGuide ? 0.7 : isAiLanding || isTech ? 0.75 : 0.8,
       };
     }),
   );
