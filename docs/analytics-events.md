@@ -204,6 +204,15 @@ Evenimentele legacy rămân pentru HQ Copilot. Nu au fost șterse.
 | `checkout_demand_success` | la redirect în `dashboard` după checkout demand cu `payment=success` | `interaction_source`, `checkout_type`, `status`, `demand_id`, `session_id`, `payment` | demand | tracking client-side pe redirect; webhook rămâne sursa finală pentru activare |
 | `checkout_demand_cancel` | la redirect în `dashboard` după anulare checkout demand cu `payment=cancel` | `interaction_source`, `checkout_type`, `status`, `demand_id`, `session_id`, `payment` | demand | tracking client-side pe redirect; webhook nu activează demand-ul la cancel |
 
+## Tech catalog events
+
+Evenimentele de mai jos trec prin `trackEvent` din `lib/analytics.ts` și respectă consimțământul. Nu folosesc cheile rezervate `source`, `medium`, `campaign`, `content`.
+
+| event_name | când se trimite | params | PII note | scop business |
+|---|---|---|---|---|
+| `tech_catalog_view` | la deschiderea `/ro/tech-recomandat` | `locale` | fără date personale | măsoară vizitele catalogului Tech |
+| `affiliate_click` | click pe un CTA de produs cu `affiliate_url` aprobat | `product_id`, `product_slug`, `brand`, `affiliate_network`, `placement` (`catalog` \| `gadgets` \| `home`) | fără URL de afiliere, fără comision | măsoară click-urile spre magazinele partenere |
+
 ## Offer intent events
 
 | event_name | când se trimite | params | PII note | scop business |

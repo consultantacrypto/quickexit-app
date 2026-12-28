@@ -14,6 +14,7 @@
     "signIn": "Intră în cont",
     "languageSwitcher": "Schimbă limba",
     "wallets": "Portofele crypto",
+    "techRecommended": "Tech recomandat",
     "mediaServices": "Servicii media"
   },
   "Wallets": {
@@ -413,6 +414,25 @@
       "disclosure": "Nu vindem și nu ținem stoc: cumperi din magazinul oficial. Putem primi un comision, fără cost în plus pentru tine.",
       "cardCta": "Vezi {brand}",
       "seeAll": "Vezi toate portofelele crypto"
+    },
+    "tech": {
+      "title": "Tech & Roboți recomandați",
+      "titleHighlight": "Roboți",
+      "disclosure": "Unele linkuri din acest catalog sunt sau vor deveni linkuri de partener, marcate clar pe fiecare card. QuickExit poate primi un comision la achizițiile prin linkuri de partener, fără costuri suplimentare pentru tine. Produsele sunt vândute și livrate de magazinele oficiale sau partenere.",
+      "seeAll": "Vezi toate",
+      "partner": "Link partener",
+      "official": "Pagină oficială",
+      "emag": "Ofertă eMAG",
+      "pending": "În așteptarea aprobării",
+      "ctaBrand": "Vezi produsul la {brand}",
+      "ctaEmag": "Vezi produsul pe eMAG",
+      "shortTitles": {
+        "bluetti-apex-300": "BLUETTI Apex 300",
+        "eufymake-e1": "eufyMake E1",
+        "mammotion-luba-4-awd": "Mammotion LUBA 4 AWD",
+        "anker-solix-s2000": "Anker SOLIX S2000",
+        "roborock-saros-20": "Roborock Saros 20"
+      }
     },
     "capital": {
       "title": "Capital disponibil acum",
