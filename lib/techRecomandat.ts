@@ -1,22 +1,28 @@
 import "server-only";
 
 import catalogJson from "@/lib/data/tech-recomandat.json";
-import type { TechCurrency, TechPublicProduct } from "@/lib/techRecomandatPublic";
+import {
+  resolveTechOutbound,
+  type TechCurrency,
+  type TechPublicProduct,
+} from "@/lib/techRecomandatPublic";
 
 export type { TechCurrency, TechPublicProduct };
 export {
+  TECH_AFFILIATE_DISCLOSURE_EN,
   TECH_AFFILIATE_DISCLOSURE_RO,
+  TECH_OFFICIAL_REL,
   TECH_OUTBOUND_REL,
   TECH_PRICE_NOTE_RO,
+  resolveTechOutbound,
 } from "@/lib/techRecomandatPublic";
 
 /**
  * Hardware catalog for Tech & Roboți recomandați.
  * Local JSON only. No database. Preview shows every row; production shows
- * only published rows that already have a validated affiliate URL.
+ * published rows that have a validated affiliate URL or official URL.
  *
- * produs_url is the official product page used for verification. It is never
- * used as a fallback outbound link.
+ * CTA uses affiliate_url when it is valid, otherwise official_url.
  */
 
 /**
@@ -95,6 +101,8 @@ export type TechCatalogRecord = {
   varianta: string;
   pret_verificat: { valoare: number; moneda: TechCurrency };
   produs_url: string;
+  official_url: string;
+  imagine_url: string;
   retea_afiliere: string;
   descriere_card_ro: string;
   specificatii_cheie: [string, string, string];
@@ -204,6 +212,18 @@ function parseRecord(raw: unknown, index: number): TechCatalogRecord {
 
   const produsUrl = readString(raw.produs_url, `tech ${slug} produs_url`);
   assertHttpsUrl(produsUrl, `tech ${slug} produs_url`);
+  const officialUrl = readString(raw.official_url, `tech ${slug} official_url`);
+  assertHttpsUrl(officialUrl, `tech ${slug} official_url`);
+  if (!isAllowedTechAffiliateUrl(officialUrl)) {
+    throw new Error(`tech ${slug} official_url host is not allowed`);
+  }
+  if (officialUrl !== produsUrl) {
+    throw new Error(`tech ${slug} official_url must match the verified produs_url`);
+  }
+  const imagineUrl = readString(raw.imagine_url, `tech ${slug} imagine_url`);
+  if (imagineUrl !== `/images/tech-recomandat/${slug}.webp`) {
+    throw new Error(`tech ${slug} imagine_url must be the local catalog image`);
+  }
 
   const network = readString(raw.retea_afiliere, `tech ${slug} retea_afiliere`);
   if (!NETWORKS.has(network)) throw new Error(`tech ${slug} affiliate network is unknown`);
@@ -245,6 +265,8 @@ function parseRecord(raw: unknown, index: number): TechCatalogRecord {
     varianta: readString(raw.varianta, `tech ${slug} varianta`),
     pret_verificat: { valoare: pret.valoare, moneda: pret.moneda as TechCurrency },
     produs_url: produsUrl,
+    official_url: officialUrl,
+    imagine_url: imagineUrl,
     retea_afiliere: network,
     descriere_card_ro: readString(raw.descriere_card_ro, `tech ${slug} descriere_card_ro`),
     specificatii_cheie: [specs[0].trim(), specs[1].trim(), specs[2].trim()],
@@ -313,17 +335,25 @@ function hasApprovedAffiliate(product: TechCatalogRecord): boolean {
   return typeof product.affiliate_url === "string" && isAllowedTechAffiliateUrl(product.affiliate_url);
 }
 
+function hasValidOfficialUrl(product: TechCatalogRecord): boolean {
+  return isAllowedTechAffiliateUrl(product.official_url);
+}
+
+function hasLaunchOutbound(product: TechCatalogRecord): boolean {
+  return hasApprovedAffiliate(product) || hasValidOfficialUrl(product);
+}
+
 export function techCatalogRecordsForRuntime(
   env: TechCatalogEnv = process.env,
 ): TechCatalogRecord[] {
   if (isTechPreviewRuntime(env) && !isTechProductionRuntime(env)) {
     return TECH_CATALOG.slice();
   }
-  return TECH_CATALOG.filter((item) => item.published === true && hasApprovedAffiliate(item));
+  return TECH_CATALOG.filter((item) => item.published === true && hasLaunchOutbound(item));
 }
 
 export function hasPublishedTechProducts(): boolean {
-  return TECH_CATALOG.some((item) => item.published === true && hasApprovedAffiliate(item));
+  return TECH_CATALOG.some((item) => item.published === true && hasLaunchOutbound(item));
 }
 
 export function isTechCatalogVisible(env: TechCatalogEnv = process.env): boolean {
@@ -349,7 +379,15 @@ export function shortTechTitle(title: string): string {
 }
 
 function toPublicProduct(product: TechCatalogRecord, localeTag: string): TechPublicProduct {
-  const affiliateUrl = hasApprovedAffiliate(product) ? product.affiliate_url : null;
+  const validAffiliateUrl = hasApprovedAffiliate(product) ? product.affiliate_url : null;
+  const validOfficialUrl = hasValidOfficialUrl(product) ? product.official_url : null;
+  const resolved = resolveTechOutbound({
+    affiliateUrl: validAffiliateUrl,
+    officialUrl: validOfficialUrl,
+  });
+  if (!resolved.outboundUrl) {
+    throw new Error(`tech ${product.slug} has no valid outbound URL`);
+  }
   return {
     id: product.id,
     slug: product.slug,
@@ -363,11 +401,12 @@ function toPublicProduct(product: TechCatalogRecord, localeTag: string): TechPub
     descriere_card_ro: product.descriere_card_ro,
     specificatii_cheie: product.specificatii_cheie,
     verifiedAt: product.verificare.data,
-    affiliateUrl,
+    imagineUrl: product.imagine_url,
+    outboundUrl: resolved.outboundUrl,
+    isAffiliate: resolved.isAffiliate,
     affiliateNetwork: product.retea_afiliere,
     featured: product.featured,
     featuredOrder: product.featured_order,
-    awaitingApproval: affiliateUrl == null,
     ctaStore: product.slug === "starlink-mini" ? "emag" : "brand",
   };
 }

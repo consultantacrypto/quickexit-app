@@ -55,8 +55,10 @@ function catalogHasPublishedTechProducts(): boolean {
   if (!Array.isArray(techCatalogJson)) return false;
   return techCatalogJson.some((row) => {
     if (!row || typeof row !== "object") return false;
-    const item = row as { published?: unknown; affiliate_url?: unknown };
-    return item.published === true && typeof item.affiliate_url === "string" && item.affiliate_url.startsWith("https://");
+    const item = row as { published?: unknown; affiliate_url?: unknown; official_url?: unknown };
+    const affiliateOk = typeof item.affiliate_url === "string" && item.affiliate_url.startsWith("https://");
+    const officialOk = typeof item.official_url === "string" && item.official_url.startsWith("https://");
+    return item.published === true && (affiliateOk || officialOk);
   });
 }
 

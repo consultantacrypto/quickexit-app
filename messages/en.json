@@ -418,12 +418,14 @@
     "tech": {
       "title": "Recommended Tech & Robots",
       "titleHighlight": "Robots",
-      "disclosure": "Partner links: QuickExit may earn a commission if you buy through these links, at no extra cost to you.",
+      "disclosure": "Some links in this catalog are or will become partner links, marked clearly on each card. QuickExit may earn a commission on purchases through partner links, at no extra cost to you. Products are sold and shipped by the official or partner stores.",
       "seeAll": "See all",
       "partner": "Partner link",
+      "official": "Official page",
+      "emag": "eMAG listing",
       "pending": "Awaiting approval",
-      "ctaBrand": "View product at {brand}",
-      "ctaEmag": "View product on eMAG",
+      "ctaBrand": "View at {brand}",
+      "ctaEmag": "View on eMAG",
       "shortTitles": {
         "bluetti-apex-300": "BLUETTI Apex 300",
         "eufymake-e1": "eufyMake E1",

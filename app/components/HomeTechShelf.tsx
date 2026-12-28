@@ -73,8 +73,9 @@ export default async function HomeTechShelf({ locale }: { locale: "ro" | "en" })
                     }
                   : product
               }
-              pendingLabel={t("tech.pending")}
               partnerLabel={t("tech.partner")}
+              officialLabel={t("tech.official")}
+              emagLabel={t("tech.emag")}
               ctaLabel={
                 product.ctaStore === "emag"
                   ? t("tech.ctaEmag")

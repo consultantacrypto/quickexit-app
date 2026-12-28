@@ -418,9 +418,11 @@
     "tech": {
       "title": "Tech & Roboți recomandați",
       "titleHighlight": "Roboți",
-      "disclosure": "Linkuri de partener: QuickExit poate primi un comision dacă cumperi prin aceste linkuri, fără costuri suplimentare pentru tine.",
+      "disclosure": "Unele linkuri din acest catalog sunt sau vor deveni linkuri de partener, marcate clar pe fiecare card. QuickExit poate primi un comision la achizițiile prin linkuri de partener, fără costuri suplimentare pentru tine. Produsele sunt vândute și livrate de magazinele oficiale sau partenere.",
       "seeAll": "Vezi toate",
       "partner": "Link partener",
+      "official": "Pagină oficială",
+      "emag": "Ofertă eMAG",
       "pending": "În așteptarea aprobării",
       "ctaBrand": "Vezi produsul la {brand}",
       "ctaEmag": "Vezi produsul pe eMAG",

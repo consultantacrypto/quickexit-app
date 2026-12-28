@@ -6,7 +6,10 @@
     "brand": "BLUETTI",
     "categorie": "Energie off-grid",
     "varianta": "Apex 300, stația de bază",
-    "pret_verificat": { "valoare": 1899, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 1899,
+      "moneda": "EUR"
+    },
     "produs_url": "https://www.bluettipower.eu/products/apex-300-home-battery-backup",
     "retea_afiliere": "Impact.com",
     "descriere_card_ro": "Păstrează energia în casă când se ia curentul sau când ești departe de rețea. BLUETTI Apex 300 pornește de la 2.764,8 Wh și poate fi extinsă pe măsură ce ai nevoie de mai multă autonomie.",
@@ -15,11 +18,16 @@
       "Putere de ieșire de 3.840 W",
       "Baterie LiFePO4 și comutare UPS în 20 ms"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": true,
-    "featured_order": 1
+    "featured_order": 1,
+    "official_url": "https://www.bluettipower.eu/products/apex-300-home-battery-backup",
+    "imagine_url": "/images/tech-recomandat/bluetti-apex-300.webp"
   },
   {
     "id": "tech-05",
@@ -28,7 +36,10 @@
     "brand": "eufyMake",
     "categorie": "Imprimare și creație",
     "varianta": "eufyMake E1 Basic Bundle",
-    "pret_verificat": { "valoare": 2399, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 2399,
+      "moneda": "EUR"
+    },
     "produs_url": "https://www.eufymake.com/eu-en/products/eufymake-e1",
     "retea_afiliere": "Impact.com",
     "descriere_card_ro": "Printează imagini color și texturi în relief direct pe lemn, metal, sticlă sau ceramică. eufyMake E1 transformă obiectele obișnuite în cadouri și produse personalizate.",
@@ -37,11 +48,16 @@
       "Compatibilitate cu peste 300 de materiale",
       "Sistem de autocurățare JetClean"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": true,
-    "featured_order": 2
+    "featured_order": 2,
+    "official_url": "https://www.eufymake.com/eu-en/products/eufymake-e1",
+    "imagine_url": "/images/tech-recomandat/eufymake-e1.webp"
   },
   {
     "id": "tech-02",
@@ -50,7 +66,10 @@
     "brand": "Mammotion",
     "categorie": "Roboți pentru grădină",
     "varianta": "LUBA 4 AWD 3000F | 3000㎡ / Standard",
-    "pret_verificat": { "valoare": 2799, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 2799,
+      "moneda": "EUR"
+    },
     "produs_url": "https://eu.mammotion.com/products/luba-4-awd-robot-lawn-mower",
     "retea_afiliere": "Impact.com",
     "descriere_card_ro": "Lasă gazonul în grija unui robot care lucrează fără cablu perimetral și fără instalarea unei antene RTK. LUBA 4 AWD are tracțiune integrală și urcă pante de până la 80%.",
@@ -59,11 +78,16 @@
       "Tracțiune integrală pentru pante de până la 80%",
       "Varianta 3000F pentru 3.000 m²"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": true,
-    "featured_order": 3
+    "featured_order": 3,
+    "official_url": "https://eu.mammotion.com/products/luba-4-awd-robot-lawn-mower",
+    "imagine_url": "/images/tech-recomandat/mammotion-luba-4-awd.webp"
   },
   {
     "id": "tech-04",
@@ -72,7 +96,10 @@
     "brand": "Anker SOLIX",
     "categorie": "Energie off-grid",
     "varianta": "S2000 Portable Power Station, stația de bază",
-    "pret_verificat": { "valoare": 699.99, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 699.99,
+      "moneda": "EUR"
+    },
     "produs_url": "https://www.ankersolix.com/eu/products/s2000-portable-power-station",
     "retea_afiliere": "Impact.com",
     "descriere_card_ro": "Ai curent pentru laptop, frigider și celelalte aparate esențiale, chiar și într-o casă fără acces la rețea. Anker SOLIX S2000 oferă 2 kWh într-un format compact și se poate reîncărca în șase moduri.",
@@ -81,11 +108,16 @@
       "Baterie LFP cu 10.000 de cicluri",
       "Șase moduri de reîncărcare și șapte ieșiri"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": true,
-    "featured_order": 4
+    "featured_order": 4,
+    "official_url": "https://www.ankersolix.com/eu/products/s2000-portable-power-station",
+    "imagine_url": "/images/tech-recomandat/anker-solix-s2000.webp"
   },
   {
     "id": "tech-03",
@@ -94,7 +126,10 @@
     "brand": "Roborock",
     "categorie": "Roboți pentru casă",
     "varianta": "Saros 20, oferta principală afișată (SKU RRDE-Saros205-M1)",
-    "pret_verificat": { "valoare": 799, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 799,
+      "moneda": "EUR"
+    },
     "produs_url": "https://de.roborock.com/products/roborock-saros-20",
     "retea_afiliere": "Impact.com",
     "descriere_card_ro": "Un robot aspirator care trece peste praguri duble de până la 8,8 cm și curăță marginile camerei. Stația RockDock se curăță singură cu apă fierbinte, ca să ai mai puțin de făcut.",
@@ -103,11 +138,16 @@
       "Șasiu AdaptiLift 3.0 pentru praguri duble de până la 8,8 cm",
       "Stație RockDock cu autocurățare cu apă fierbinte"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": true,
-    "featured_order": 5
+    "featured_order": 5,
+    "official_url": "https://de.roborock.com/products/roborock-saros-20",
+    "imagine_url": "/images/tech-recomandat/roborock-saros-20.webp"
   },
   {
     "id": "tech-06",
@@ -116,7 +156,10 @@
     "brand": "Starlink",
     "categorie": "Conectivitate off-grid",
     "varianta": "Mini kit, ofertă eMAG vândută și livrată de Stechi",
-    "pret_verificat": { "valoare": 1437.99, "moneda": "RON" },
+    "pret_verificat": {
+      "valoare": 1437.99,
+      "moneda": "RON"
+    },
     "produs_url": "https://www.emag.ro/starlink-mini-kit-portabil-de-conectare-la-internet-prin-satelit-mini-kit-02535012-501/pd/D6PPK8YBM/",
     "retea_afiliere": "Profitshare (eMAG)",
     "descriere_card_ro": "Scoate din rucsac un kit compact și conectează-te la internet prin satelit, chiar și la o cabană izolată. Starlink Mini are router Wi-Fi integrat și necesită un abonament Starlink separat.",
@@ -125,11 +168,16 @@
       "Router Wi-Fi 5 integrat și port Ethernet",
       "Consum mediu de 25–40 W"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "Verificat" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "Verificat"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": false,
-    "featured_order": null
+    "featured_order": null,
+    "official_url": "https://www.emag.ro/starlink-mini-kit-portabil-de-conectare-la-internet-prin-satelit-mini-kit-02535012-501/pd/D6PPK8YBM/",
+    "imagine_url": "/images/tech-recomandat/starlink-mini.webp"
   },
   {
     "id": "tech-07",
@@ -138,7 +186,10 @@
     "brand": "Beatbot",
     "categorie": "Roboți pentru piscină",
     "varianta": "AquaSense 2 Pro",
-    "pret_verificat": { "valoare": 1899, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 1899,
+      "moneda": "EUR"
+    },
     "produs_url": "https://eu.beatbot.com/products/aquasense-2-pro",
     "retea_afiliere": "Webgains",
     "descriere_card_ro": "Curăță suprafața, linia apei, fundul și pereții piscinei cu un singur robot. Beatbot AquaSense 2 Pro clarifică și apa, iar la final îl poți recupera din aplicație.",
@@ -147,11 +198,16 @@
       "22 de senzori pentru acoperirea piscinei",
       "Până la 11 ore de curățare continuă a suprafeței"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": false,
-    "featured_order": null
+    "featured_order": null,
+    "official_url": "https://eu.beatbot.com/products/aquasense-2-pro",
+    "imagine_url": "/images/tech-recomandat/beatbot-aquasense-2-pro.webp"
   },
   {
     "id": "tech-08",
@@ -160,7 +216,10 @@
     "brand": "DJI",
     "categorie": "Camere pentru creatori",
     "varianta": "Osmo Pocket 3 Creator Combo",
-    "pret_verificat": { "valoare": 549, "moneda": "USD" },
+    "pret_verificat": {
+      "valoare": 549,
+      "moneda": "USD"
+    },
     "produs_url": "https://us.store.dji.com/products/osmo-pocket-3?variant=43865805062218",
     "retea_afiliere": "Direct",
     "descriere_card_ro": "Filmează tururi fluide prin case și mașini cu o cameră care încape în buzunar. DJI Osmo Pocket 3 are stabilizare mecanică pe trei axe și te urmărește automat în cadru.",
@@ -169,11 +228,16 @@
       "Stabilizare mecanică pe 3 axe",
       "Ecran rotativ de 2 inch pentru filmare orizontală și verticală"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": false,
-    "featured_order": null
+    "featured_order": null,
+    "official_url": "https://us.store.dji.com/products/osmo-pocket-3?variant=43865805062218",
+    "imagine_url": "/images/tech-recomandat/dji-osmo-pocket-3.webp"
   },
   {
     "id": "tech-09",
@@ -182,7 +246,10 @@
     "brand": "Insta360",
     "categorie": "Camere pentru creatori",
     "varianta": "Standard-Bundle, Nachtschwarz, fără microSD",
-    "pret_verificat": { "valoare": 439, "moneda": "EUR" },
+    "pret_verificat": {
+      "valoare": 439,
+      "moneda": "EUR"
+    },
     "produs_url": "https://store.insta360.com/de/product/x5",
     "retea_afiliere": "Direct",
     "descriere_card_ro": "Filmează o singură dată tot ce este în jur și alege unghiurile după aceea. Insta360 X5 înregistrează video 360° la 8K, potrivit pentru prezentarea proprietăților și a mașinilor.",
@@ -191,10 +258,15 @@
       "Doi senzori de 1/1,28 inch",
       "Baterie de 2.400 mAh"
     ],
-    "verificare": { "data": "2026-12-27", "produs": "HTTP 200" },
+    "verificare": {
+      "data": "2026-12-27",
+      "produs": "HTTP 200"
+    },
     "affiliate_url": null,
-    "published": false,
+    "published": true,
     "featured": false,
-    "featured_order": null
+    "featured_order": null,
+    "official_url": "https://store.insta360.com/de/product/x5",
+    "imagine_url": "/images/tech-recomandat/insta360-x5.webp"
   }
 ]

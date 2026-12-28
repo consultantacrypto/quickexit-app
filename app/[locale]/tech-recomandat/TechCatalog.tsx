@@ -72,8 +72,9 @@ export default function TechCatalog({ products, categories, locale }: TechCatalo
               key={product.id}
               product={product}
               placement="catalog"
-              pendingLabel="În așteptarea aprobării"
               partnerLabel="Link partener"
+              officialLabel="Pagină oficială"
+              emagLabel="Ofertă eMAG"
               ctaLabel={
                 product.ctaStore === "emag"
                   ? "Vezi produsul pe eMAG"

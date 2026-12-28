@@ -5,15 +5,17 @@ import type { TechPublicProduct } from "@/lib/techRecomandatPublic";
 
 type HomeTechCardProps = {
   product: TechPublicProduct;
-  pendingLabel: string;
   partnerLabel: string;
+  officialLabel: string;
+  emagLabel: string;
   ctaLabel: string;
 };
 
 export default function HomeTechCard({
   product,
-  pendingLabel,
   partnerLabel,
+  officialLabel,
+  emagLabel,
   ctaLabel,
 }: HomeTechCardProps) {
   return (
@@ -21,8 +23,9 @@ export default function HomeTechCard({
       product={product}
       placement="home"
       variant="compact"
-      pendingLabel={pendingLabel}
       partnerLabel={partnerLabel}
+      officialLabel={officialLabel}
+      emagLabel={emagLabel}
       ctaLabel={ctaLabel}
     />
   );
