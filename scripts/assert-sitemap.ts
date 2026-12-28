@@ -1,10 +1,12 @@
 import {
+  STATIC_LAST_MODIFIED,
   buildListingSitemapEntries,
   buildStaticSitemapEntries,
   isActivePublicListingRow,
   isPublicListingSitemapId,
   mergeSitemapEntries,
   sitemapLastModified,
+  staticAndCategorySitemapPaths,
 } from "../lib/sitemapEntries";
 import { PRODUCTION_SITE_URL } from "../lib/siteUrl";
 
@@ -71,16 +73,54 @@ assert(
   sitemapLastModified("not-a-date", now).getTime() === now.getTime(),
   "invalid date falls back",
 );
+assert(
+  sitemapLastModified("2026-12-01T08:00:00.000Z", now).toISOString() === "2026-12-01T08:00:00.000Z",
+  "listing lastModified keeps the database date",
+);
 
 const staticEntries = buildStaticSitemapEntries(PRODUCTION_SITE_URL, now);
+const staticUrls = staticEntries.map((entry) => entry.url);
+
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/cauta`),
-  "ro search present",
+  STATIC_LAST_MODIFIED.toISOString() === "2026-12-28T00:00:00.000Z",
+  "static lastModified is the verification date",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/cauta`),
-  "en search present",
+  staticEntries.every((entry) => {
+    const value = entry.lastModified;
+    const iso = value instanceof Date ? value.toISOString() : String(value ?? "");
+    return iso === STATIC_LAST_MODIFIED.toISOString();
+  }),
+  "static pages use the constant lastModified, not request time",
 );
+
+const removed = [
+  "/ro/cauta",
+  "/en/cauta",
+  "/ro/pune-anunt",
+  "/en/pune-anunt",
+  "/ro/posteaza-cerere",
+  "/en/posteaza-cerere",
+  "/bmk",
+  "/dealeri",
+];
+for (const path of removed) {
+  assert(!staticUrls.includes(`${PRODUCTION_SITE_URL}${path}`), `${path} removed from sitemap`);
+}
+
+assert(
+  !staticAndCategorySitemapPaths().includes("/cauta"),
+  "search path is not a sitemap path",
+);
+assert(
+  !staticAndCategorySitemapPaths().includes("/pune-anunt"),
+  "publish path is not a sitemap path",
+);
+assert(
+  !staticAndCategorySitemapPaths().includes("/posteaza-cerere"),
+  "buyer-request form is not a sitemap path",
+);
+
 assert(
   staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en`),
   "en home present",
@@ -110,12 +150,16 @@ assert(
   "en servicii-media present",
 );
 assert(
-  staticEntries.every((e) => e.url.startsWith(PRODUCTION_SITE_URL)),
-  "static urls are production canonical",
+  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/tech-recomandat`),
+  "ro tech catalog present",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/bmk`),
-  "official /bmk url present",
+  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/tech-recomandat`),
+  "en tech catalog present",
+);
+assert(
+  staticEntries.every((e) => e.url.startsWith(PRODUCTION_SITE_URL)),
+  "static urls are production canonical",
 );
 assert(
   staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/bmk`),
@@ -126,12 +170,12 @@ assert(
   "en bmk present",
 );
 assert(
-  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/dealeri`),
-  "official /dealeri url present",
-);
-assert(
   staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/dealeri`),
   "ro dealeri present",
+);
+assert(
+  staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/dealeri`),
+  "en dealeri present",
 );
 
 const merged = mergeSitemapEntries(staticEntries, entries, [

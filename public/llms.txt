@@ -36,6 +36,8 @@ Quick Exit este platforma din România pentru vânzare rapidă de active. Conect
 - [Guide: below-market assets](https://www.quickexit.ro/en/ghid/active-sub-pretul-pietei): How to analyze below-market assets carefully.
 - [Portofele crypto](https://www.quickexit.ro/ro/wallets): Catalog de portofele hardware recomandate. Quick Exit nu ține stoc și nu vinde aceste produse.
 - [Crypto wallets](https://www.quickexit.ro/en/wallets): Hardware wallet recommendation catalog. Quick Exit does not hold stock and does not sell these products.
+- [Tech & Roboți recomandați](https://www.quickexit.ro/ro/tech-recomandat): Catalog de 9 produse tech și roboți recomandați (energie off-grid, roboți pentru casă, grădină și piscină, internet prin satelit, imprimare UV 3D, camere pentru creatori). Quick Exit nu ține stoc și nu vinde direct produsele; linkurile duc către magazinele oficiale sau partenere.
+- [Recommended Tech & Robots](https://www.quickexit.ro/en/tech-recomandat): Catalog of 9 verified tech products and robots. Quick Exit does not hold stock and does not sell these products; links open official or partner stores.
 - [Contact](https://www.quickexit.ro/ro/contact): Contact Quick Exit pentru suport utilizatori, parteneriate și informații legale ale companiei.
 - [Contact (EN)](https://www.quickexit.ro/en/contact): Contact Quick Exit for user support, partnerships, and legal company information.
 - [Termeni și condiții](https://www.quickexit.ro/ro/termeni): Termenii de folosire a platformei Quick Exit.
@@ -44,6 +46,21 @@ Quick Exit este platforma din România pentru vânzare rapidă de active. Conect
 - [Privacy policy](https://www.quickexit.ro/en/confidentialitate): Quick Exit privacy policy.
 - [Cookie-uri](https://www.quickexit.ro/ro/cookies): Politica cookies Quick Exit.
 - [Cookies](https://www.quickexit.ro/en/cookies): Quick Exit cookie policy.
+
+## Tech & Roboți recomandați (catalog verificat 27.12.2026)
+
+Catalog RO: https://www.quickexit.ro/ro/tech-recomandat
+Catalog EN: https://www.quickexit.ro/en/tech-recomandat
+
+- BLUETTI Apex 300 (Energie off-grid): stație de energie 2.764,8 Wh extensibilă până la 58 kWh, 3.840 W, LiFePO4, UPS 20 ms — preț verificat 1.899 EUR — https://www.quickexit.ro/ro/tech-recomandat#bluetti-apex-300 — https://www.quickexit.ro/en/tech-recomandat#bluetti-apex-300
+- Anker SOLIX S2000 (Energie off-grid): stație portabilă 2 kWh, 16,2 kg, baterie LFP 10.000 cicluri — preț verificat 699,99 EUR — https://www.quickexit.ro/ro/tech-recomandat#anker-solix-s2000 — https://www.quickexit.ro/en/tech-recomandat#anker-solix-s2000
+- Mammotion LUBA 4 AWD 3000F (Roboți pentru grădină): robot tuns gazon fără cablu perimetral și fără antenă RTK, LiDAR 360°, pante 80%, 3.000 m² — preț verificat 2.799 EUR — https://www.quickexit.ro/ro/tech-recomandat#mammotion-luba-4-awd — https://www.quickexit.ro/en/tech-recomandat#mammotion-luba-4-awd
+- Roborock Saros 20 (Roboți pentru casă): robot aspirator 36.000 Pa, AdaptiLift 3.0 pt praguri duble până la 8,8 cm, stație RockDock cu apă fierbinte — preț verificat 799 EUR — https://www.quickexit.ro/ro/tech-recomandat#roborock-saros-20 — https://www.quickexit.ro/en/tech-recomandat#roborock-saros-20
+- Beatbot AquaSense 2 Pro (Roboți pentru piscină): curățare 5 în 1, 22 senzori, până la 11 ore suprafață — preț verificat 1.899 EUR — https://www.quickexit.ro/ro/tech-recomandat#beatbot-aquasense-2-pro — https://www.quickexit.ro/en/tech-recomandat#beatbot-aquasense-2-pro
+- Starlink Mini (Conectivitate off-grid): kit portabil internet prin satelit, Wi-Fi 5 integrat, 25–40 W, necesită abonament Starlink separat — preț verificat 1.437,99 RON — https://www.quickexit.ro/ro/tech-recomandat#starlink-mini — https://www.quickexit.ro/en/tech-recomandat#starlink-mini
+- eufyMake E1 (Imprimare și creație): imprimantă UV color cu texturi 3D pe peste 300 de materiale, autocurățare JetClean — preț verificat 2.399 EUR — https://www.quickexit.ro/ro/tech-recomandat#eufymake-e1 — https://www.quickexit.ro/en/tech-recomandat#eufymake-e1
+- DJI Osmo Pocket 3 Creator Combo (Camere pentru creatori): cameră de buzunar, senzor 1 inch, 4K/120 fps, stabilizare pe 3 axe — preț verificat 549 USD — https://www.quickexit.ro/ro/tech-recomandat#dji-osmo-pocket-3 — https://www.quickexit.ro/en/tech-recomandat#dji-osmo-pocket-3
+- Insta360 X5 (Camere pentru creatori): cameră 360° 8K/30 fps pentru tururi de proprietăți și mașini — preț verificat 439 EUR — https://www.quickexit.ro/ro/tech-recomandat#insta360-x5 — https://www.quickexit.ro/en/tech-recomandat#insta360-x5
 
 ## De reținut
 
