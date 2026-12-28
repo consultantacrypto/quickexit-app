@@ -25,6 +25,15 @@ const categoryMetaMap: Record<string, CategoryMeta> = {
   business: { label: "Business" },
 };
 
+const categoryBreadcrumbLabels: Record<string, { ro: string; en: string }> = {
+  auto: { ro: "Auto", en: "Cars" },
+  imobiliare: { ro: "Imobiliare", en: "Real estate" },
+  lux: { ro: "Lux", en: "Luxury" },
+  gadgets: { ro: "Gadgets", en: "Gadgets" },
+  foto: { ro: "Foto", en: "Photo" },
+  business: { ro: "Business", en: "Business" },
+};
+
 export async function generateMetadata({
   params,
 }: {
@@ -99,6 +108,8 @@ export default async function CategoryPage({ params }: PageProps) {
     : { data: [] };
   const initialListings = toPublicListingPayloads(listingRows(listData));
   const initialDemands = (demandData ?? []) as Array<Record<string, unknown>>;
+  const loc = locale === "en" ? "en" : "ro";
+  const categoryLabel = categoryBreadcrumbLabels[slug]?.[loc] ?? category?.label;
   const breadcrumbJsonLd =
     category
       ? {
@@ -109,19 +120,19 @@ export default async function CategoryPage({ params }: PageProps) {
               "@type": "ListItem",
               position: 1,
               name: "Quick Exit",
-              item: `${siteUrl}/${locale}`,
+              item: `${siteUrl}/${loc}`,
             },
             {
               "@type": "ListItem",
               position: 2,
-              name: "Categorii",
-              item: `${siteUrl}/${locale}/categorii/${slug}`,
+              name: loc === "en" ? "Listings" : "Anunțuri",
+              item: `${siteUrl}/${loc}/anunturi`,
             },
             {
               "@type": "ListItem",
               position: 3,
-              name: category.label,
-              item: `${siteUrl}/${locale}/categorii/${slug}`,
+              name: categoryLabel,
+              item: `${siteUrl}/${loc}/categorii/${slug}`,
             },
           ],
         }

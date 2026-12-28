@@ -215,7 +215,7 @@ export default async function ListingPage({ params }: PageProps) {
               "@type": "ListItem",
               position: 2,
               name: t("breadcrumbListings"),
-              item: `${siteUrl}/${locale}`,
+              item: `${siteUrl}/${locale}/anunturi`,
             },
             {
               "@type": "ListItem",

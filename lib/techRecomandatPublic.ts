@@ -15,6 +15,9 @@ export const TECH_AFFILIATE_DISCLOSURE_EN =
 export const TECH_PRICE_NOTE_RO =
   "Preț verificat la 27.12.2026. Prețul final și disponibilitatea sunt cele de pe site-ul magazinului.";
 
+export const TECH_PRICE_NOTE_EN =
+  "Price checked on 27.12.2026. The final price and availability are those on the store website.";
+
 export type TechCurrency = "EUR" | "USD" | "RON";
 
 export type TechPublicProduct = {

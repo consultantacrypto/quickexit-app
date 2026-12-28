@@ -177,20 +177,35 @@ assert(loader.includes("validAffiliateUrl ?? validOfficialUrl") || loader.includ
 
 const page = readFileSync(resolve("app/[locale]/tech-recomandat/page.tsx"), "utf8");
 const catalogUi = readFileSync(resolve("app/[locale]/tech-recomandat/TechCatalog.tsx"), "utf8");
+const catalogSeo = readFileSync(resolve("app/[locale]/tech-recomandat/TechCatalogSeo.tsx"), "utf8");
 const card = readFileSync(resolve("app/[locale]/tech-recomandat/TechProductCard.tsx"), "utf8");
 const home = readFileSync(resolve("app/[locale]/page.tsx"), "utf8");
 const homeShelf = readFileSync(resolve("app/components/HomeTechShelf.tsx"), "utf8");
 const header = readFileSync(resolve("app/components/Header.tsx"), "utf8");
 const footer = readFileSync(resolve("app/components/Footer.tsx"), "utf8");
 const publicSrc = readFileSync(resolve("lib/techRecomandatPublic.ts"), "utf8");
+const copySrc = readFileSync(resolve("lib/techRecomandatCopy.ts"), "utf8");
+const jsonLdSrc = readFileSync(resolve("lib/techRecomandatJsonLd.ts"), "utf8");
+const llms = readFileSync(resolve("public/llms.txt"), "utf8");
 
-assert(page.includes("permanentRedirect(\"/ro/tech-recomandat\")"), "EN catalog redirects to RO");
+assert(!page.includes("permanentRedirect"), "EN catalog is a real 200 page");
+assert(page.includes('export const revalidate = 3600'), "catalog uses ISR");
+assert(!page.includes('dynamic = "force-dynamic"'), "catalog is not force-dynamic");
 assert(page.includes("notFound()"), "empty production catalog is notFound");
 assert(page.includes("buildPageMetadata"), "metadata uses buildPageMetadata");
-assert(page.includes("Tech recomandat: roboți și gadgeturi | Quick Exit"), "metadata title");
-assert(catalogUi.includes("TECH_AFFILIATE_DISCLOSURE_RO"), "catalog renders the disclosure constant");
+assert(copySrc.includes("Tech & Roboți recomandați: off-grid, casă și camere | Quick Exit"), "RO metadata title");
+assert(
+  copySrc.includes("Recommended Tech & Robots: Off-Grid Power, Home Robots & Cameras | Quick Exit"),
+  "EN metadata title",
+);
+assert(copySrc.includes(TECH_AFFILIATE_DISCLOSURE_RO), "RO disclosure stays exact");
 assert(publicSrc.includes(TECH_AFFILIATE_DISCLOSURE_RO), "catalog shows the exact disclosure");
+assert(catalogSeo.includes("copy.disclosure"), "hero renders locale disclosure");
+assert(catalogSeo.includes("<details"), "FAQ is SSR details");
+assert(catalogSeo.includes("copy.aeoHeading"), "AEO block is server-rendered");
+assert(catalogSeo.includes("href={`#${product.slug}`}"), "comparison table links to product anchors");
 assert(catalogUi.includes("tech_catalog_view"), "catalog view event");
+assert(catalogUi.includes('headingLevel="h3"'), "catalog cards use h3 titles");
 assert(card.includes("TECH_OUTBOUND_REL"), "affiliate rel constant is used");
 assert(card.includes("TECH_OFFICIAL_REL"), "official rel constant is used");
 assert(TECH_OUTBOUND_REL === "sponsored noopener noreferrer nofollow", "affiliate rel tokens");
@@ -201,13 +216,30 @@ assert(card.includes("affiliate_click"), "affiliate click event");
 assert(card.includes("product.imagineUrl"), "card uses the local product image");
 assert(card.includes('className="h-full w-full object-contain"') || card.includes("object-contain"), "image is object-contain");
 assert(card.includes("aspect-[4/3]"), "image container is 4/3");
+assert(card.includes("width={800}"), "image width is explicit");
+assert(card.includes("height={600}"), "image height is explicit");
 assert(!card.includes("<a href={product.imagineUrl"), "image is not an outbound link");
 assert(card.includes("<img"), "card renders a local image");
 assert(card.includes("href={product.outboundUrl}"), "only the CTA uses the outbound URL");
 assert(!card.includes("<a href={product.imagineUrl}"), "image path is not used as a link");
-assert(card.includes("Pagină oficială") || catalogUi.includes("Pagină oficială"), "official badge copy");
-assert(catalogUi.includes("Ofertă eMAG"), "eMAG badge copy");
-assert(card.includes(TECH_PRICE_NOTE_RO) || catalogUi.includes("TECH_PRICE_NOTE_RO"), "price note is shown");
+assert(copySrc.includes("Pagină oficială"), "RO official badge copy");
+assert(copySrc.includes("Official page"), "EN official badge copy");
+assert(copySrc.includes("Ofertă eMAG"), "RO eMAG badge copy");
+assert(copySrc.includes("eMAG listing"), "EN eMAG badge copy");
+assert(copySrc.includes("View at {brand}"), "EN brand CTA");
+assert(copySrc.includes("View on eMAG"), "EN eMAG CTA");
+assert(copySrc.includes(TECH_PRICE_NOTE_RO), "RO price note is shown");
+assert(jsonLdSrc.includes("CollectionPage"), "JSON-LD CollectionPage");
+assert(jsonLdSrc.includes("ItemList"), "JSON-LD ItemList");
+assert(jsonLdSrc.includes("FAQPage"), "JSON-LD FAQPage");
+assert(jsonLdSrc.includes("BreadcrumbList"), "JSON-LD BreadcrumbList");
+assert(!jsonLdSrc.includes("aggregateRating"), "JSON-LD has no invented ratings");
+assert(!jsonLdSrc.includes("availability"), "JSON-LD has no invented stock");
+assert(llms.includes("https://www.quickexit.ro/ro/tech-recomandat"), "llms.txt lists RO catalog");
+assert(llms.includes("https://www.quickexit.ro/en/tech-recomandat"), "llms.txt lists EN catalog");
+for (const slug of EXPECTED) {
+  assert(llms.includes(`#${slug}`), `llms.txt lists anchor ${slug}`);
+}
 assert(home.includes("<HomeTechShelf"), "homepage renders the Tech band");
 assert(home.includes("<HomeWalletShelf"), "wallet shelf stays above the Tech band");
 assert(!home.includes('id="active-capital"'), "homepage capital block is replaced");
@@ -219,10 +251,11 @@ assert(footer.includes('href="/tech-recomandat"'), "footer links to the catalog"
 assert(footer.includes('href="/capital-disponibil"'), "capital route stays in the footer");
 assert(footer.includes('href="/wallets"'), "footer wallets link stays");
 
-const uiBundle = `${page}\n${catalogUi}\n${card}\n${homeShelf}\n${publicSrc}`.toLowerCase();
+const uiBundle = `${page}\n${catalogUi}\n${catalogSeo}\n${card}\n${homeShelf}\n${publicSrc}\n${copySrc}`.toLowerCase();
 for (const phrase of ["comision de", "câștig estimat", "castig estimat", "cpc", "payout"]) {
   assert(!uiBundle.includes(phrase), `UI contains internal phrase ${phrase}`);
 }
+assert(!/\bang\b/i.test(uiBundle), "public tech copy does not mention the forbidden internal name");
 
 assert(
   staticAndCategorySitemapPaths().includes("/tech-recomandat"),

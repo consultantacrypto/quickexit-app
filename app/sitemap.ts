@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import {
+  STATIC_LAST_MODIFIED,
   buildListingSitemapEntries,
   buildStaticSitemapEntries,
   mergeSitemapEntries,
@@ -17,14 +18,13 @@ function getEnv(name: string): string | null {
 }
 
 function fallbackSitemap(): MetadataRoute.Sitemap {
-  return buildStaticSitemapEntries(PRODUCTION_SITE_URL, new Date());
+  return buildStaticSitemapEntries(PRODUCTION_SITE_URL, STATIC_LAST_MODIFIED);
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const siteUrl = PRODUCTION_SITE_URL;
-    const now = new Date();
-    const staticEntries = buildStaticSitemapEntries(siteUrl, now);
+    const staticEntries = buildStaticSitemapEntries(siteUrl, STATIC_LAST_MODIFIED);
 
     const supabaseUrl = getEnv("NEXT_PUBLIC_SUPABASE_URL");
     const supabaseAnonKey = getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
@@ -64,7 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return mergeSitemapEntries(staticEntries);
     }
 
-    const listingEntries = buildListingSitemapEntries(data, siteUrl, now);
+    const listingEntries = buildListingSitemapEntries(data, siteUrl, STATIC_LAST_MODIFIED);
     return mergeSitemapEntries(staticEntries, listingEntries);
   } catch (error) {
     const err = error as { message?: string };

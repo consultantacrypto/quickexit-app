@@ -6,6 +6,7 @@ import techCatalogJson from "@/lib/data/tech-recomandat.json";
 
 export const SITEMAP_LOCALES = ["ro", "en"] as const;
 export const SITEMAP_DEFAULT_LISTING_LOCALE = "ro";
+export const STATIC_LAST_MODIFIED = new Date("2026-12-28T00:00:00.000Z");
 
 const LISTING_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -66,8 +67,6 @@ export function staticAndCategorySitemapPaths(): string[] {
   const paths = [
     "/",
     "/evaluare",
-    "/pune-anunt",
-    "/posteaza-cerere",
     "/pentru-investitori",
     "/pentru-vanzatori",
     "/ghid/exit-price",
@@ -75,7 +74,6 @@ export function staticAndCategorySitemapPaths(): string[] {
     "/capital-disponibil",
     "/licitatii",
     "/anunturi",
-    "/cauta",
     "/tarife",
     "/media",
     "/servicii-media",
@@ -104,9 +102,10 @@ export function staticAndCategorySitemapPaths(): string[] {
 
 export function buildStaticSitemapEntries(
   siteUrl: string,
-  now: Date,
+  _now: Date = STATIC_LAST_MODIFIED,
 ): MetadataRoute.Sitemap {
   const origin = siteUrl.replace(/\/+$/, "") || PRODUCTION_SITE_URL;
+  const lastModified = STATIC_LAST_MODIFIED;
   const localized = SITEMAP_LOCALES.flatMap((locale) =>
     staticAndCategorySitemapPaths().map((path) => {
       const isAiLanding = AI_ANSWER_LANDING_PATHS.includes(
@@ -115,40 +114,28 @@ export function buildStaticSitemapEntries(
       const isGuide = path.startsWith("/ghid/");
       const isBmk = path === "/bmk";
       const isDealeri = path === "/dealeri";
+      const isTech = path === "/tech-recomandat";
       return {
         url: localizedSitemapUrl(origin, locale, path),
-        lastModified: now,
+        lastModified,
         changeFrequency:
-          isGuide || isAiLanding || isBmk || isDealeri ? ("monthly" as const) : ("daily" as const),
+          isGuide || isAiLanding || isBmk || isDealeri || isTech
+            ? ("monthly" as const)
+            : ("daily" as const),
         priority:
-          path === "/" ? 1 : isBmk ? 0.6 : isDealeri || isGuide ? 0.7 : isAiLanding ? 0.75 : 0.8,
+          path === "/" ? 1 : isBmk ? 0.6 : isDealeri || isGuide ? 0.7 : isAiLanding || isTech ? 0.75 : 0.8,
       };
     }),
   );
 
   const walletLandings = walletSeoLandingSitemapPaths().map((path) => ({
     url: localizedSitemapUrl(origin, "ro", path),
-    lastModified: now,
+    lastModified,
     changeFrequency: "weekly" as const,
     priority: 0.75,
   }));
 
-  return [
-    ...localized,
-    ...walletLandings,
-    {
-      url: `${origin}/bmk`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${origin}/dealeri`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-  ];
+  return [...localized, ...walletLandings];
 }
 
 export function buildListingSitemapEntries(

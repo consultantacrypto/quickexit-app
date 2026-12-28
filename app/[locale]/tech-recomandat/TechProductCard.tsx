@@ -14,6 +14,8 @@ type TechProductCardProps = {
   product: TechPublicProduct;
   placement: "catalog" | "gadgets" | "home";
   variant?: "full" | "compact";
+  headingLevel?: "h2" | "h3";
+  imagePriority?: boolean;
   partnerLabel: string;
   officialLabel: string;
   emagLabel: string;
@@ -25,6 +27,8 @@ export default function TechProductCard({
   product,
   placement,
   variant = "full",
+  headingLevel = "h2",
+  imagePriority = false,
   partnerLabel,
   officialLabel,
   emagLabel,
@@ -32,6 +36,7 @@ export default function TechProductCard({
   priceNote,
 }: TechProductCardProps) {
   const compact = variant === "compact";
+  const HeadingTag = headingLevel;
   const badge = product.isAffiliate
     ? partnerLabel
     : product.ctaStore === "emag"
@@ -59,6 +64,10 @@ export default function TechProductCard({
         <img
           src={product.imagineUrl}
           alt={product.titlu_scurt}
+          width={800}
+          height={600}
+          loading={imagePriority ? "eager" : "lazy"}
+          fetchPriority={imagePriority ? "high" : "auto"}
           className="h-full w-full object-contain"
         />
       </div>
@@ -71,9 +80,9 @@ export default function TechProductCard({
             {product.brand}
           </span>
         </div>
-        <h2 className={`font-black tracking-tight text-black ${compact ? "text-base leading-snug" : "text-xl leading-tight md:text-2xl"}`}>
+        <HeadingTag className={`font-black tracking-tight text-black ${compact ? "text-base leading-snug" : "text-xl leading-tight md:text-2xl"}`}>
           {compact ? product.titlu_scurt : product.titlu_ro}
-        </h2>
+        </HeadingTag>
         {!compact ? (
           <>
             <p className="text-sm font-medium leading-relaxed text-neutral-700">{product.descriere_card_ro}</p>
