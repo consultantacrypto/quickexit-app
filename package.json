@@ -43,6 +43,7 @@
     "assert:viewing-whatsapp": "tsx scripts/assert-viewing-whatsapp.ts",
     "assert:viewing-schedule-lead": "tsx scripts/assert-viewing-schedule-lead.ts",
     "assert:lead-sla": "tsx scripts/assert-lead-sla.ts",
+    "assert:amplitude": "tsx scripts/assert-amplitude.ts",
     "assert:offer-attribution": "tsx scripts/assert-offer-attribution.ts",
     "e2e:listing-publication-security-staging": "tsx scripts/e2e-listing-publication-security-staging.ts",
     "assert:all-listings-link": "tsx scripts/assert-all-listings-link.ts",
@@ -59,6 +60,7 @@
     "storage:synthetic-drill": "tsx scripts/storage-backup/backup.ts synthetic-drill"
   },
   "dependencies": {
+    "@amplitude/analytics-browser": "^2.55.3",
     "@aws-sdk/client-s3": "^3.1151.0",
     "@google-analytics/data": "^5.2.2",
     "@google/generative-ai": "^0.24.1",

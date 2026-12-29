@@ -14,6 +14,7 @@ import { resolvePageLocale } from "@/lib/seo";
 import { defaultShareImage, defaultShareImageUrl } from "@/lib/shareImage";
 import { Link } from "@/src/i18n/navigation";
 import DealerSubscribeButton from "./DealerSubscribeButton";
+import DealerPaymentSuccessTracker from "@/app/components/DealerPaymentSuccessTracker";
 
 export const dynamic = "force-dynamic";
 
@@ -206,6 +207,7 @@ export default async function DealeriPage({ params, searchParams }: PageProps) {
           </p>
         </section>
 
+        <DealerPaymentSuccessTracker paid={view.state === "success"} />
         <StatusPanel view={view} />
 
         <section className="border-[3px] border-black bg-white p-6 shadow-[10px_10px_0_0_#FFD100] md:p-8">

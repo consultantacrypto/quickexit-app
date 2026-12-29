@@ -138,6 +138,9 @@ jobs:
       - name: Lead follow-up SLA
         run: npm run assert:lead-sla
 
+      - name: Amplitude consent and event wiring
+        run: npm run assert:amplitude
+
   wallet-click-daily:
     runs-on: ubuntu-latest
     timeout-minutes: 10

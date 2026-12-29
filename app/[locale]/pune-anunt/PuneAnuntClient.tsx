@@ -18,6 +18,7 @@ import {
 } from "@/lib/cryptoPayment";
 import PublishDraftRecoveryDialog from "./PublishDraftRecoveryDialog";
 import { trackEvent } from "@/lib/analytics";
+import { trackCheckoutStarted } from "@/lib/amplitude";
 import { resolveCheckoutAttribution } from "@/lib/offerAttribution";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
 import EvaluateTurnstile, { type EvaluateTurnstileHandle } from "@/components/EvaluateTurnstile";
@@ -1074,6 +1075,13 @@ export default function PuneAnuntClient({ initialPackage }: PuneAnuntClientProps
     }
     const checkoutAttribution = resolveCheckoutAttribution();
     if (checkoutAttribution) checkoutBody.attribution = checkoutAttribution;
+
+    trackCheckoutStarted({
+      checkoutType: "listing",
+      listingId,
+      category,
+      packageId: selectedPackage,
+    });
 
     const res = await fetch("/api/stripe/checkout", {
       method: "POST",

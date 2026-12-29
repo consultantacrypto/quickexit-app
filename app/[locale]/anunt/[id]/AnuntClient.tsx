@@ -17,6 +17,12 @@ import { parseListingOfferCount } from "@/utils/auctionListingUi";
 import { buildSocialShareKit } from "@/lib/socialShare";
 import { trackEvent } from "@/lib/analytics";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
+import {
+  trackListingViewed,
+  trackOfferOpened,
+  trackOfferSubmitted,
+  trackWhatsAppClick,
+} from "@/lib/amplitude";
 import { resolveOfferSubmitAttribution, resolveViewingAttribution } from "@/lib/offerAttribution";
 import { reportListingTrafficClick, reportListingTrafficLead } from "@/lib/listingTrafficClient";
 import { readOrCreateVisitSessionId } from "@/lib/listingTrafficSession";
@@ -549,6 +555,11 @@ export default function AnuntClient({
     if (adData.status !== "active") return;
     if (listingViewOnceRef.current) return;
     listingViewOnceRef.current = true;
+    trackListingViewed({
+      listingId: adData.id,
+      category: adData.category,
+      price: adData.exit_price,
+    });
     trackEvent("view_listing", {
       listing_id: adData.id,
       category: adData.category || "unknown",
@@ -576,10 +587,15 @@ export default function AnuntClient({
       ...funnelListingParams,
       ...(interactionSource ? { interaction_source: interactionSource } : {}),
     });
+    trackOfferOpened({
+      listingId: adData.id,
+      category: adData.category,
+      interactionSource: interactionSource,
+    });
     setActiveModal("offer");
     setOfferSuccess(false);
     setOfferActionMessage(null);
-  }, [funnelListingParams]);
+  }, [adData.category, adData.id, funnelListingParams]);
 
   const offerDeepLinkOnceRef = useRef(false);
   useEffect(() => {
@@ -633,6 +649,11 @@ export default function AnuntClient({
         status: "success",
       });
       trackFunnelEvent("offer_submitted", funnelListingParams, { skipOnce: true });
+      trackOfferSubmitted({
+        listingId: adData.id,
+        category: adData.category,
+        offerType: "custom_offer",
+      });
       setOfferSuccess(true);
       setBuyerPhone("");
       setBuyerEmail("");
@@ -675,6 +696,11 @@ export default function AnuntClient({
         offer_type: "exit_price",
         amount: Number(adData.exit_price),
         status: "success",
+      });
+      trackOfferSubmitted({
+        listingId: adData.id,
+        category: adData.category,
+        offerType: "exit_price",
       });
       setAcceptSuccess(true);
     } catch (err) {
@@ -1031,6 +1057,10 @@ export default function AnuntClient({
       listing_id: adData.id,
       category: adData.category || "unknown",
       interaction_source: source,
+    });
+    trackWhatsAppClick({
+      listingId: adData.id,
+      interactionSource: source,
     });
     const showForm = () => {
       openScheduleViewing();
