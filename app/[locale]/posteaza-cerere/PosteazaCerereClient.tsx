@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import BaseUsdcCheckoutGate from "@/app/components/base-usdc/BaseUsdcCheckoutGate";
 import { trackEvent } from "@/lib/analytics";
+import { trackCheckoutStarted } from "@/lib/amplitude";
 import { parseDemandBudgetRange, type DemandBudgetRangeErrorCode } from "@/lib/demandBudget";
 import {
   DEMAND_STANDARD_DURATION_DAYS,
@@ -183,6 +184,11 @@ export default function PosteazaCerereClient() {
         setIsSubmitting(false);
         return;
       }
+
+      trackCheckoutStarted({
+        checkoutType: "demand",
+        category,
+      });
 
       const stripeRes = await fetch("/api/stripe/checkout", {
         method: "POST",

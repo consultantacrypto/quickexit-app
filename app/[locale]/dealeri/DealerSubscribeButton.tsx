@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { isStripeCheckoutUrl } from "@/lib/dealerSubscription";
+import { trackCheckoutStarted } from "@/lib/amplitude";
 
 export default function DealerSubscribeButton() {
   const [pending, setPending] = useState(false);
@@ -18,6 +19,7 @@ export default function DealerSubscribeButton() {
         setPending(false);
         return;
       }
+      trackCheckoutStarted({ checkoutType: "dealer" });
       window.location.assign(data.url);
     } catch {
       setError("Nu am putut deschide plata. Încearcă din nou.");

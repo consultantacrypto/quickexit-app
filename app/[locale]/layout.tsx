@@ -9,6 +9,7 @@ import AuthHashCleaner from "../components/AuthHashCleaner";
 import AuthStatusBanner from "../components/AuthStatusBanner";
 import { ConsentProvider } from "../components/ConsentProvider";
 import ConsentedPageViewTracker from "../components/ConsentedPageViewTracker";
+import AmplitudeConsentGate from "../components/AmplitudeConsentGate";
 import ConsentBanner from "../components/ConsentBanner";
 import VercelWebAnalytics from "../components/VercelWebAnalytics";
 import MicrosoftClarity from "../components/MicrosoftClarity";
@@ -100,6 +101,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ConsentProvider>
             <ConsentedPageViewTracker />
+            <AmplitudeConsentGate />
             <AuthHashCleaner />
             <StructuredData siteUrl={siteUrl} locale={locale} />
             <Header showTechRecomandat={showTechRecomandat} />

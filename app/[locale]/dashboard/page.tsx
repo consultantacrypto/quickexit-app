@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/src/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { supabase } from "@/lib/supabase";
 import { trackEvent } from "@/lib/analytics";
+import { trackCheckoutStarted, trackPaymentSuccessPage } from "@/lib/amplitude";
 import {
   clearListingDraft,
   listingDraftAnalyticsParams,
@@ -259,6 +260,10 @@ function DashboardContent() {
       };
 
       if (normalizedType === "listing" && normalizedPayment === "success") {
+        trackPaymentSuccessPage({
+          checkoutType: "listing",
+          listingId: effectiveListingId,
+        });
         trackEvent("checkout_listing_success", baseParams);
 
         if (effectiveListingId) {
@@ -345,6 +350,7 @@ function DashboardContent() {
       }
 
       if (normalizedType === "demand" && normalizedPayment === "success") {
+        trackPaymentSuccessPage({ checkoutType: "demand" });
         trackEvent("checkout_demand_success", baseParams);
         trackEvent("buyer_payment_success", baseParams);
         trackEvent("buyer_request_published", baseParams);
@@ -395,6 +401,7 @@ function DashboardContent() {
         interaction_source: "dashboard_resume",
         reason: "pending_payment",
       });
+      trackCheckoutStarted({ checkoutType: "demand" });
 
       // Price derived server-side — omit client Price IDs.
       const attribution = resolveCheckoutAttribution();
@@ -477,6 +484,13 @@ function DashboardContent() {
         mediaCheckoutEnabled && draft?.mediaPackage ? draft.mediaPackage : null;
 
       const attribution = resolveCheckoutAttribution();
+      trackCheckoutStarted({
+        checkoutType: "listing",
+        listingId: targetListingId,
+        category: listing?.category,
+        packageId,
+      });
+
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: {
