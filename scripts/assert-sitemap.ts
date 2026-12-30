@@ -1,4 +1,5 @@
 import {
+  CRYPTO_GUIDE_LAST_MODIFIED,
   STATIC_LAST_MODIFIED,
   buildListingSitemapEntries,
   buildStaticSitemapEntries,
@@ -8,6 +9,7 @@ import {
   sitemapLastModified,
   staticAndCategorySitemapPaths,
 } from "../lib/sitemapEntries";
+import { CRYPTO_GUIDE_SLUGS } from "../lib/cryptoGuides";
 import { PRODUCTION_SITE_URL } from "../lib/siteUrl";
 
 function fail(message: string): never {
@@ -89,10 +91,28 @@ assert(
   staticEntries.every((entry) => {
     const value = entry.lastModified;
     const iso = value instanceof Date ? value.toISOString() : String(value ?? "");
-    return iso === STATIC_LAST_MODIFIED.toISOString();
+    const isCryptoGuide = CRYPTO_GUIDE_SLUGS.some((slug) =>
+      entry.url.endsWith(`/ghid/${slug}`),
+    );
+    return iso === (isCryptoGuide ? CRYPTO_GUIDE_LAST_MODIFIED : STATIC_LAST_MODIFIED).toISOString();
   }),
   "static pages use the constant lastModified, not request time",
 );
+
+for (const slug of CRYPTO_GUIDE_SLUGS) {
+  assert(
+    staticAndCategorySitemapPaths().includes(`/ghid/${slug}`),
+    `${slug} is a sitemap path`,
+  );
+  assert(
+    staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/ro/ghid/${slug}`),
+    `ro ${slug} present`,
+  );
+  assert(
+    staticEntries.some((e) => e.url === `${PRODUCTION_SITE_URL}/en/ghid/${slug}`),
+    `en ${slug} present`,
+  );
+}
 
 const removed = [
   "/ro/cauta",

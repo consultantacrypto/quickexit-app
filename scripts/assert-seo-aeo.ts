@@ -5,6 +5,11 @@ import { companyInfo } from "../lib/company";
 import { techCatalogPageCopy } from "../lib/techRecomandatCopy";
 import { buildTechCatalogJsonLd } from "../lib/techRecomandatJsonLd";
 import type { TechPublicProduct } from "../lib/techRecomandatPublic";
+import {
+  CRYPTO_GUIDE_SLUGS,
+  buildCryptoGuideJsonLd,
+  getCryptoGuide,
+} from "../lib/cryptoGuides";
 
 function fail(message: string): never {
   console.error(`FAIL ${message}`);
@@ -118,5 +123,41 @@ assert(
 
 const layout = readFileSync(resolve("app/[locale]/layout.tsx"), "utf8");
 assert(layout.includes("locale={locale}"), "layout passes locale into StructuredData");
+
+for (const slug of CRYPTO_GUIDE_SLUGS) {
+  for (const locale of ["ro", "en"] as const) {
+    const copy = getCryptoGuide(slug, locale);
+    const jsonLd = buildCryptoGuideJsonLd(slug, locale);
+    const faq = jsonLd["@graph"].find((node) => node["@type"] === "FAQPage") as {
+      mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
+    };
+    assert(copy.faqs.length === 5, `${locale} ${slug} has 5 FAQs`);
+    assert(
+      faq.mainEntity.map((entry) => `${entry.name}|${entry.acceptedAnswer.text}`).join("||") ===
+        copy.faqs.map((entry) => `${entry.question}|${entry.answer}`).join("||"),
+      `${locale} ${slug} FAQ JSON-LD matches visible FAQ`,
+    );
+    const serialized = JSON.stringify(copy);
+    assert(!serialized.includes("ANG"), `${locale} ${slug} has no ANG`);
+    assert(!/\b\d+\s+anunț/i.test(serialized), `${locale} ${slug} has no listing counts`);
+  }
+}
+
+const b2ro = getCryptoGuide("cumpara-apartament-cu-bitcoin-bucuresti", "ro");
+const b2en = getCryptoGuide("cumpara-apartament-cu-bitcoin-bucuresti", "en");
+assert(
+  JSON.stringify(b2ro).includes("la 30.12.2026 nu sunt oferte"),
+  "B2 RO includes the dated no-offers note",
+);
+assert(
+  JSON.stringify(b2en).includes("as of 30.12.2026 there are no offers"),
+  "B2 EN includes the dated no-offers note",
+);
+
+const header = readFileSync(resolve("app/components/Header.tsx"), "utf8");
+assert(
+  header.includes("utm_campaign=header_servicii_media"),
+  "header media button UTM is unchanged",
+);
 
 console.log("OK seo-aeo");
