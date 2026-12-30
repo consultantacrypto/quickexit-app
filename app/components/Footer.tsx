@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/src/i18n/navigation";
 import Image from "next/image";
 import { ShieldCheck, Wallet } from "lucide-react";
@@ -119,6 +119,9 @@ export default function Footer({ showTechRecomandat = false }: { showTechRecoman
   const t = useTranslations("Footer");
   const tNav = useTranslations("Navigation");
   const tCat = useTranslations("Categories");
+  const locale = useLocale();
+  const aboutMediaHref =
+    locale === "en" ? "https://quickexitmedia.com/en/about" : "https://quickexitmedia.com/despre";
 
   return (
     <footer className="border-t-8 border-[#FFD100] bg-neutral-950 pb-10 text-white">
@@ -157,6 +160,11 @@ export default function Footer({ showTechRecomandat = false }: { showTechRecoman
                   {tNav("wallets")}
                 </Link>
               </li>
+              <li>
+                <Link href="/ghid/anunturi-cu-plata-crypto" className={footerLink}>
+                  {t("platform.cryptoGuide")}
+                </Link>
+              </li>
               {showTechRecomandat ? (
                 <li>
                   <Link href="/tech-recomandat" className={footerLink}>
@@ -173,6 +181,11 @@ export default function Footer({ showTechRecomandat = false }: { showTechRecoman
                 <Link href="/media" className={footerLink}>
                   {t("platform.media")}
                 </Link>
+              </li>
+              <li>
+                <a href={aboutMediaHref} className={footerLink}>
+                  {t("platform.aboutMedia")}
+                </a>
               </li>
               <li>
                 <Link href="/evaluare" className={footerLink}>

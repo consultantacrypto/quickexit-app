@@ -429,6 +429,20 @@ export default function ServiciiMediaClient({ initialListingId = "", locale = "r
             <Categories category={category} select={selectCategory} />
             <h1>{copy.heroTitle}</h1>
             <p>{copy.heroIntro}</p>
+            <p>
+              {locale === "en"
+                ? "Media services are also presented on the dedicated website. "
+                : "Serviciile media sunt prezentate și pe site-ul dedicat. "}
+              <a
+                href={
+                  locale === "en"
+                    ? "https://quickexitmedia.com/en/about"
+                    : "https://quickexitmedia.com/despre"
+                }
+              >
+                {locale === "en" ? "Learn about QuickExit Media" : "Află despre studioul QuickExit Media"}
+              </a>
+            </p>
             <div className={s.actions}>
               <a className={s.primary} href="#pachete">Vezi pachetele</a>
               {current ? (

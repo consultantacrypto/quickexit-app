@@ -8,6 +8,8 @@ import {
   type AiAnswerLandingSlug,
 } from "@/lib/aiAnswerLanding";
 import type { PageLocale } from "@/lib/seo";
+import CryptoGuideLinks from "@/app/components/CryptoGuideLinks";
+import { aiLandingCryptoGuideSlugs } from "@/lib/cryptoGuides";
 
 type AiAnswerLandingPageProps = {
   slug: AiAnswerLandingSlug;
@@ -112,6 +114,16 @@ export default function AiAnswerLandingPage({ slug, locale }: AiAnswerLandingPag
             ))}
           </ul>
         </nav>
+
+        {aiLandingCryptoGuideSlugs(slug).length > 0 ? (
+          <div className="mt-8 rounded-2xl border-[3px] border-black bg-[#FFFCF4] p-6 md:p-7">
+            <CryptoGuideLinks
+              locale={locale}
+              slugs={aiLandingCryptoGuideSlugs(slug)}
+              title={locale === "en" ? "Guides to crypto payments" : "Ghiduri despre plata în crypto"}
+            />
+          </div>
+        ) : null}
 
         <section className="mt-10 rounded-[2rem] border-[3px] border-black bg-white p-6 shadow-[8px_8px_0_0_rgba(0,0,0,1)] md:p-10">
           <h2 className="text-xl font-black uppercase italic tracking-tight text-black md:text-2xl">

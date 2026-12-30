@@ -226,6 +226,21 @@ export default async function MediaPage({ params, searchParams }: PageProps) {
             <p className="mx-auto mt-6 max-w-2xl text-sm font-medium leading-relaxed text-neutral-300 md:text-base">
               {t("hero.subtitle")}
             </p>
+            <p className="mx-auto mt-4 max-w-2xl text-sm font-medium leading-relaxed text-neutral-300 md:text-base">
+              {loc === "en"
+                ? "Media services are also presented on the dedicated website. "
+                : "Serviciile media sunt prezentate și pe site-ul dedicat. "}
+              <a
+                href={
+                  loc === "en"
+                    ? "https://quickexitmedia.com/en/about"
+                    : "https://quickexitmedia.com/despre"
+                }
+                className="font-bold text-[#FFD100] underline decoration-[#FFD100] underline-offset-2"
+              >
+                {loc === "en" ? "Learn about QuickExit Media" : "Află despre studioul QuickExit Media"}
+              </a>
+            </p>
           </div>
           <div className="mx-auto mt-10 flex max-w-xl flex-col gap-3 sm:flex-row sm:justify-center sm:gap-4">
             <a

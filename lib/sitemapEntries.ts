@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { AI_ANSWER_LANDING_PATHS } from "@/lib/aiAnswerLanding";
+import { CRYPTO_GUIDE_PUBLISHED_AT_ISO, CRYPTO_GUIDE_SLUGS } from "@/lib/cryptoGuides";
 import { PRODUCTION_SITE_URL } from "@/lib/siteUrl";
 import { walletSeoLandingSitemapPaths } from "@/lib/walletSeoLandings";
 import techCatalogJson from "@/lib/data/tech-recomandat.json";
@@ -7,6 +8,8 @@ import techCatalogJson from "@/lib/data/tech-recomandat.json";
 export const SITEMAP_LOCALES = ["ro", "en"] as const;
 export const SITEMAP_DEFAULT_LISTING_LOCALE = "ro";
 export const STATIC_LAST_MODIFIED = new Date("2026-12-28T00:00:00.000Z");
+export const CRYPTO_GUIDE_LAST_MODIFIED = new Date(CRYPTO_GUIDE_PUBLISHED_AT_ISO);
+const CRYPTO_GUIDE_PATHS = CRYPTO_GUIDE_SLUGS.map((slug) => `/ghid/${slug}`);
 
 const LISTING_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -71,6 +74,7 @@ export function staticAndCategorySitemapPaths(): string[] {
     "/pentru-vanzatori",
     "/ghid/exit-price",
     "/ghid/active-sub-pretul-pietei",
+    ...CRYPTO_GUIDE_PATHS,
     "/capital-disponibil",
     "/licitatii",
     "/anunturi",
@@ -110,10 +114,11 @@ export function buildStaticSitemapEntries(
         path as (typeof AI_ANSWER_LANDING_PATHS)[number],
       );
       const isGuide = path.startsWith("/ghid/");
+      const isCryptoGuide = CRYPTO_GUIDE_PATHS.includes(path);
       const isTech = path === "/tech-recomandat";
       return {
         url: localizedSitemapUrl(origin, locale, path),
-        lastModified,
+        lastModified: isCryptoGuide ? CRYPTO_GUIDE_LAST_MODIFIED : lastModified,
         changeFrequency:
           isGuide || isAiLanding || isTech ? ("monthly" as const) : ("daily" as const),
         priority: path === "/" ? 1 : isGuide ? 0.7 : isAiLanding || isTech ? 0.75 : 0.8,

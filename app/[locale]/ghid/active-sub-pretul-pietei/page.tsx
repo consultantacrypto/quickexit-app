@@ -25,7 +25,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
-export default function ActiveSubPretGuidePage() {
+export default async function ActiveSubPretGuidePage({ params }: PageProps) {
+  const { locale } = await params;
+  const loc = resolvePageLocale(locale);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -227,6 +229,17 @@ export default function ActiveSubPretGuidePage() {
               className="inline-flex items-center justify-center rounded-xl border-[3px] border-white bg-transparent px-6 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-white hover:text-black"
             >
               Publică o cerere de cumpărare
+            </TrackedLink>
+            <TrackedLink
+              href="/ghid/anunturi-cu-plata-crypto"
+              eventName="click_guide_below_market_crypto_listings"
+              eventParams={{
+                interaction_source: "ghid-active-sub-pretul-pietei",
+                destination: "/ghid/anunturi-cu-plata-crypto",
+              }}
+              className="inline-flex items-center justify-center rounded-xl border-[3px] border-white bg-transparent px-6 py-3 text-xs font-black uppercase tracking-widest text-white transition hover:bg-white hover:text-black"
+            >
+              {loc === "en" ? "Listings accepting crypto payment" : "Anunțuri cu plată în crypto"}
             </TrackedLink>
           </div>
         </section>

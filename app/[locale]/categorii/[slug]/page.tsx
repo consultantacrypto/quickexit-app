@@ -25,6 +25,8 @@ import { getCategoryPageCopy } from "@/lib/categoryPageCopy";
 import CategorieClient from "./CategorieClient";
 import TechGadgetsBanner from "@/app/components/TechGadgetsBanner";
 import { isTechCatalogVisible } from "@/lib/techRecomandat";
+import CryptoGuideLinks from "@/app/components/CryptoGuideLinks";
+import { categoryCryptoGuideSlugs } from "@/lib/cryptoGuides";
 
 export const revalidate = 300;
 
@@ -196,6 +198,13 @@ export default async function CategoryPage({ params }: PageProps) {
                   {copy.badge}
                 </div>
                 <p className="mt-4 text-sm leading-relaxed text-neutral-200 md:text-base">{copy.intro}</p>
+                <div className="mt-5">
+                  <CryptoGuideLinks
+                    locale={loc}
+                    slugs={categoryCryptoGuideSlugs(slug)}
+                    tone="dark"
+                  />
+                </div>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link
