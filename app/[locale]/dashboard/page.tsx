@@ -15,6 +15,7 @@ import {
   syncPendingListingIdIntoExistingDraft,
 } from "@/lib/listingDraft";
 import MediaPaymentStatusBanner from "@/app/components/MediaPaymentStatusBanner";
+import MediaUpsellBanner from "@/app/components/MediaUpsellBanner";
 import {
   indexMediaOrdersByListingId,
   MEDIA_STATUS_MAX_REFRESHES,
@@ -1282,6 +1283,7 @@ function DashboardContent() {
           onDismiss={() => setPaymentSuccessListingId(null)}
         />
       ) : null}
+      <MediaUpsellBanner listingId={paymentSuccessListingId} />
 
       {paymentSuccessDemandId ? (
         <div
