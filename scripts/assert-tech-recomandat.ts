@@ -234,7 +234,8 @@ assert(jsonLdSrc.includes("ItemList"), "JSON-LD ItemList");
 assert(jsonLdSrc.includes("FAQPage"), "JSON-LD FAQPage");
 assert(jsonLdSrc.includes("BreadcrumbList"), "JSON-LD BreadcrumbList");
 assert(!jsonLdSrc.includes("aggregateRating"), "JSON-LD has no invented ratings");
-assert(!jsonLdSrc.includes("availability"), "JSON-LD has no invented stock");
+assert(jsonLdSrc.includes("withVerifiedAvailability"), "JSON-LD emits availability only from verified catalog data");
+assert(!jsonLdSrc.includes("https://schema.org/InStock"), "JSON-LD has no InStock fallback");
 assert(llms.includes("https://www.quickexit.ro/ro/tech-recomandat"), "llms.txt lists RO catalog");
 assert(llms.includes("https://www.quickexit.ro/en/tech-recomandat"), "llms.txt lists EN catalog");
 for (const slug of EXPECTED) {

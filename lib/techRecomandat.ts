@@ -7,6 +7,10 @@ import {
   type TechCurrency,
   type TechPublicProduct,
 } from "@/lib/techRecomandatPublic";
+import {
+  verifiedAvailabilityDate,
+  verifiedSchemaAvailability,
+} from "@/lib/verifiedAvailability";
 
 export type { TechCurrency, TechPublicProduct };
 export {
@@ -109,6 +113,8 @@ export type TechCatalogRecord = {
   descriere_card_ro: string;
   specificatii_cheie: [string, string, string];
   verificare: { data: string; produs: string };
+  disponibilitate_verificata?: string;
+  data_verificarii?: string;
   affiliate_url: string | null;
   published: boolean;
   featured: boolean;
@@ -245,6 +251,27 @@ function parseRecord(raw: unknown, index: number): TechCatalogRecord {
     affiliateUrl = trimmed;
   }
 
+  let disponibilitateVerificata: string | undefined;
+  if (raw.disponibilitate_verificata != null && raw.disponibilitate_verificata !== "") {
+    const availability = verifiedSchemaAvailability(raw.disponibilitate_verificata);
+    if (!availability) {
+      throw new Error(`tech ${slug} disponibilitate_verificata must be a schema.org availability URL`);
+    }
+    disponibilitateVerificata = availability;
+  }
+
+  let dataVerificarii: string | undefined;
+  if (raw.data_verificarii != null && raw.data_verificarii !== "") {
+    const checkedOn = verifiedAvailabilityDate(raw.data_verificarii);
+    if (!checkedOn) {
+      throw new Error(`tech ${slug} data_verificarii is not YYYY-MM-DD`);
+    }
+    dataVerificarii = checkedOn;
+  }
+  if (Boolean(disponibilitateVerificata) !== Boolean(dataVerificarii)) {
+    throw new Error(`tech ${slug} needs both disponibilitate_verificata and data_verificarii`);
+  }
+
   if (typeof raw.published !== "boolean") throw new Error(`tech ${slug} published must be boolean`);
   if (typeof raw.featured !== "boolean") throw new Error(`tech ${slug} featured must be boolean`);
 
@@ -276,6 +303,12 @@ function parseRecord(raw: unknown, index: number): TechCatalogRecord {
       data: verifiedAt,
       produs: readString(verificare.produs, `tech ${slug} verification status`),
     },
+    ...(disponibilitateVerificata && dataVerificarii
+      ? {
+          disponibilitate_verificata: disponibilitateVerificata,
+          data_verificarii: dataVerificarii,
+        }
+      : {}),
     affiliate_url: affiliateUrl,
     published: raw.published,
     featured: raw.featured,
@@ -427,6 +460,12 @@ function toPublicProduct(product: TechCatalogRecord, localeTag: string): TechPub
     descriere_card_ro: localized.description,
     specificatii_cheie: localized.specs,
     verifiedAt: product.verificare.data,
+    ...(product.disponibilitate_verificata && product.data_verificarii
+      ? {
+          disponibilitate_verificata: product.disponibilitate_verificata,
+          data_verificarii: product.data_verificarii,
+        }
+      : {}),
     imagineUrl: product.imagine_url,
     outboundUrl: resolved.outboundUrl,
     isAffiliate: resolved.isAffiliate,

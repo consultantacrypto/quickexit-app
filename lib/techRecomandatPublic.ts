@@ -33,6 +33,8 @@ export type TechPublicProduct = {
   descriere_card_ro: string;
   specificatii_cheie: [string, string, string];
   verifiedAt: string;
+  disponibilitate_verificata?: string;
+  data_verificarii?: string;
   imagineUrl: string;
   outboundUrl: string;
   isAffiliate: boolean;

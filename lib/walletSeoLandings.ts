@@ -18,6 +18,7 @@ import {
   type WalletBrandSlug,
   type WalletProduct,
 } from "@/lib/walletCatalog";
+import { withVerifiedAvailability } from "@/lib/verifiedAvailability";
 
 export const WALLET_SEO_LANDING_SLUGS = [
   "hardware-wallet",
@@ -566,38 +567,51 @@ function productNode(product: WalletProduct, canonical: string, origin: string):
   }
   const brand = brandProfile(product.brandSlug);
   const name = walletModelName(product, "ro");
+  const availability = product.disponibilitate_verificata;
   const offers: JsonLd | JsonLd[] =
     product.listPriceMax != null
-      ? {
-          "@type": "AggregateOffer",
-          lowPrice: product.listPrice,
-          highPrice: product.listPriceMax,
-          priceCurrency: product.currency,
-          url: product.officialUrl,
-        }
+      ? withVerifiedAvailability(
+          {
+            "@type": "AggregateOffer",
+            lowPrice: product.listPrice,
+            highPrice: product.listPriceMax,
+            priceCurrency: product.currency,
+            url: product.officialUrl,
+          },
+          availability,
+        )
       : (product.secondaryKind === "same_page" || product.secondaryKind === "official_quote") &&
           product.secondaryAmount != null &&
           product.secondaryCurrency
         ? [
+            withVerifiedAvailability(
+              {
+                "@type": "Offer",
+                price: product.listPrice,
+                priceCurrency: product.currency,
+                url: product.officialUrl,
+              },
+              availability,
+            ),
+            withVerifiedAvailability(
+              {
+                "@type": "Offer",
+                price: product.secondaryAmount,
+                priceCurrency: product.secondaryCurrency,
+                url: product.officialUrl,
+              },
+              availability,
+            ),
+          ]
+        : withVerifiedAvailability(
             {
               "@type": "Offer",
               price: product.listPrice,
               priceCurrency: product.currency,
               url: product.officialUrl,
             },
-            {
-              "@type": "Offer",
-              price: product.secondaryAmount,
-              priceCurrency: product.secondaryCurrency,
-              url: product.officialUrl,
-            },
-          ]
-        : {
-            "@type": "Offer",
-            price: product.listPrice,
-            priceCurrency: product.currency,
-            url: product.officialUrl,
-          };
+            availability,
+          );
 
   return {
     "@type": "Product",

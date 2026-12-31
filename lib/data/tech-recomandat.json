@@ -27,7 +27,9 @@
     "featured": true,
     "featured_order": 1,
     "official_url": "https://www.bluettipower.eu/products/apex-300-home-battery-backup",
-    "imagine_url": "/images/tech-recomandat/bluetti-apex-300.webp"
+    "imagine_url": "/images/tech-recomandat/bluetti-apex-300.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-05",
@@ -57,7 +59,9 @@
     "featured": true,
     "featured_order": 2,
     "official_url": "https://www.eufymake.com/eu-en/products/eufymake-e1",
-    "imagine_url": "/images/tech-recomandat/eufymake-e1.webp"
+    "imagine_url": "/images/tech-recomandat/eufymake-e1.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-02",
@@ -87,7 +91,9 @@
     "featured": true,
     "featured_order": 3,
     "official_url": "https://eu.mammotion.com/products/luba-4-awd-robot-lawn-mower",
-    "imagine_url": "/images/tech-recomandat/mammotion-luba-4-awd.webp"
+    "imagine_url": "/images/tech-recomandat/mammotion-luba-4-awd.webp",
+    "disponibilitate_verificata": "https://schema.org/PreOrder",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-04",
@@ -97,7 +103,7 @@
     "categorie": "Energie off-grid",
     "varianta": "S2000 Portable Power Station, stația de bază",
     "pret_verificat": {
-      "valoare": 699.99,
+      "valoare": 899.99,
       "moneda": "EUR"
     },
     "produs_url": "https://www.ankersolix.com/eu/products/s2000-portable-power-station",
@@ -109,7 +115,7 @@
       "Șase moduri de reîncărcare și șapte ieșiri"
     ],
     "verificare": {
-      "data": "2026-12-27",
+      "data": "2026-12-31",
       "produs": "HTTP 200"
     },
     "affiliate_url": null,
@@ -117,7 +123,9 @@
     "featured": true,
     "featured_order": 4,
     "official_url": "https://www.ankersolix.com/eu/products/s2000-portable-power-station",
-    "imagine_url": "/images/tech-recomandat/anker-solix-s2000.webp"
+    "imagine_url": "/images/tech-recomandat/anker-solix-s2000.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-03",
@@ -147,7 +155,9 @@
     "featured": true,
     "featured_order": 5,
     "official_url": "https://de.roborock.com/products/roborock-saros-20",
-    "imagine_url": "/images/tech-recomandat/roborock-saros-20.webp"
+    "imagine_url": "/images/tech-recomandat/roborock-saros-20.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-06",
@@ -177,7 +187,9 @@
     "featured": false,
     "featured_order": null,
     "official_url": "https://www.emag.ro/starlink-mini-kit-portabil-de-conectare-la-internet-prin-satelit-mini-kit-02535012-501/pd/D6PPK8YBM/",
-    "imagine_url": "/images/tech-recomandat/starlink-mini.webp"
+    "imagine_url": "/images/tech-recomandat/starlink-mini.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-07",
@@ -207,7 +219,9 @@
     "featured": false,
     "featured_order": null,
     "official_url": "https://eu.beatbot.com/products/aquasense-2-pro",
-    "imagine_url": "/images/tech-recomandat/beatbot-aquasense-2-pro.webp"
+    "imagine_url": "/images/tech-recomandat/beatbot-aquasense-2-pro.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-08",
@@ -237,7 +251,9 @@
     "featured": false,
     "featured_order": null,
     "official_url": "https://us.store.dji.com/products/osmo-pocket-3?variant=43865805062218",
-    "imagine_url": "/images/tech-recomandat/dji-osmo-pocket-3.webp"
+    "imagine_url": "/images/tech-recomandat/dji-osmo-pocket-3.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   },
   {
     "id": "tech-09",
@@ -247,7 +263,7 @@
     "categorie": "Camere pentru creatori",
     "varianta": "Standard-Bundle, Nachtschwarz, fără microSD",
     "pret_verificat": {
-      "valoare": 439,
+      "valoare": 589.99,
       "moneda": "EUR"
     },
     "produs_url": "https://store.insta360.com/de/product/x5",
@@ -259,7 +275,7 @@
       "Baterie de 2.400 mAh"
     ],
     "verificare": {
-      "data": "2026-12-27",
+      "data": "2026-12-31",
       "produs": "HTTP 200"
     },
     "affiliate_url": null,
@@ -267,6 +283,8 @@
     "featured": false,
     "featured_order": null,
     "official_url": "https://store.insta360.com/de/product/x5",
-    "imagine_url": "/images/tech-recomandat/insta360-x5.webp"
+    "imagine_url": "/images/tech-recomandat/insta360-x5.webp",
+    "disponibilitate_verificata": "https://schema.org/InStock",
+    "data_verificarii": "2026-12-31"
   }
 ]

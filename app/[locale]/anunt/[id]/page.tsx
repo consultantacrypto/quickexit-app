@@ -15,6 +15,7 @@ import {
 } from "@/lib/listingSeo";
 import { getFutureMobilityDetails, getJsonLdAvailability } from "@/lib/futureMobility";
 import { catalogOfferJsonLdAvailability, isCatalogOffer } from "@/lib/listingInventory";
+import { listingImportBackOrderAvailability } from "@/lib/listingImportAvailability";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -189,11 +190,13 @@ export default async function ListingPage({ params }: PageProps) {
                   url: canonicalAbs,
                   price: listing.exit_price,
                   priceCurrency: "EUR",
-                  availability: isCatalogOffer(listing.listing_kind)
-                    ? catalogOfferJsonLdAvailability()
-                    : fmForJsonLd
-                      ? getJsonLdAvailability(fmForJsonLd.availability_type)
-                      : "https://schema.org/InStock",
+                  availability:
+                    listingImportBackOrderAvailability(listing) ??
+                    (isCatalogOffer(listing.listing_kind)
+                      ? catalogOfferJsonLdAvailability()
+                      : fmForJsonLd
+                        ? getJsonLdAvailability(fmForJsonLd.availability_type)
+                        : "https://schema.org/InStock"),
                 },
               }
             : {}),

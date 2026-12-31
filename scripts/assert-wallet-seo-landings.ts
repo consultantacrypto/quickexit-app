@@ -163,7 +163,7 @@ for (const slug of WALLET_SEO_LANDING_SLUGS) {
   const json = buildWalletSeoJsonLd(landing, PRODUCTION_SITE_URL);
   const serialized = JSON.stringify(json);
   assert(!serialized.includes("aggregateRating") && !serialized.includes("reviewCount"), `${slug} has no fabricated rating`);
-  assert(!serialized.includes("InStock") && !serialized.includes("availability"), `${slug} does not claim stock`);
+  assert(!serialized.includes("priceValidUntil"), `${slug} has no invented promo dates`);
   assert(!serialized.includes("/r/"), `${slug} schema has no /r/ URL`);
 
   const graph = json["@graph"];
@@ -202,7 +202,18 @@ for (const slug of WALLET_SEO_LANDING_SLUGS) {
       }
     }
     assert(primary.url === product.officialUrl, `${product.slug} offer URL is the official page`);
-    assert(primary.availability == null, `${product.slug} offer has no stock claim`);
+    if (product.disponibilitate_verificata) {
+      for (const offer of offers) {
+        assert(
+          offer.availability === product.disponibilitate_verificata,
+          `${product.slug} offer availability is the verified value`,
+        );
+      }
+    } else {
+      for (const offer of offers) {
+        assert(offer.availability == null, `${product.slug} offer has no stock claim`);
+      }
+    }
     if (product.secondaryKind === "same_page" && product.secondaryAmount != null) {
       const secondary = offers[1];
       assert(secondary?.["@type"] === "Offer", `${product.slug} secondary offer`);
@@ -216,7 +227,7 @@ for (const slug of WALLET_SEO_LANDING_SLUGS) {
   }
 
   schemaNotes.push(
-    `${slug}: FAQPage ${landing.faqs.length}; Product ${productNodes.length}; stock claim omitted; prices read from catalog`,
+    `${slug}: FAQPage ${landing.faqs.length}; Product ${productNodes.length}; availability only when verified; prices read from catalog`,
   );
 }
 
