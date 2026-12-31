@@ -6,6 +6,7 @@ import {
   techSkuFromVariant,
 } from "@/lib/techRecomandatCopy";
 import type { TechPublicProduct } from "@/lib/techRecomandatPublic";
+import { withVerifiedAvailability } from "@/lib/verifiedAvailability";
 
 type JsonLd = Record<string, unknown>;
 
@@ -71,12 +72,15 @@ export function buildTechCatalogJsonLd(
           category: product.categorie,
           brand: { "@type": "Brand", name: product.brand },
           url: `${pageUrl}#${product.slug}`,
-          offers: {
-            "@type": "Offer",
-            price: product.pret_verificat.valoare,
-            priceCurrency: product.pret_verificat.moneda,
-            url: product.outboundUrl,
-          },
+          offers: withVerifiedAvailability(
+            {
+              "@type": "Offer",
+              price: product.pret_verificat.valoare,
+              priceCurrency: product.pret_verificat.moneda,
+              url: product.outboundUrl,
+            },
+            product.disponibilitate_verificata,
+          ),
         };
         if (sku) productNode.sku = sku;
         return {

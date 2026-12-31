@@ -10,6 +10,13 @@ import {
   buildCryptoGuideJsonLd,
   getCryptoGuide,
 } from "../lib/cryptoGuides";
+import { WALLET_PRODUCTS } from "../lib/walletCatalog";
+import {
+  WALLET_SEO_LANDING_SLUGS,
+  buildWalletSeoJsonLd,
+  getWalletSeoLanding,
+} from "../lib/walletSeoLandings";
+import { listingImportBackOrderAvailability } from "../lib/listingImportAvailability";
 
 function fail(message: string): never {
   console.error(`FAIL ${message}`);
@@ -31,6 +38,8 @@ const catalog = JSON.parse(readFileSync(resolve("lib/data/tech-recomandat.json")
   pret_verificat: { valoare: number; moneda: "EUR" | "USD" | "RON" };
   official_url: string;
   imagine_url: string;
+  disponibilitate_verificata?: string;
+  data_verificarii?: string;
 }>;
 
 function productsFor(locale: "ro" | "en"): TechPublicProduct[] {
@@ -48,6 +57,12 @@ function productsFor(locale: "ro" | "en"): TechPublicProduct[] {
     descriere_card_ro: item.descriere_card_ro,
     specificatii_cheie: item.specificatii_cheie,
     verifiedAt: "2026-12-27",
+    ...(item.disponibilitate_verificata && item.data_verificarii
+      ? {
+          disponibilitate_verificata: item.disponibilitate_verificata,
+          data_verificarii: item.data_verificarii,
+        }
+      : {}),
     imagineUrl: item.imagine_url,
     outboundUrl: item.official_url,
     isAffiliate: false,
@@ -78,13 +93,30 @@ for (const locale of ["ro", "en"] as const) {
   const serialized = JSON.stringify(payloads);
   assert(!serialized.includes("aggregateRating"), `${locale} JSON-LD has no ratings`);
   assert(!serialized.includes('"review"'), `${locale} JSON-LD has no reviews`);
-  assert(!serialized.includes("availability"), `${locale} JSON-LD has no stock`);
   assert(!serialized.includes("priceValidUntil"), `${locale} JSON-LD has no invented promo dates`);
+  assert(!serialized.includes("data_verificarii"), `${locale} JSON-LD keeps the verification date out of schema`);
 
   for (const item of catalog) {
     assert(serialized.includes(String(item.pret_verificat.valoare)), `${locale} JSON-LD keeps ${item.slug} price`);
     assert(serialized.includes(item.pret_verificat.moneda), `${locale} JSON-LD keeps ${item.slug} currency`);
     assert(serialized.includes(`#${item.slug}`), `${locale} JSON-LD anchors ${item.slug}`);
+  }
+
+  const productNodes = collection.mainEntity.itemListElement.map((entry) => entry.item);
+  for (const item of catalog) {
+    const node = productNodes.find((entry) => entry.url === `https://www.quickexit.ro/${locale}/tech-recomandat#${item.slug}`);
+    assert(node, `${locale} Product node for ${item.slug}`);
+    const offers = node?.offers as { availability?: unknown; price?: unknown } | undefined;
+    assert(offers, `${locale} ${item.slug} Offer`);
+    assert(offers?.price === item.pret_verificat.valoare, `${locale} ${item.slug} JSON-LD price`);
+    if (item.disponibilitate_verificata) {
+      assert(
+        offers?.availability === item.disponibilitate_verificata,
+        `${locale} ${item.slug} availability is the verified value`,
+      );
+    } else {
+      assert(offers?.availability == null, `${locale} ${item.slug} has no availability`);
+    }
   }
 
   const faq = payloads.find((item) => item["@type"] === "FAQPage") as {
@@ -159,5 +191,162 @@ assert(
   header.includes("utm_campaign=header_servicii_media"),
   "header media button UTM is unchanged",
 );
+
+const VERIFIED_WALLET_SLUGS = [
+  "trezor-safe-3",
+  "ledger-nano-s-plus",
+  "ledger-nano-x",
+  "ledger-nano-gen5",
+  "ledger-flex",
+  "ledger-stax",
+  "trezor-safe-5",
+  "trezor-safe-7",
+] as const;
+const UNVERIFIED_WALLET_SLUGS = [
+  "tangem-2-cards",
+  "tangem-3-cards",
+  "tangem-ring",
+  "tangem-pro-kit",
+  "safepal-s1",
+] as const;
+
+assert(catalog.length === 9, "tech catalog still has 9 products");
+assert(
+  catalog.every((item) => item.disponibilitate_verificata && item.data_verificarii === "2026-12-31"),
+  "every tech product has verified availability dated 2026-12-31",
+);
+assert(
+  catalog.find((item) => item.slug === "mammotion-luba-4-awd")?.disponibilitate_verificata ===
+    "https://schema.org/PreOrder",
+  "Mammotion is PreOrder",
+);
+assert(
+  catalog.find((item) => item.slug === "anker-solix-s2000")?.pret_verificat.valoare === 899.99,
+  "Anker price is 899.99",
+);
+assert(
+  catalog.find((item) => item.slug === "insta360-x5")?.pret_verificat.valoare === 589.99,
+  "Insta360 price is 589.99",
+);
+
+for (const slug of VERIFIED_WALLET_SLUGS) {
+  const product = WALLET_PRODUCTS.find((item) => item.slug === slug);
+  assert(product?.disponibilitate_verificata === "https://schema.org/InStock", `${slug} verified InStock`);
+  assert(product?.data_verificarii === "2026-12-31", `${slug} verification date`);
+}
+for (const slug of UNVERIFIED_WALLET_SLUGS) {
+  const product = WALLET_PRODUCTS.find((item) => item.slug === slug);
+  assert(product, `${slug} exists`);
+  assert(product?.disponibilitate_verificata == null, `${slug} has no verified availability`);
+  assert(product?.data_verificarii == null, `${slug} has no availability verification date`);
+}
+
+function offersOf(node: Record<string, unknown>): Array<Record<string, unknown>> {
+  const offers = node.offers;
+  if (Array.isArray(offers)) return offers as Array<Record<string, unknown>>;
+  if (offers && typeof offers === "object") return [offers as Record<string, unknown>];
+  return [];
+}
+
+const seenVerified = new Set<string>(catalog.map((item) => item.slug));
+const seenUnverified = new Set<string>();
+
+for (const slug of WALLET_SEO_LANDING_SLUGS) {
+  const landing = getWalletSeoLanding(slug);
+  const json = buildWalletSeoJsonLd(landing);
+  const serialized = JSON.stringify(json);
+  assert(!serialized.includes("priceValidUntil"), `${slug} JSON-LD has no priceValidUntil`);
+  assert(!serialized.includes("data_verificarii"), `${slug} JSON-LD keeps the verification date out of schema`);
+  const graph = json["@graph"] as Array<Record<string, unknown>>;
+  const productNodes = graph.filter((node) => node["@type"] === "Product");
+  for (const product of landing.products) {
+    const node = productNodes.find((item) => String(item["@id"] ?? "").endsWith(`#${product.slug}`));
+    if (!node) continue;
+    const offers = offersOf(node);
+    assert(offers.length > 0, `${product.slug} has offers`);
+    if (product.disponibilitate_verificata) {
+      seenVerified.add(product.slug);
+      for (const offer of offers) {
+        assert(
+          offer.availability === product.disponibilitate_verificata,
+          `${slug} ${product.slug} offer availability is the verified value`,
+        );
+      }
+    } else {
+      seenUnverified.add(product.slug);
+      for (const offer of offers) {
+        assert(offer.availability == null, `${slug} ${product.slug} offer has no availability`);
+      }
+    }
+  }
+}
+
+assert(seenVerified.size === 17, `availability appears for 17 verified products, got ${seenVerified.size}`);
+for (const slug of UNVERIFIED_WALLET_SLUGS) {
+  assert(seenUnverified.has(slug), `${slug} was checked on a wallet landing`);
+}
+
+const futureExpiry = "2027-01-28T08:03:15.541Z";
+const pastExpiry = "2026-12-20T21:59:59.000Z";
+const now = Date.parse("2026-12-31T12:00:00.000Z");
+assert(
+  listingImportBackOrderAvailability(
+    {
+      status: "active",
+      availability_status: "available",
+      expires_at: futureExpiry,
+      title: "Mercedes-Benz EQS 500 SUV – 449 CP, 100% electric, 4MATIC, 2025, la comandă",
+      description: "Mașina se aduce la comandă. Prețul include livrarea și taxele vamale.",
+      details: { delivery_status: "la comandă" },
+    },
+    now,
+  ) === "https://schema.org/BackOrder",
+  "EQS import-order text gets BackOrder while active",
+);
+assert(
+  listingImportBackOrderAvailability(
+    {
+      status: "active",
+      availability_status: "available",
+      expires_at: futureExpiry,
+      title: "ZEEKR 9X HYPER",
+      description: "Localizare: Disponibil la comandă (Import)",
+      details: { delivery_status: "import la comandă" },
+    },
+    now,
+  ) === "https://schema.org/BackOrder",
+  "import delivery_status gets BackOrder while active",
+);
+assert(
+  listingImportBackOrderAvailability(
+    {
+      status: "active",
+      availability_status: "available",
+      expires_at: pastExpiry,
+      title: "ZEEKR 9X HYPER",
+      description: "Localizare: Disponibil la comandă (Import)",
+      details: { delivery_status: "import la comandă" },
+    },
+    now,
+  ) == null,
+  "expired import listing does not get BackOrder",
+);
+assert(
+  listingImportBackOrderAvailability(
+    {
+      status: "active",
+      availability_status: "available",
+      expires_at: futureExpiry,
+      title: "CADILLAC ESCALADE PREMIUM LUXURY (2026) – PE STOC",
+      description: "Mașină disponibilă imediat.",
+      details: { delivery_status: "Disponibil imediat" },
+    },
+    now,
+  ) == null,
+  "in-stock listing does not get BackOrder",
+);
+
+assert(listingPage.includes("listingImportBackOrderAvailability"), "listing JSON-LD uses import BackOrder helper");
+assert(!listingPage.includes("44d32b5d-38e9-45d4-b062-4be489dd8ba2"), "listing JSON-LD does not hardcode the EQS id");
 
 console.log("OK seo-aeo");

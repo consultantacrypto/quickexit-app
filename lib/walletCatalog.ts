@@ -15,6 +15,11 @@
  * beside it. Trezor lei prices are the amounts the Romania storefront shows.
  */
 
+import {
+  verifiedAvailabilityDate,
+  verifiedSchemaAvailability,
+} from "@/lib/verifiedAvailability";
+
 export const TANGEM_PARTNER_LINK_PLACEHOLDER = "TANGEM_PARTNER_LINK";
 
 export const WALLET_PRICE_CHECKED_AT = "2026-11-22" as const;
@@ -82,6 +87,8 @@ export type WalletProduct = {
   highlightSource: string | null;
   sortOrder: number;
   published: false;
+  disponibilitate_verificata?: string;
+  data_verificarii?: string;
 };
 
 export type WalletPriceView =
@@ -254,6 +261,8 @@ type WalletProductInput = {
   affiliateCode?: string | null;
   checkoutCodeRequired?: boolean;
   sortOrder: number;
+  disponibilitate_verificata?: string;
+  data_verificarii?: string;
 };
 
 function product(input: WalletProductInput): WalletProduct {
@@ -273,6 +282,14 @@ function product(input: WalletProductInput): WalletProduct {
   const priceCheckedAt = input.priceCheckedAt ?? WALLET_PRICE_CHECKED_AT;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(priceCheckedAt)) {
     throw new Error(`wallet ${input.slug} price date is not YYYY-MM-DD`);
+  }
+  if (input.disponibilitate_verificata != null || input.data_verificarii != null) {
+    if (!verifiedSchemaAvailability(input.disponibilitate_verificata)) {
+      throw new Error(`wallet ${input.slug} disponibilitate_verificata must be a schema.org availability URL`);
+    }
+    if (!verifiedAvailabilityDate(input.data_verificarii)) {
+      throw new Error(`wallet ${input.slug} data_verificarii is not YYYY-MM-DD`);
+    }
   }
   if (priceBasis === "estimate") {
     if (
@@ -334,6 +351,12 @@ function product(input: WalletProductInput): WalletProduct {
     highlightSource: VARIANT_HIGHLIGHT[input.slug]?.source ?? null,
     sortOrder: input.sortOrder,
     published: false,
+    ...(input.disponibilitate_verificata && input.data_verificarii
+      ? {
+          disponibilitate_verificata: input.disponibilitate_verificata,
+          data_verificarii: input.data_verificarii,
+        }
+      : {}),
   };
 }
 
@@ -509,6 +532,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://trezor.io/trezor-safe-3",
     officialUrl: "https://trezor.io/trezor-safe-3",
     sortOrder: 120,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "ledger-nano-s-plus",
@@ -528,6 +553,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://shop.ledger.com/products/ledger-nano-s-plus",
     officialUrl: "https://store.ledger.com/products/ledger-nano-s-plus",
     sortOrder: 130,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "onekey-classic-1s-pure",
@@ -642,6 +669,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://trezor.io/trezor-safe-5",
     officialUrl: "https://trezor.io/trezor-safe-5",
     sortOrder: 210,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "ledger-nano-x",
@@ -661,6 +690,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://shop.ledger.com/products/ledger-nano-x",
     officialUrl: "https://store.ledger.com/products/ledger-nano-x",
     sortOrder: 220,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "ledger-nano-gen5",
@@ -680,6 +711,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://shop.ledger.com/products/ledger-nano-gen5",
     officialUrl: "https://store.ledger.com/products/ledger-nano-gen5",
     sortOrder: 221,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "bitbox02",
@@ -860,6 +893,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://trezor.io/trezor-safe-7",
     officialUrl: "https://trezor.io/trezor-safe-7",
     sortOrder: 310,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "ledger-flex",
@@ -879,6 +914,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://shop.ledger.com/products/ledger-flex",
     officialUrl: "https://store.ledger.com/products/ledger-flex",
     sortOrder: 320,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "ledger-stax",
@@ -898,6 +935,8 @@ export const WALLET_PRODUCTS: readonly WalletProduct[] = [
     priceSourceUrl: "https://shop.ledger.com/products/ledger-stax",
     officialUrl: "https://shop.ledger.com/products/ledger-stax",
     sortOrder: 325,
+    disponibilitate_verificata: "https://schema.org/InStock",
+    data_verificarii: "2026-12-31",
   }),
   product({
     slug: "onekey-pro-2",
