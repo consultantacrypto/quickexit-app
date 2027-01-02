@@ -306,9 +306,37 @@ async function main() {
   );
   const offerLib = readFileSync(resolve("lib/offerAttribution.ts"), "utf8");
   assert(
-    /export function resolveCheckoutAttribution\(\)[\s\S]*?return resolveViewingAttribution\(\);/.test(offerLib),
-    "checkout attribution uses resolveViewingAttribution",
+    /export function resolveCheckoutAttribution\(\)[\s\S]*?resolveOfferSubmitAttribution\(null\);/.test(offerLib),
+    "checkout attribution uses the offer derivation (utm, referrer host, direct)",
   );
+
+  // Direct checkout: no UTM anywhere. The payment must still get a source.
+  const directCheckout = checkoutAttributionMetadata(direct);
+  assert(directCheckout.heard_from === "direct", "direct checkout stores heard_from=direct");
+  assert(
+    (JSON.parse(directCheckout.attribution_last ?? "{}") as Record<string, string>).heard_basis === "direct",
+    "direct checkout stores heard_basis in attribution_last",
+  );
+  const organicCheckout = checkoutAttributionMetadata(organic);
+  assert(organicCheckout.heard_from === "google.com", "organic checkout stores the referrer host as source");
+  const organicLast = JSON.parse(organicCheckout.attribution_last ?? "{}") as Record<string, string>;
+  assert(organicLast.referrer_host === "google.com" && organicLast.heard_basis === "referrer", "organic last touch keeps referrer_host");
+  assert(!("session_id" in organicLast) && !("landing_path" in organicLast), "visit session id and landing path are not copied to Stripe");
+  const organicLedger = ledgerFromMetadata(organicCheckout);
+  assert(organicLedger?.heard_from === "google.com", "ledger persists the organic source");
+  assert(
+    (organicLedger?.attribution_last as { referrer_host?: string } | null)?.referrer_host === "google.com",
+    "ledger persists referrer_host",
+  );
+  const utmCheckout = checkoutAttributionMetadata(utm);
+  assert(utmCheckout.heard_from === "yt", "utm checkout keeps utm_source as source");
+  const hostileExtras = checkoutAttributionMetadata({
+    attribution_last: { referrer_host: "evil.com/path?x=1", heard_basis: "admin", email: EMAIL },
+  });
+  assert(!hostileExtras.attribution_last, "unsafe referrer_host and unknown heard_basis are dropped");
+  const emailHost = checkoutAttributionMetadata({ attribution_last: { referrer_host: EMAIL } });
+  assert(!emailHost.attribution_last, "email-like referrer_host is dropped");
+  assertNoPersonalData(JSON.stringify({ directCheckout, organicCheckout, utmCheckout }), "checkout source metadata");
 
   console.log("PASS offer attribution (G02)");
 }

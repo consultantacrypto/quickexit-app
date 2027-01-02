@@ -21,7 +21,26 @@ export const CHECKOUT_HEARD_FROM_MAX = 80;
 
 const UTM_KEYS = LISTING_TRAFFIC_UTM_KEYS;
 
-export type CheckoutTouch = Partial<Record<(typeof UTM_KEYS)[number], string>>;
+/**
+ * Non-UTM keys allowed on a touch: the external referrer host and how heard_from was derived.
+ * They let a payment without UTM still carry a source (organic referrer or "direct").
+ */
+export const CHECKOUT_TOUCH_EXTRA_KEYS = ["referrer_host", "heard_basis"] as const;
+const HEARD_BASIS_VALUES = new Set(["self", "utm", "referrer", "direct"]);
+const REFERRER_HOST_RE = /^[a-z0-9.-]{1,80}$/;
+
+export type CheckoutTouch = Partial<
+  Record<(typeof UTM_KEYS)[number] | (typeof CHECKOUT_TOUCH_EXTRA_KEYS)[number], string>
+>;
+
+function sanitizeExtraTouchValue(key: (typeof CHECKOUT_TOUCH_EXTRA_KEYS)[number], raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const value = raw.trim().toLowerCase();
+  if (!value) return undefined;
+  if (key === "heard_basis") return HEARD_BASIS_VALUES.has(value) ? value : undefined;
+  if (value.includes("@") || value.includes("://") || value.includes("/")) return undefined;
+  return REFERRER_HOST_RE.test(value) ? value : undefined;
+}
 
 /**
  * One first- or last-touch object. Whitelist UTM keys only.
@@ -38,7 +57,11 @@ export function sanitizeAttribution(input: unknown): CheckoutTouch | null {
     if (!value) continue;
     out[key] = value;
   }
-  return UTM_KEYS.some((key) => out[key]) ? out : null;
+  for (const key of CHECKOUT_TOUCH_EXTRA_KEYS) {
+    const value = sanitizeExtraTouchValue(key, source[key]);
+    if (value) out[key] = value;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 function sanitizeHeardFrom(input: unknown): string | null {
@@ -55,7 +78,7 @@ function sanitizeHeardFrom(input: unknown): string | null {
  */
 function fitStripeAttributionJson(record: CheckoutTouch | null): string | null {
   if (!record) return null;
-  const keys = UTM_KEYS.filter((key) => record[key]);
+  const keys = [...UTM_KEYS, ...CHECKOUT_TOUCH_EXTRA_KEYS].filter((key) => record[key]);
   if (keys.length === 0) return null;
   const values = keys.map((key) => record[key] as string);
 

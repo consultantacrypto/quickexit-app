@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
+import { trackWhatsAppClickGa4 } from "@/lib/whatsappClickEvent";
 import { reportListingTrafficClick } from "@/lib/listingTrafficClient";
 import { premiumSellerConfig } from "@/lib/premiumSeller";
 import { showVehicleReviewedBadge } from "@/lib/listingPremium";
@@ -47,6 +48,7 @@ export default function PremiumSellerCard({
       listing_id: listingId,
       interaction_source: "sidebar",
     });
+    trackWhatsAppClickGa4("sidebar");
     reportListingTrafficClick("whatsapp_click");
   };
 
