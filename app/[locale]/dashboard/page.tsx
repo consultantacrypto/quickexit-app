@@ -40,6 +40,7 @@ import KycBanner from "@/app/components/KycBanner";
 import ConnectedIdentities from "@/app/components/ConnectedIdentities";
 import { startKycVerification } from "@/lib/kycClient";
 import { resolveCheckoutAttribution } from "@/lib/offerAttribution";
+import { flushPendingPurchase, reportConfirmedPurchase } from "@/lib/ga4Purchase";
 import { getPriceIdForPackageId } from "@/lib/stripePackages";
 import BaseUsdcCheckoutGate from "@/app/components/base-usdc/BaseUsdcCheckoutGate";
 import { normalizePhone } from "@/lib/financingLead";
@@ -60,6 +61,7 @@ function DashboardContent() {
   const numberLocale = getNumberLocale(locale);
   
   const paymentStatus = searchParams.get("payment");
+
   const listingId = searchParams.get("listing");
   const demandId = searchParams.get("demand");
   const checkoutTypeParam = searchParams.get("type");
@@ -67,6 +69,23 @@ function DashboardContent() {
   const listingIdParam = searchParams.get("listingId");
   const demandIdParam = searchParams.get("demandId");
   const tabParam = searchParams.get("tab");
+
+  // GA4 purchase: verified server-side against Stripe, consent-gated, deduped per session id.
+  // Independent of the legacy checkout_*_success dedupe below.
+  useEffect(() => {
+    flushPendingPurchase();
+  }, []);
+  useEffect(() => {
+    const success =
+      paymentStatus === "success" || paymentStatus === "success_demand";
+    if (!success || !sessionIdParam) return;
+    void reportConfirmedPurchase(sessionIdParam, async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      return session?.access_token ?? null;
+    });
+  }, [paymentStatus, sessionIdParam]);
   const getValidTab = (value: string | null): DashboardTab => {
     if (value === "portofoliu" || value === "cumparari" || value === "oferte") {
       return value;

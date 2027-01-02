@@ -68,7 +68,16 @@ export function resolveViewingAttribution(): ViewingAttribution {
  */
 export function resolveCheckoutAttribution(): ViewingAttribution | null {
   try {
-    return resolveViewingAttribution();
+    // Same derivation as a listing offer: heard_from is always filled
+    // (utm_source, else external referrer host, else "direct"), and the last touch
+    // carries referrer_host / heard_basis so payments without UTM still have a source.
+    const fields = resolveOfferSubmitAttribution(null);
+    return {
+      utm: fields.utm,
+      attribution_first: fields.attribution_first,
+      attribution_last: fields.attribution_last,
+      heard_from: fields.heard_from || null,
+    };
   } catch {
     return null;
   }

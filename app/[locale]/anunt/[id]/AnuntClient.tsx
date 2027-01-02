@@ -16,6 +16,7 @@ import { normalizeSaleType } from "@/utils/normalizeSaleType";
 import { parseListingOfferCount } from "@/utils/auctionListingUi";
 import { buildSocialShareKit } from "@/lib/socialShare";
 import { trackEvent } from "@/lib/analytics";
+import { trackWhatsAppClickGa4 } from "@/lib/whatsappClickEvent";
 import { trackFunnelEvent } from "@/lib/funnelAnalytics";
 import {
   trackListingViewed,
@@ -1058,6 +1059,7 @@ export default function AnuntClient({
       category: adData.category || "unknown",
       interaction_source: source,
     });
+    trackWhatsAppClickGa4("schedule_viewing");
     trackWhatsAppClick({
       listingId: adData.id,
       interactionSource: source,

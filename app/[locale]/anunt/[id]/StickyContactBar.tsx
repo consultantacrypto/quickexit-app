@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Calendar } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
+import { trackWhatsAppClickGa4 } from "@/lib/whatsappClickEvent";
 import { reportListingTrafficClick } from "@/lib/listingTrafficClient";
 import { useConsent } from "@/app/components/ConsentProvider";
 import { buildListingWhatsAppHref } from "@/lib/listingWhatsApp";
@@ -69,6 +70,7 @@ export default function StickyContactBar({
       listing_id: listingId,
       interaction_source: "mobile_sticky_bar",
     });
+    trackWhatsAppClickGa4("mobile_sticky_bar", locale);
     reportListingTrafficClick("whatsapp_click");
   };
 
